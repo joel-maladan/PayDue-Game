@@ -48,6 +48,10 @@ namespace PayDue
         [Tooltip("Tag untuk dinding/tembok yang menghentikan harpoon")]
         [SerializeField] private string[] wallTags = { "Wall", "Ground", "Obstacle" };
 
+        [Header("Efek Tabrakan / Gelembung")]
+        [Tooltip("Prefab partikel cipratan gelembung saat mengenai ikan (opsional, jika kosong otomatis dibuat)")]
+        [SerializeField] private GameObject hitBubblePrefab;
+
         // ─────────────────────── INTERNAL STATE ────────────────────────
         private enum HarpoonState { Flying, Stuck, Retracting, Finished }
         private HarpoonState state = HarpoonState.Flying;
@@ -194,6 +198,7 @@ namespace PayDue
             FishNPC fish = other.GetComponent<FishNPC>() ?? other.GetComponentInParent<FishNPC>();
             if (fish != null)
             {
+                SpawnHitSplash(transform.position);
                 fish.Catch(this);
                 // Harpoon menancap di ikan dan mengikuti gerakan ikan
                 StickTo(other.transform);
@@ -203,6 +208,7 @@ namespace PayDue
             // Cek apakah mengenai ikan/musuh
             if (HasTag(other, hitTags))
             {
+                SpawnHitSplash(transform.position);
                 StickTo(other.transform);
                 return;
             }
@@ -232,6 +238,7 @@ namespace PayDue
             FishNPC fish = collision.gameObject.GetComponent<FishNPC>() ?? collision.gameObject.GetComponentInParent<FishNPC>();
             if (fish != null)
             {
+                SpawnHitSplash(collision.GetContact(0).point);
                 fish.Catch(this);
                 StickTo(collision.transform);
                 return;
@@ -239,6 +246,7 @@ namespace PayDue
 
             if (HasTag(collision.collider, hitTags))
             {
+                SpawnHitSplash(collision.GetContact(0).point);
                 StickTo(collision.transform);
                 return;
             }
@@ -341,6 +349,58 @@ namespace PayDue
                     return true;
             }
             return false;
+        }
+
+        // ─────────────────────── HIT SPLASH EFFECT ─────────────────────
+        private void SpawnHitSplash(Vector3 position)
+        {
+            if (hitBubblePrefab != null)
+            {
+                Instantiate(hitBubblePrefab, position, Quaternion.identity);
+                return;
+            }
+
+            // Buat efek cipratan gelembung air prosedural jika prefab kosong
+            GameObject splashObj = new GameObject("HitBubbleSplash");
+            splashObj.transform.position = position;
+
+            ParticleSystem ps = splashObj.AddComponent<ParticleSystem>();
+
+            var main = ps.main;
+            main.playOnAwake = true;
+            main.loop = false;
+            main.duration = 0.5f;
+            main.stopAction = ParticleSystemStopAction.Destroy;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.75f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 3.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.1f, 0.25f);
+            main.startColor = new Color(0.8f, 0.95f, 1f, 0.9f);
+            main.gravityModifier = -0.08f;
+
+            var emission = ps.emission;
+            emission.enabled = true;
+            emission.rateOverTime = 0;
+            emission.SetBursts(new ParticleSystem.Burst[] { new ParticleSystem.Burst(0.0f, 16) });
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 0.12f;
+
+            var colorOverLifetime = ps.colorOverLifetime;
+            colorOverLifetime.enabled = true;
+            Gradient grad = new Gradient();
+            grad.SetKeys(
+                new GradientColorKey[] { new GradientColorKey(Color.white, 0.0f), new GradientColorKey(new Color(0.5f, 0.85f, 1f), 1.0f) },
+                new GradientAlphaKey[] { new GradientAlphaKey(1.0f, 0.0f), new GradientAlphaKey(0.0f, 1.0f) }
+            );
+            colorOverLifetime.color = grad;
+
+            var renderer = splashObj.GetComponent<ParticleSystemRenderer>();
+            renderer.sortingOrder = 10;
+            renderer.material = new Material(Shader.Find("Sprites/Default"));
+
+            ps.Play();
+            Destroy(splashObj, 1.2f);
         }
     }
 }

@@ -56,6 +56,12 @@ namespace PayDue
         [SerializeField] private Text promptText;
         [SerializeField] private Text resultText;
 
+        [Header("Screen Shake (Saat Sukses)")]
+        [Tooltip("Aktifkan sedikit getaran kamera saat minigame gauge berhasil")]
+        [SerializeField] private bool enableScreenShakeOnSuccess = true;
+        [SerializeField] private float successShakeDuration = 0.25f;
+        [SerializeField] private float successShakeMagnitude = 0.2f;
+
         [Header("Events")]
         public UnityEvent onMinigameSuccess;
         public UnityEvent onMinigameFailed;
@@ -245,6 +251,11 @@ namespace PayDue
 
             if (success)
             {
+                if (enableScreenShakeOnSuccess)
+                {
+                    CameraShake.ShakeCamera(successShakeDuration, successShakeMagnitude);
+                }
+
                 onMinigameSuccess?.Invoke();
                 currentSuccessCallback?.Invoke();
             }

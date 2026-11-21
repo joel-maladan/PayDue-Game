@@ -32,6 +32,10 @@ namespace PayDue
         [Tooltip("Kunci gerak player selama gauge meter (minigame tangkap ikan) berjalan")]
         [SerializeField] private bool lockDuringGauge = true;
 
+        [Header("Bubble Particles (Gelembung Renang)")]
+        [Tooltip("Particle System gelembung saat sprint. Jika kosong, otomatis dibuat sebagai child.")]
+        [SerializeField] private ParticleSystem sprintBubbleParticles;
+
         // Komponen & Variabel Internal
         private Rigidbody2D rb;
         private Vector2 moveInput;
@@ -52,11 +56,14 @@ namespace PayDue
             rb.gravityScale = 0f;                                            // Tanpa gravitasi (top-down)
             rb.constraints = RigidbodyConstraints2D.FreezeRotation;          // Mencegah karakter berputar saat tabrakan
             rb.interpolation = RigidbodyInterpolation2D.Interpolate;        // Pergerakan visual halus (anti-jitter)
+
+            SetupBubbleParticlesIfMissing();
         }
 
         private void Update()
         {
             ReadInput();
+            UpdateBubbleParticles();
         }
 
         private void FixedUpdate()
@@ -132,6 +139,81 @@ namespace PayDue
             else
             {
                 rb.linearVelocity = moveInput * (isSprinting ? sprintSpeed : walkSpeed);
+            }
+        }
+
+        // ─────────────────────── BUBBLE PARTICLES ──────────────────────
+        private void SetupBubbleParticlesIfMissing()
+        {
+            if (sprintBubbleParticles != null) return;
+
+            sprintBubbleParticles = GetComponentInChildren<ParticleSystem>();
+            if (sprintBubbleParticles != null) return;
+
+            // Buat child GameObject baru untuk Bubble Trail
+            GameObject bubbleObj = new GameObject("BubbleTrail");
+            bubbleObj.transform.SetParent(transform, false);
+            bubbleObj.transform.localPosition = new Vector3(0f, -0.3f, 0f);
+
+            sprintBubbleParticles = bubbleObj.AddComponent<ParticleSystem>();
+
+            var main = sprintBubbleParticles.main;
+            main.playOnAwake = true;
+            main.loop = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 1.0f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.3f, 0.7f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.2f);
+            main.startColor = new Color(0.75f, 0.95f, 1f, 0.8f);
+            main.gravityModifier = -0.05f; // sedikit melayang naik (gelembung air)
+
+            var emission = sprintBubbleParticles.emission;
+            emission.enabled = false;
+            emission.rateOverTime = 25f;
+
+            var shape = sprintBubbleParticles.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 0.15f;
+
+            var colorOverLifetime = sprintBubbleParticles.colorOverLifetime;
+            colorOverLifetime.enabled = true;
+            Gradient grad = new Gradient();
+            grad.SetKeys(
+                new GradientColorKey[] { new GradientColorKey(Color.white, 0.0f), new GradientColorKey(new Color(0.6f, 0.9f, 1f), 1.0f) },
+                new GradientAlphaKey[] { new GradientAlphaKey(0.85f, 0.0f), new GradientAlphaKey(0.0f, 1.0f) }
+            );
+            colorOverLifetime.color = grad;
+
+            var renderer = bubbleObj.GetComponent<ParticleSystemRenderer>();
+            renderer.sortingOrder = 4;
+            renderer.material = new Material(Shader.Find("Sprites/Default"));
+
+            sprintBubbleParticles.Play();
+        }
+
+        private void UpdateBubbleParticles()
+        {
+            if (sprintBubbleParticles == null) return;
+
+            var emission = sprintBubbleParticles.emission;
+
+            if (isSprinting && IsMoving)
+            {
+                if (!emission.enabled)
+                {
+                    emission.enabled = true;
+                }
+
+                // Posisi emisi selalu di belakang arah gerak
+                Vector3 behindOffset = (Vector3)(-moveInput.normalized * 0.4f);
+                sprintBubbleParticles.transform.localPosition = behindOffset;
+            }
+            else
+            {
+                if (emission.enabled)
+                {
+                    emission.enabled = false;
+                }
             }
         }
     }

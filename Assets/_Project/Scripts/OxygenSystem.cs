@@ -38,6 +38,16 @@ namespace PayDue
         [Tooltip("Teks untuk menampilkan sisa waktu atau persentase (opsional).")]
         [SerializeField] private Text oxygenText;
 
+        [Header("Spawn & Kematian (Death & Respawn)")]
+        [Tooltip("Transform titik spawn. Jika kosong, otomatis menggunakan posisi awal Player saat game dimulai.")]
+        [SerializeField] private Transform spawnPoint;
+
+        [Tooltip("Jeda waktu (detik) saat mati sebelum teleport kembali ke spawn point")]
+        [SerializeField] private float respawnDelay = 2f;
+
+        [Tooltip("Aktifkan efek layar teks 'KEHABISAN OKSIGEN' saat mati")]
+        [SerializeField] private bool showDeathScreen = true;
+
         [Header("Warna Bar Oksigen")]
         [SerializeField] private Color normalColor = new Color(0.2f, 0.75f, 1f, 1f);     // Biru muda / cyan
         [SerializeField] private Color warningColor = new Color(1f, 0.75f, 0.1f, 1f);    // Kuning oranye
@@ -53,6 +63,12 @@ namespace PayDue
         [Tooltip("Dipanggil ketika oksigen menyentuh batas kritis (< 20%)")]
         public UnityEvent onOxygenCritical;
 
+        [Tooltip("Dipanggil ketika pemain mati kehabisan oksigen")]
+        public UnityEvent onPlayerDied;
+
+        [Tooltip("Dipanggil ketika pemain telah respawn dan oksigen terisi penuh kembali")]
+        public UnityEvent onPlayerRespawn;
+
         // ─────────────────────── INTERNAL STATE ────────────────────────
         private float maxOxygenSeconds;
         private float currentOxygen;
@@ -60,6 +76,9 @@ namespace PayDue
         private bool isEmptyTriggered = false;
 
         private PlayerMovement playerMovement;
+        private Rigidbody2D playerRb;
+        private Vector3 initialSpawnPosition;
+        private GameObject deathOverlayObj;
 
         // Properti Publik
         public float CurrentOxygen => currentOxygen;
@@ -83,8 +102,21 @@ namespace PayDue
             maxOxygenSeconds = normalDurationMinutes * 60f;
             currentOxygen = maxOxygenSeconds;
 
-            // Cari komponen PlayerMovement
+            // Cari komponen PlayerMovement & Rigidbody2D
             playerMovement = GetComponent<PlayerMovement>() ?? FindAnyObjectByType<PlayerMovement>();
+            if (playerMovement != null)
+            {
+                playerRb = playerMovement.GetComponent<Rigidbody2D>();
+                initialSpawnPosition = playerMovement.transform.position;
+            }
+            else if (spawnPoint != null)
+            {
+                initialSpawnPosition = spawnPoint.position;
+            }
+            else
+            {
+                initialSpawnPosition = transform.position;
+            }
 
             // Setup UI otomatis jika belum di-assign di Inspector
             SetupUIIfMissing();
@@ -92,6 +124,12 @@ namespace PayDue
 
         private void Start()
         {
+            // Pastikan posisi spawn awal tersimpan tepat saat scene mulai
+            if (playerMovement != null && spawnPoint == null)
+            {
+                initialSpawnPosition = playerMovement.transform.position;
+            }
+
             UpdateUI();
         }
 
@@ -127,14 +165,79 @@ namespace PayDue
                 Debug.LogWarning("[OxygenSystem] Oksigen berada pada tingkat kritis!");
             }
 
-            // Cek jika habis
+            // Cek jika habis (Player Mati)
             if (currentOxygen <= 0f)
             {
                 currentOxygen = 0f;
                 isEmptyTriggered = true;
                 onOxygenEmpty?.Invoke();
-                Debug.LogError("[OxygenSystem] Oksigen habis!");
+                Debug.LogError("[OxygenSystem] Oksigen habis! Player mati.");
+                StartCoroutine(DeathAndRespawnRoutine());
             }
+        }
+
+        // ─────────────────────── DEATH & RESPAWN ────────────────────────
+        private IEnumerator DeathAndRespawnRoutine()
+        {
+            onPlayerDied?.Invoke();
+
+            // 1. Kunci dan hentikan gerak player
+            if (playerMovement != null)
+            {
+                playerMovement.enabled = false;
+            }
+            if (playerRb != null)
+            {
+                playerRb.linearVelocity = Vector2.zero;
+            }
+
+            // 2. Tampilkan teks / overlay kematian jika diaktifkan
+            if (showDeathScreen && deathOverlayObj != null)
+            {
+                deathOverlayObj.SetActive(true);
+            }
+            if (oxygenText != null)
+            {
+                oxygenText.text = "PLAYER MATI (KEHABISAN OKSIGEN)";
+                oxygenText.color = Color.red;
+            }
+
+            // Jeda waktu kematian
+            yield return new WaitForSeconds(respawnDelay);
+
+            // 3. Teleport kembali ke spawn point
+            Vector3 targetSpawn = spawnPoint != null ? spawnPoint.position : initialSpawnPosition;
+            if (playerMovement != null)
+            {
+                playerMovement.transform.position = targetSpawn;
+            }
+            else
+            {
+                transform.position = targetSpawn;
+            }
+
+            if (playerRb != null)
+            {
+                playerRb.linearVelocity = Vector2.zero;
+            }
+
+            // 4. Sembunyikan death overlay
+            if (deathOverlayObj != null)
+            {
+                deathOverlayObj.SetActive(false);
+            }
+
+            // 5. Pulihkan oksigen kembali penuh (100%)
+            RefillFull();
+
+            // 6. Aktifkan kembali kontrol player
+            if (playerMovement != null)
+            {
+                playerMovement.enabled = true;
+            }
+
+            onPlayerRespawn?.Invoke();
+            Debug.Log($"[OxygenSystem] Player telah di-respawn di {targetSpawn} dengan oksigen penuh!");
         }
 
         private bool CheckIsSprinting()
@@ -340,6 +443,38 @@ namespace PayDue
             oxygenText.fontStyle = FontStyle.Bold;
             oxygenText.color = Color.white;
             oxygenText.text = "O2: 03:00 (100%)";
+
+            // 5. Layar Notifikasi Kematian (Death Overlay)
+            deathOverlayObj = new GameObject("DeathOverlay", typeof(RectTransform), typeof(Image));
+            deathOverlayObj.transform.SetParent(canvas.transform, false);
+
+            RectTransform overlayRect = deathOverlayObj.GetComponent<RectTransform>();
+            overlayRect.anchorMin = Vector2.zero;
+            overlayRect.anchorMax = Vector2.one;
+            overlayRect.offsetMin = Vector2.zero;
+            overlayRect.offsetMax = Vector2.zero;
+
+            Image overlayImg = deathOverlayObj.GetComponent<Image>();
+            overlayImg.sprite = whiteSprite;
+            overlayImg.color = new Color(0.2f, 0.04f, 0.04f, 0.8f);
+
+            GameObject noticeObj = new GameObject("DeathNoticeText", typeof(RectTransform), typeof(Text));
+            noticeObj.transform.SetParent(deathOverlayObj.transform, false);
+
+            RectTransform noticeRect = noticeObj.GetComponent<RectTransform>();
+            noticeRect.anchorMin = new Vector2(0.5f, 0.5f);
+            noticeRect.anchorMax = new Vector2(0.5f, 0.5f);
+            noticeRect.sizeDelta = new Vector2(800f, 160f);
+
+            Text noticeText = noticeObj.GetComponent<Text>();
+            noticeText.alignment = TextAnchor.MiddleCenter;
+            noticeText.font = oxygenText.font;
+            noticeText.fontSize = 28;
+            noticeText.fontStyle = FontStyle.Bold;
+            noticeText.color = new Color(1f, 0.35f, 0.35f, 1f);
+            noticeText.text = "KEHABISAN OKSIGEN!\n\nKembali ke Titik Awal...";
+
+            deathOverlayObj.SetActive(false);
         }
     }
 }

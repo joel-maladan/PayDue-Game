@@ -28,6 +28,10 @@ namespace PayDue
         [Tooltip("Seberapa cepat karakter berhenti saat tombol dilepas")]
         [SerializeField] private float deceleration = 60f;
 
+        [Header("Lock")]
+        [Tooltip("Kunci gerak player selama gauge meter (minigame tangkap ikan) berjalan")]
+        [SerializeField] private bool lockDuringGauge = true;
+
         // Komponen & Variabel Internal
         private Rigidbody2D rb;
         private Vector2 moveInput;
@@ -96,6 +100,13 @@ namespace PayDue
                 {
                     shiftPressed = true;
                 }
+            }
+
+            // Kunci gerak saat gauge meter berjalan
+            if (lockDuringGauge && FishingGaugeUI.Instance != null && FishingGaugeUI.Instance.IsActive)
+            {
+                input = Vector2.zero;
+                shiftPressed = false;
             }
 
             // Normalisasi vektor agar gerak serong/diagonal tidak lebih cepat dari gerak lurus

@@ -67,6 +67,9 @@ namespace PayDue
         private float stuckTimer;
         private const float STUCK_DURATION = 0.3f; // Jeda visual sebelum retract
 
+        // True selama minigame gauge meter berjalan: harpoon diam, tidak ditarik
+        private bool holdForMinigame;
+
         // Properti publik
         public bool IsFinished => state == HarpoonState.Finished;
         public Transform OwnerTransform => ownerTransform;
@@ -143,6 +146,9 @@ namespace PayDue
                 transform.position = stuckTarget.TransformPoint(stuckLocalOffset);
             }
 
+            // Tahan di tempat selama gauge meter berjalan
+            if (holdForMinigame) return;
+
             stuckTimer += Time.deltaTime;
             if (stuckTimer >= STUCK_DURATION)
             {
@@ -189,6 +195,7 @@ namespace PayDue
             if (fish != null)
             {
                 fish.Catch(this);
+                // Harpoon menancap di ikan dan mengikuti gerakan ikan
                 StickTo(other.transform);
                 return;
             }
@@ -240,6 +247,26 @@ namespace PayDue
         }
 
         // ─────────────────────── STATE TRANSITIONS ─────────────────────
+        /// <summary>
+        /// Dipanggil FishNPC saat gauge meter mulai: harpoon diam di tempat.
+        /// </summary>
+        public void HoldForMinigame()
+        {
+            holdForMinigame = true;
+        }
+
+        /// <summary>
+        /// Dipanggil FishNPC saat gauge selesai (sukses/gagal): harpoon mulai ditarik kembali.
+        /// </summary>
+        public void ResumeRetract()
+        {
+            holdForMinigame = false;
+            if (state == HarpoonState.Stuck)
+            {
+                StartRetract();
+            }
+        }
+
         private void StickTo(Transform target)
         {
             state = HarpoonState.Stuck;

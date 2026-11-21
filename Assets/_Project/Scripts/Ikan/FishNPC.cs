@@ -9,81 +9,71 @@ namespace PayDue
     /// 1. Berenang acak (random patrol) di dalam radius tertentu.
     /// 2. Menghadap arah gerak (flip sprite atau rotasi Z).
     /// 3. Ketika terkena Harpoon:
-    ///    - Default: Ikan menempel di ujung harpoon dan ikut ditarik ke posisi Player!
-    ///    - Atau opsi: Langsung berpindah posisi ke Player / target tertentu.
+    ///    - Gauge meter (FishingGaugeUI) muncul. Ikan menggantung di ujung harpoon.
+    ///    - Sukses: ikan ditarik ke Player (atau teleport / ke tujuan khusus) dan onCaught dipanggil.
+    ///    - Gagal : ikan kabur (Escape) dan onCaught TIDAK dipanggil.
     /// </summary>
     public class FishNPC : MonoBehaviour
     {
         public enum VisualFacingMode
         {
-            FlipSpriteX,      // Membalik SpriteRenderer (flipX) kiri/kanan
-            RotateToHeading,  // Memutar rotasi Z menghadap arah renang (top-down 360°)
-            None              // Tidak mengubah visual
+            FlipSpriteX,
+            RotateToHeading,
+            None
         }
 
         public enum CaughtAction
         {
-            PullWithHarpoonToPlayer,  // Menempel pada harpoon dan ikut ditarik ke posisi Player
-            TeleportToPlayer,         // Langsung teleport ke posisi Player seketika
-            MoveToCustomDestination   // Pindah ke target khusus yang diatur di Inspector (misal: perahu/keranjang)
+            PullWithHarpoonToPlayer,
+            TeleportToPlayer,
+            MoveToCustomDestination
         }
 
         // ─────────────────────── INSPECTOR FIELDS ───────────────────────
         [Header("Area & Pergerakan Renang")]
-        [Tooltip("Pusat area renang. Jika kosong, otomatis menggunakan posisi awal ikan saat game mulai.")]
         [SerializeField] private Transform roamCenter;
-
-        [Tooltip("Jarak maksimal ikan berenang dari titik pusat")]
         [SerializeField] private float roamRadius = 6f;
-
-        [Tooltip("Kecepatan berenang ikan")]
         [SerializeField] private float swimSpeed = 2f;
-
-        [Tooltip("Waktu diam minimal (istirahat/mengambang) sebelum ganti arah")]
         [SerializeField] private float minIdleTime = 1f;
-
-        [Tooltip("Waktu diam maksimal sebelum ganti arah")]
         [SerializeField] private float maxIdleTime = 3f;
-
-        [Tooltip("Batas waktu maksimal berenang ke satu target (mencegah nyangkut jika menabrak dinding)")]
         [SerializeField] private float maxSwimDuration = 5f;
 
         [Header("Visual & Animasi")]
-        [Tooltip("Mode penyesuaian visual saat menghadap arah gerak")]
         [SerializeField] private VisualFacingMode facingMode = VisualFacingMode.FlipSpriteX;
-
-        [Tooltip("Centang jika gambar sprite ikan secara default menghadap ke arah kiri")]
         [SerializeField] private bool defaultFacingLeft = false;
-
-        [Tooltip("Efek goyang/liuk lembut (wobble) agar ikan terlihat hidup saat berenang")]
         [SerializeField] private bool enableSwimWobble = true;
-
-        [Tooltip("Frekuensi goyangan ikan saat berenang")]
         [SerializeField] private float wobbleFrequency = 6f;
-
-        [Tooltip("Kekuatan goyangan ikan")]
         [SerializeField] private float wobbleMagnitude = 0.08f;
 
+        [Header("Gauge Meter")]
+        [Tooltip("Jika true, gauge meter muncul saat ikan terkena harpoon. Jika false, ikan langsung tertangkap.")]
+        [SerializeField] private bool useGaugeMinigame = true;
+
+        [Tooltip("Setelah kabur, ikan kebal dari harpoon selama beberapa detik (mencegah tertangkap berulang).")]
+        [SerializeField] private float escapeImmunityTime = 1.5f;
+
+        [Header("Perlawanan Saat Terkait (Gauge)")]
+        [Tooltip("Pengali kecepatan renang saat ikan melawan/menjauh dari player")]
+        [SerializeField] private float struggleSpeedMultiplier = 1.5f;
+
+        [Tooltip("Jarak maksimal ikan dari player (panjang tali). Lewat dari ini ikan hanya berputar.")]
+        [SerializeField] private float struggleMaxDistance = 14f;
+
+        [Tooltip("Seberapa besar arah kabur menyimpang kiri-kanan (derajat)")]
+        [SerializeField] private float struggleDirectionJitter = 35f;
+
+        [Tooltip("Kecepatan ikan berganti arah saat melawan")]
+        [SerializeField] private float struggleJitterFrequency = 3f;
+
         [Header("Mekanik Tertangkap Harpoon")]
-        [Tooltip("Cara ikan berpindah posisi saat terkena harpoon:\n" +
-                 "- PullWithHarpoonToPlayer: Nempel di harpoon dan ikut ditarik ke Player.\n" +
-                 "- TeleportToPlayer: Langsung pindah ke posisi Player.\n" +
-                 "- MoveToCustomDestination: Pindah ke target di field CaughtDestination.")]
         [SerializeField] private CaughtAction caughtAction = CaughtAction.PullWithHarpoonToPlayer;
-
-        [Tooltip("Target tujuan khusus jika menggunakan mode MoveToCustomDestination (misal: Perahu, Keranjang, Ember)")]
         [SerializeField] private Transform caughtDestination;
-
-        [Tooltip("Offset posisi saat berada di Player (misal: sedikit di bawah/samping player)")]
         [SerializeField] private Vector2 caughtPlayerOffset = new Vector2(0f, 0f);
-
-        [Tooltip("Apakah ikan tetap berada di posisi tangkap (true) atau respawn kembali berenang setelah beberapa detik (false)")]
         [SerializeField] private bool stayCaught = true;
-
-        [Tooltip("Jeda waktu respawn jika stayCaught = false")]
         [SerializeField] private float respawnDelay = 3f;
 
         [Header("Events (Opsional)")]
+        [Tooltip("Dipanggil HANYA saat ikan berhasil ditangkap (gauge sukses). Hubungkan ke storage di sini.")]
         public UnityEvent onCaught;
         public UnityEvent onReleased;
 
@@ -96,17 +86,20 @@ namespace PayDue
         private Vector2 currentTargetPoint;
         private bool isIdle = false;
         private bool isCaught = false;
+        private bool isEscaping = false;
+        private bool isStruggling = false;   // sedang dalam minigame gauge
+        private float immunityTimer = 0f;
         private float stateTimer = 0f;
         private float swimTimer = 0f;
         private float wobbleTimer = 0f;
 
-        // Referensi saat tertangkap
         private Transform harpoonTransform;
         private Transform playerTransform;
+        private HarpoonProjectile currentHarpoon;
 
-        // Properti publik
         public bool IsCaught => isCaught;
         public bool IsIdle => isIdle;
+        public bool IsStruggling => isStruggling;
 
         // ─────────────────────── LIFECYCLE ──────────────────────────────
         private void Awake()
@@ -132,6 +125,8 @@ namespace PayDue
 
         private void Update()
         {
+            if (immunityTimer > 0f) immunityTimer -= Time.deltaTime;
+
             if (isCaught)
             {
                 HandleCaughtUpdate();
@@ -144,6 +139,8 @@ namespace PayDue
         // ─────────────────────── SWIMMING LOGIC ────────────────────────
         private void HandleSwimmingUpdate()
         {
+            if (isEscaping) return;
+
             Vector2 currentPos = transform.position;
 
             if (isIdle)
@@ -238,35 +235,24 @@ namespace PayDue
 
         // ─────────────────────── CAUGHT MECHANIC ───────────────────────
         /// <summary>
-        /// Terpanggil saat terkena Harpoon.
+        /// Terpanggil saat terkena Harpoon. Memulai gauge meter (jika aktif).
         /// </summary>
         public void Catch(HarpoonProjectile harpoon = null)
         {
             if (isCaught) return;
+            if (immunityTimer > 0f) return; // baru saja kabur
 
             isCaught = true;
 
-            // Nonaktifkan fisika & collider agar tidak bertabrakan saat ditarik
-            if (rb != null)
-            {
-                rb.linearVelocity = Vector2.zero;
-                rb.bodyType = RigidbodyType2D.Kinematic;
-            }
-            if (col != null)
-            {
-                col.enabled = false;
-            }
-
-            // Cari referensi Harpoon dan Player
             if (harpoon != null)
             {
+                currentHarpoon = harpoon;
                 harpoonTransform = harpoon.transform;
                 playerTransform = harpoon.OwnerTransform;
             }
 
             if (playerTransform == null)
             {
-                // Fallback cari Player di scene jika belum terisi
                 PlayerMovement playerComp = FindAnyObjectByType<PlayerMovement>();
                 if (playerComp != null)
                 {
@@ -279,11 +265,113 @@ namespace PayDue
                 }
             }
 
-            // Eksekusi perpindahan posisi sesuai aksi yang dipilih
-            ExecuteCaughtPlacement();
+            bool useGauge = useGaugeMinigame
+                            && FishingGaugeUI.Instance != null
+                            && !FishingGaugeUI.Instance.IsActive;
 
+            if (useGauge)
+            {
+                // Ikan TIDAK dibekukan: tetap berenang menjauh selama gauge,
+                // harpoon yang mengikuti ikan. Hasil gauge menentukan nasibnya.
+                isStruggling = true;
+                isIdle = false;
+                wobbleTimer = 0f;
+
+                if (harpoon != null) harpoon.HoldForMinigame();
+                FishingGaugeUI.Instance.StartMinigame(this, harpoon, OnGaugeSuccess, OnGaugeFail);
+                return;
+            }
+
+            // Tanpa gauge: langsung tertangkap
+            FreezeForCatch();
+            if (harpoonTransform != null) transform.position = harpoonTransform.position;
+            FinishCatch();
+        }
+
+        /// <summary>
+        /// Hentikan fisika & collider ikan agar bisa ditarik tanpa bertabrakan.
+        /// </summary>
+        private void FreezeForCatch()
+        {
+            if (rb != null)
+            {
+                rb.linearVelocity = Vector2.zero;
+                rb.bodyType = RigidbodyType2D.Kinematic;
+            }
+            if (col != null)
+            {
+                col.enabled = false;
+            }
+        }
+
+        /// <summary>
+        /// Ikan melawan: berenang menjauh dari player dengan arah bergoyang.
+        /// Tali (jarak maksimal) membatasi sehingga ikan hanya berputar jika sudah mentok.
+        /// </summary>
+        private void HandleStruggleMovement()
+        {
+            Vector2 pos = transform.position;
+            Vector2 playerPos = playerTransform != null ? (Vector2)playerTransform.position : pos - Vector2.right;
+
+            Vector2 away = pos - playerPos;
+            float dist = away.magnitude;
+            Vector2 awayDir = dist > 0.01f ? away / dist : Random.insideUnitCircle.normalized;
+
+            // Arah kabur bergoyang kiri-kanan agar terlihat memberontak
+            wobbleTimer += Time.deltaTime * struggleJitterFrequency;
+            float jitterRad = Mathf.Sin(wobbleTimer) * struggleDirectionJitter * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(jitterRad);
+            float sin = Mathf.Sin(jitterRad);
+            Vector2 dir = new Vector2(awayDir.x * cos - awayDir.y * sin, awayDir.x * sin + awayDir.y * cos);
+
+            // Tali mentok: berputar di sekeliling player, sedikit tertarik ke dalam
+            if (dist >= struggleMaxDistance)
+            {
+                Vector2 tangent = new Vector2(-awayDir.y, awayDir.x) * (Mathf.Sin(wobbleTimer) >= 0f ? 1f : -1f);
+                dir = (tangent - awayDir * 0.5f).normalized;
+            }
+
+            Vector2 velocity = dir * (swimSpeed * struggleSpeedMultiplier);
+
+            if (rb != null && rb.bodyType == RigidbodyType2D.Dynamic)
+            {
+                rb.linearVelocity = velocity;
+            }
+            else
+            {
+                transform.position = (Vector2)transform.position + (velocity * Time.deltaTime);
+            }
+
+            UpdateFacing(dir);
+        }
+
+        private void OnGaugeSuccess()
+        {
+            if (!isStruggling) return;
+            isStruggling = false;
+
+            FreezeForCatch();
+            if (currentHarpoon != null) currentHarpoon.ResumeRetract(); // tarik harpoon + ikan ke player
+            FinishCatch();
+        }
+
+        private void OnGaugeFail()
+        {
+            if (!isStruggling) return;
+            isStruggling = false;
+
+            if (currentHarpoon != null) currentHarpoon.ResumeRetract(); // tarik balik harpoon kosong
+
+            // Ikan kabur menjauhi player
+            Vector2 from = playerTransform != null ? (Vector2)playerTransform.position : (Vector2)transform.position;
+            Escape(from);
+        }
+
+        private void FinishCatch()
+        {
+            ExecuteCaughtPlacement();
             onCaught?.Invoke();
-            Debug.Log($"[FishNPC] {gameObject.name} terkena Harpoon! Aksi: {caughtAction}.");
+            Debug.Log($"[FishNPC] {gameObject.name} berhasil ditangkap! Aksi: {caughtAction}.");
         }
 
         private void ExecuteCaughtPlacement()
@@ -291,8 +379,7 @@ namespace PayDue
             switch (caughtAction)
             {
                 case CaughtAction.TeleportToPlayer:
-                    Vector2 targetPos = GetPlayerTargetPosition();
-                    transform.position = targetPos;
+                    transform.position = GetPlayerTargetPosition();
                     CheckRespawn();
                     break;
 
@@ -309,14 +396,12 @@ namespace PayDue
                     break;
 
                 case CaughtAction.PullWithHarpoonToPlayer:
-                    // Posisi awal langsung menempel ke ujung harpoon
                     if (harpoonTransform != null)
                     {
                         transform.position = harpoonTransform.position;
                     }
                     else
                     {
-                        // Fallback jika tidak ada referensi harpoon
                         transform.position = GetPlayerTargetPosition();
                         CheckRespawn();
                     }
@@ -326,19 +411,22 @@ namespace PayDue
 
         private void HandleCaughtUpdate()
         {
+            // Selama gauge berjalan, ikan melawan dan harpoon mengikuti ikan
+            if (isStruggling)
+            {
+                HandleStruggleMovement();
+                return;
+            }
+
             if (caughtAction != CaughtAction.PullWithHarpoonToPlayer) return;
 
-            // Jika harpoon masih aktif, ikuti gerak harpoon (yang sedang ditarik kembali ke player)
             if (harpoonTransform != null)
             {
                 transform.position = harpoonTransform.position;
             }
             else
             {
-                // Harpoon sudah selesai ditarik dan hancur -> ikan menetap di posisi player
-                Vector2 targetPos = GetPlayerTargetPosition();
-                transform.position = targetPos;
-
+                transform.position = GetPlayerTargetPosition();
                 CheckRespawn();
             }
         }
@@ -350,7 +438,6 @@ namespace PayDue
                 return (Vector2)playerTransform.position + caughtPlayerOffset;
             }
 
-            // Jika tidak ada player sama sekali, tetap di posisi sekarang
             return transform.position;
         }
 
@@ -375,18 +462,68 @@ namespace PayDue
         public void Respawn()
         {
             isCaught = false;
+            isStruggling = false;
             harpoonTransform = null;
 
             if (col != null) col.enabled = true;
             if (rb != null) rb.bodyType = RigidbodyType2D.Dynamic;
 
-            // Munculkan di titik acak baru di area renang
             Vector2 center = roamCenter != null ? (Vector2)roamCenter.position : originPosition;
             transform.position = center + (Random.insideUnitCircle * roamRadius);
 
             PickNewRandomDestination();
             onReleased?.Invoke();
             Debug.Log($"[FishNPC] {gameObject.name} telah di-respawn dan kembali berenang.");
+        }
+
+        /// <summary>
+        /// Dipanggil saat minigame gauge meter gagal: ikan berhasil melepaskan diri!
+        /// </summary>
+        public void Escape(Vector2 harpoonPosition)
+        {
+            isCaught = false;
+            isStruggling = false;
+            harpoonTransform = null;
+            immunityTimer = escapeImmunityTime;
+
+            if (col != null) col.enabled = true;
+            if (rb != null) rb.bodyType = RigidbodyType2D.Dynamic;
+
+            Vector2 escapeDir = ((Vector2)transform.position - harpoonPosition).normalized;
+            if (escapeDir.sqrMagnitude < 0.01f)
+            {
+                escapeDir = Random.insideUnitCircle.normalized;
+            }
+
+            StopAllCoroutines();
+            StartCoroutine(EscapeRoutine(escapeDir));
+        }
+
+        private IEnumerator EscapeRoutine(Vector2 escapeDir)
+        {
+            isEscaping = true;
+            float timer = 1.5f;
+            float boostSpeed = swimSpeed * 3f;
+
+            while (timer > 0f)
+            {
+                timer -= Time.deltaTime;
+                if (rb != null && rb.bodyType == RigidbodyType2D.Dynamic)
+                {
+                    rb.linearVelocity = escapeDir * boostSpeed;
+                }
+                else
+                {
+                    transform.position += (Vector3)(escapeDir * boostSpeed * Time.deltaTime);
+                }
+                UpdateFacing(escapeDir);
+                yield return null;
+            }
+
+            isEscaping = false;
+            PickNewRandomDestination();
+            onReleased?.Invoke();
+            Debug.Log($"[FishNPC] {gameObject.name} berhasil lepas dari harpoon dan melarikan diri!");
         }
 
         // ─────────────────────── COLLISION DETECTION ───────────────────
@@ -427,7 +564,7 @@ namespace PayDue
         // ─────────────────────── GIZMOS ────────────────────────────────
         private void OnDrawGizmosSelected()
         {
-            Vector2 center = roamCenter != null ? (Vector2)roamCenter.position : 
+            Vector2 center = roamCenter != null ? (Vector2)roamCenter.position :
                              (Application.isPlaying ? originPosition : (Vector2)transform.position);
 
             Gizmos.color = new Color(0.2f, 0.8f, 1f, 0.4f);

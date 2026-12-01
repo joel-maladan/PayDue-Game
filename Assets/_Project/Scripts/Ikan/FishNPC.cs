@@ -72,6 +72,12 @@ namespace PayDue
         [SerializeField] private bool stayCaught = true;
         [SerializeField] private float respawnDelay = 3f;
 
+        [Header("Data Ikan & Inventory")]
+        [Tooltip("Aset FishData ikan ini (Rank A, B, atau C) untuk disimpan ke inventory saat tertangkap")]
+        [SerializeField] private FishData fishData;
+        [Tooltip("Jika true, ikan akan langsung di-hide (masuk tas) setelah sukses ditangkap")]
+        [SerializeField] private bool hideOnCaught = false;
+
         [Header("Events (Opsional)")]
         [Tooltip("Dipanggil HANYA saat ikan berhasil ditangkap (gauge sukses). Hubungkan ke storage di sini.")]
         public UnityEvent onCaught;
@@ -369,9 +375,23 @@ namespace PayDue
 
         private void FinishCatch()
         {
+            if (fishData != null && InventorySystem.Instance != null)
+            {
+                bool added = InventorySystem.Instance.AddFish(fishData);
+                if (!added)
+                {
+                    Debug.LogWarning($"[FishNPC] {gameObject.name} tidak dapat dimasukkan: Inventory Penuh!");
+                }
+            }
+
             ExecuteCaughtPlacement();
             onCaught?.Invoke();
             Debug.Log($"[FishNPC] {gameObject.name} berhasil ditangkap! Aksi: {caughtAction}.");
+
+            if (hideOnCaught)
+            {
+                gameObject.SetActive(false);
+            }
         }
 
         private void ExecuteCaughtPlacement()

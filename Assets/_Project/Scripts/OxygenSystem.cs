@@ -379,24 +379,35 @@ namespace PayDue
                 scaler.referenceResolution = new Vector2(1920, 1080);
             }
 
+            // Pastikan Canvas tidak ber-skala nol
+            if (canvas.transform.localScale.sqrMagnitude < 0.001f)
+            {
+                canvas.transform.localScale = Vector3.one;
+            }
+
             // Buat sprite putih 4x4 agar image dapat dirender dan difill dengan sempurna
             Texture2D whiteTex = Texture2D.whiteTexture;
             Sprite whiteSprite = Sprite.Create(whiteTex, new Rect(0, 0, 4, 4), Vector2.one * 0.5f);
 
-            // 1. Container Bar Oksigen (diletakkan di bagian bawah tengah layar)
-            GameObject barContainer = new GameObject("OxygenBar_Bottom", typeof(RectTransform), typeof(Image));
+            // 1. Container Bar Oksigen (diletakkan tepat di atas Hotbar, bawah tengah)
+            GameObject barContainer = new GameObject("OxygenBar_HUD", typeof(RectTransform), typeof(Image));
             barContainer.transform.SetParent(canvas.transform, false);
 
             RectTransform containerRect = barContainer.GetComponent<RectTransform>();
-            containerRect.anchorMin = new Vector2(0.5f, 0.05f);
-            containerRect.anchorMax = new Vector2(0.5f, 0.05f);
-            containerRect.pivot = new Vector2(0.5f, 0.5f);
-            containerRect.anchoredPosition = Vector2.zero;
-            containerRect.sizeDelta = new Vector2(480f, 32f);
+            containerRect.anchorMin = new Vector2(0.5f, 0f);
+            containerRect.anchorMax = new Vector2(0.5f, 0f);
+            containerRect.pivot = new Vector2(0.5f, 0f);
+            containerRect.anchoredPosition = new Vector2(0f, 98f); // 98px dari bawah layar (di atas Hotbar)
+            containerRect.sizeDelta = new Vector2(400f, 22f);
 
             Image bgImg = barContainer.GetComponent<Image>();
             bgImg.sprite = whiteSprite;
-            bgImg.color = new Color(0.08f, 0.1f, 0.14f, 0.88f);
+            bgImg.color = new Color(0.08f, 0.1f, 0.14f, 0.9f);
+
+            // Border / Outline tipis untuk bar
+            Outline barOutline = barContainer.AddComponent<Outline>();
+            barOutline.effectColor = new Color(0.25f, 0.35f, 0.45f, 0.8f);
+            barOutline.effectDistance = new Vector2(1.5f, -1.5f);
 
             // 2. Area Dalam Bar (Padding 3px)
             GameObject fillArea = new GameObject("FillArea", typeof(RectTransform));
@@ -404,8 +415,8 @@ namespace PayDue
             RectTransform areaRect = fillArea.GetComponent<RectTransform>();
             areaRect.anchorMin = new Vector2(0f, 0f);
             areaRect.anchorMax = new Vector2(1f, 1f);
-            areaRect.offsetMin = new Vector2(4f, 4f);
-            areaRect.offsetMax = new Vector2(-4f, -4f);
+            areaRect.offsetMin = new Vector2(3f, 3f);
+            areaRect.offsetMax = new Vector2(-3f, -3f);
 
             // 3. Batang Bar Pengisi (Fill) yang akan memendek/menyusut
             GameObject fillObj = new GameObject("Fill", typeof(RectTransform), typeof(Image));
@@ -425,24 +436,28 @@ namespace PayDue
             oxygenFillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
             oxygenFillImage.color = normalColor;
 
-            // 4. Teks Oksigen di atas bar
+            // 4. Teks Oksigen di tengah bar
             GameObject textObj = new GameObject("OxygenText", typeof(RectTransform), typeof(Text));
             textObj.transform.SetParent(barContainer.transform, false);
 
             RectTransform textRect = textObj.GetComponent<RectTransform>();
-            textRect.anchorMin = new Vector2(0.5f, 1f);
-            textRect.anchorMax = new Vector2(0.5f, 1f);
-            textRect.pivot = new Vector2(0.5f, 0f);
-            textRect.anchoredPosition = new Vector2(0f, 4f);
-            textRect.sizeDelta = new Vector2(480f, 24f);
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
 
             oxygenText = textObj.GetComponent<Text>();
             oxygenText.alignment = TextAnchor.MiddleCenter;
             oxygenText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
-            oxygenText.fontSize = 16;
+            oxygenText.fontSize = 13;
             oxygenText.fontStyle = FontStyle.Bold;
             oxygenText.color = Color.white;
             oxygenText.text = "O2: 03:00 (100%)";
+
+            // Outline teks agar selalu terbaca jelas di atas warna bar apapun
+            Outline textOutline = textObj.AddComponent<Outline>();
+            textOutline.effectColor = new Color(0f, 0f, 0f, 0.9f);
+            textOutline.effectDistance = new Vector2(1f, -1f);
 
             // 5. Layar Notifikasi Kematian (Death Overlay)
             deathOverlayObj = new GameObject("DeathOverlay", typeof(RectTransform), typeof(Image));

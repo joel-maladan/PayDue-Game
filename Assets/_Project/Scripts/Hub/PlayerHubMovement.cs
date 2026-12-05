@@ -31,10 +31,23 @@ namespace PayDue
         [Tooltip("Nama parameter float di Animator untuk kecepatan gerak.")]
         [SerializeField] private string speedParameterName = "Speed";
 
+        [Header("Pulse & Squash-Stretch (Opsional)")]
+        [Tooltip("Komponen CharacterSquashStretch untuk denyut napas & elastisitas jalan di Hub.")]
+        [SerializeField] private CharacterSquashStretch squashStretch;
+        [SerializeField] private float idleBreathAmplitude = 0.035f;
+        [SerializeField] private float idleBreathFrequency = 1.15f;
+        [SerializeField] private float walkPulseAmplitude = 0.052f;
+        [SerializeField] private float walkPulseFrequency = 4.2f;
+        [SerializeField] private float startWalkStretch = 0.14f;
+        [SerializeField] private float stopWalkSquash = 0.13f;
+        [SerializeField] private float turnAroundSquash = 0.16f;
+
         // Referensi internal
         private Rigidbody2D rb;
         private float horizontalInput;
         private float initialScaleX;
+        private bool wasMoving;
+        private bool facingRight = true;
 
         // Properti publik untuk dibaca script lain atau Animator
         public float MoveSpeed => moveSpeed;
@@ -57,7 +70,18 @@ namespace PayDue
 
             if (animator == null)
             {
-                animator = GetComponent<Animator>();
+                animator = GetComponent<Animator>() ?? GetComponentInChildren<Animator>();
+            }
+
+            if (squashStretch == null)
+            {
+                squashStretch = GetComponent<CharacterSquashStretch>();
+            }
+
+            facingRight = transform.localScale.x >= 0f;
+            if (squashStretch != null)
+            {
+                squashStretch.SetPulse(idleBreathAmplitude, idleBreathFrequency);
             }
         }
 
@@ -65,6 +89,7 @@ namespace PayDue
         {
             ReadInput();
             HandleFacingDirection();
+            UpdateSquashStretch();
             UpdateAnimator();
         }
 
@@ -132,16 +157,54 @@ namespace PayDue
         /// </summary>
         private void HandleFacingDirection()
         {
+            bool prevFacingRight = facingRight;
+
             if (horizontalInput > 0.01f)
             {
                 // Menghadap kanan (nilai X positif)
+                facingRight = true;
                 transform.localScale = new Vector3(initialScaleX, transform.localScale.y, transform.localScale.z);
             }
             else if (horizontalInput < -0.01f)
             {
                 // Menghadap kiri (nilai X negatif)
+                facingRight = false;
                 transform.localScale = new Vector3(-initialScaleX, transform.localScale.y, transform.localScale.z);
             }
+
+            if (facingRight != prevFacingRight && squashStretch != null)
+            {
+                squashStretch.TriggerHorizontalSquash(turnAroundSquash);
+            }
+        }
+
+        /// <summary>
+        /// Mengatur ritme Pulse dan impuls Squash & Stretch saat mulai/berhenti berjalan di Hub.
+        /// </summary>
+        private void UpdateSquashStretch()
+        {
+            if (squashStretch == null) return;
+
+            bool movingNow = IsMoving;
+            if (movingNow && !wasMoving)
+            {
+                squashStretch.TriggerHorizontalStretch(startWalkStretch);
+            }
+            else if (!movingNow && wasMoving)
+            {
+                squashStretch.TriggerVerticalSquash(stopWalkSquash);
+            }
+
+            if (movingNow)
+            {
+                squashStretch.SetPulse(walkPulseAmplitude, walkPulseFrequency);
+            }
+            else
+            {
+                squashStretch.SetPulse(idleBreathAmplitude, idleBreathFrequency);
+            }
+
+            wasMoving = movingNow;
         }
 
         /// <summary>

@@ -384,6 +384,8 @@ MonoBehaviour:
   fishDatabase:
   - {fileID: 11400000, guid: 70ebbff1da1619a4dadfcc081669c3ea, type: 2}
   - {fileID: 11400000, guid: 3154e01e7e4b06344adf5f178d1c9576, type: 2}
+  - {fileID: 11400000, guid: ddf3a0ac664368440a23cb9e2469abe0, type: 2}
+  - {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
   placeholderSprite: {fileID: 0}
 --- !u!114 &300007
 MonoBehaviour:
@@ -415,6 +417,8 @@ MonoBehaviour:
   fishDatabase:
   - {fileID: 11400000, guid: 70ebbff1da1619a4dadfcc081669c3ea, type: 2}
   - {fileID: 11400000, guid: 3154e01e7e4b06344adf5f178d1c9576, type: 2}
+  - {fileID: 11400000, guid: ddf3a0ac664368440a23cb9e2469abe0, type: 2}
+  - {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
   placeholderSprite: {fileID: 0}
 --- !u!1 &310001
 GameObject:
@@ -733,17 +737,25 @@ MonoBehaviour:
     allowedFish:
     - {fileID: 11400000, guid: 70ebbff1da1619a4dadfcc081669c3ea, type: 2}
     - {fileID: 11400000, guid: 3154e01e7e4b06344adf5f178d1c9576, type: 2}
+    - {fileID: 11400000, guid: ddf3a0ac664368440a23cb9e2469abe0, type: 2}
+    - {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
   - day: 2
     allowedFish:
     - {fileID: 11400000, guid: 70ebbff1da1619a4dadfcc081669c3ea, type: 2}
     - {fileID: 11400000, guid: 3154e01e7e4b06344adf5f178d1c9576, type: 2}
+    - {fileID: 11400000, guid: ddf3a0ac664368440a23cb9e2469abe0, type: 2}
+    - {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
   - day: 3
     allowedFish:
     - {fileID: 11400000, guid: 70ebbff1da1619a4dadfcc081669c3ea, type: 2}
     - {fileID: 11400000, guid: 3154e01e7e4b06344adf5f178d1c9576, type: 2}
+    - {fileID: 11400000, guid: ddf3a0ac664368440a23cb9e2469abe0, type: 2}
+    - {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
   defaultAllowedFish:
   - {fileID: 11400000, guid: 70ebbff1da1619a4dadfcc081669c3ea, type: 2}
   - {fileID: 11400000, guid: 3154e01e7e4b06344adf5f178d1c9576, type: 2}
+  - {fileID: 11400000, guid: ddf3a0ac664368440a23cb9e2469abe0, type: 2}
+  - {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
   onShiftFinished:
     m_PersistentCalls:
       m_Calls: []

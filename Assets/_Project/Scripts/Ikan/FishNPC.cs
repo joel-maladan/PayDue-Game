@@ -78,6 +78,15 @@ namespace PayDue
         [Tooltip("Jika true, ikan akan langsung di-hide (masuk tas) setelah sukses ditangkap")]
         [SerializeField] private bool hideOnCaught = false;
 
+        [Header("Perilaku Predator (Kedalaman)")]
+        [Tooltip("Jika true, ikan ini agresif: mengejar saat Acep masuk radius dan mengurangi oksigen saat menabrak, namun tetap bisa ditangkap.")]
+        [SerializeField] private bool isAggressive = false;
+        [SerializeField, Min(1f)] private float aggroRadius = 5.5f;
+        [SerializeField, Min(1f)] private float chaseSpeedMultiplier = 1.65f;
+        [SerializeField, Min(1f)] private float contactOxygenDamage = 18f;
+        [SerializeField, Min(0f)] private float contactKnockbackForce = 7.5f;
+        [SerializeField, Min(0.05f)] private float contactKnockbackDuration = 0.22f;
+
         [Header("Events (Opsional)")]
         [Tooltip("Dipanggil HANYA saat ikan berhasil ditangkap (gauge sukses). Hubungkan ke storage di sini.")]
         public UnityEvent onCaught;
@@ -102,10 +111,18 @@ namespace PayDue
         private Transform harpoonTransform;
         private Transform playerTransform;
         private HarpoonProjectile currentHarpoon;
+        private GameObject alertIndicatorObj;
+        private bool isChasing;
 
         public bool IsCaught => isCaught;
         public bool IsIdle => isIdle;
         public bool IsStruggling => isStruggling;
+        public bool IsChasing => isChasing;
+        public bool IsAggressive
+        {
+            get => isAggressive;
+            set => isAggressive = value;
+        }
 
         // ─────────────────────── LIFECYCLE ──────────────────────────────
         private void Awake()
@@ -145,7 +162,18 @@ namespace PayDue
         // ─────────────────────── SWIMMING LOGIC ────────────────────────
         private void HandleSwimmingUpdate()
         {
-            if (isEscaping) return;
+            if (isEscaping)
+            {
+                SetAlertVisible(false);
+                return;
+            }
+
+            if (TryHandlePredatorChase())
+            {
+                return;
+            }
+
+            SetAlertVisible(false);
 
             Vector2 currentPos = transform.position;
 
@@ -249,6 +277,8 @@ namespace PayDue
             if (immunityTimer > 0f) return; // baru saja kabur
 
             isCaught = true;
+            isChasing = false;
+            SetAlertVisible(false);
 
             if (harpoon != null)
             {
@@ -566,6 +596,111 @@ namespace PayDue
             Debug.Log($"[FishNPC] {gameObject.name} berhasil lepas dari harpoon dan melarikan diri!");
         }
 
+        // ─────────────────────── PREDATOR CHASE ────────────────────────
+        private bool TryHandlePredatorChase()
+        {
+            if (!isAggressive || immunityTimer > 0f)
+            {
+                isChasing = false;
+                return false;
+            }
+
+            if (FishingGaugeUI.Instance != null && FishingGaugeUI.Instance.IsActive)
+            {
+                isChasing = false;
+                return false;
+            }
+
+            if (OxygenSystem.Instance != null && OxygenSystem.Instance.IsOutOfOxygen)
+            {
+                isChasing = false;
+                return false;
+            }
+
+            if (playerTransform == null)
+            {
+                PlayerMovement pm = FindAnyObjectByType<PlayerMovement>();
+                if (pm != null) playerTransform = pm.transform;
+                else
+                {
+                    GameObject p = GameObject.FindWithTag("Player");
+                    if (p != null) playerTransform = p.transform;
+                }
+            }
+
+            if (playerTransform == null)
+            {
+                isChasing = false;
+                return false;
+            }
+
+            Vector2 toPlayer = (Vector2)playerTransform.position - (Vector2)transform.position;
+            float dist = toPlayer.magnitude;
+            if (dist > aggroRadius)
+            {
+                isChasing = false;
+                return false;
+            }
+
+            isChasing = true;
+            isIdle = false;
+            SetAlertVisible(true);
+
+            Vector2 chaseDir = dist > 0.01f ? toPlayer / dist : Vector2.right;
+            Vector2 chaseVel = chaseDir * (swimSpeed * chaseSpeedMultiplier);
+
+            if (rb != null && rb.bodyType == RigidbodyType2D.Dynamic)
+            {
+                rb.linearVelocity = chaseVel;
+            }
+            else
+            {
+                transform.position = (Vector2)transform.position + (chaseVel * Time.deltaTime);
+            }
+
+            UpdateFacing(chaseDir);
+            return true;
+        }
+
+        private void SetAlertVisible(bool visible)
+        {
+            if (!visible)
+            {
+                if (alertIndicatorObj != null && alertIndicatorObj.activeSelf)
+                {
+                    alertIndicatorObj.SetActive(false);
+                }
+                return;
+            }
+
+            if (alertIndicatorObj == null)
+            {
+                alertIndicatorObj = new GameObject("PredatorAlert");
+                alertIndicatorObj.transform.SetParent(transform, false);
+                alertIndicatorObj.transform.localPosition = new Vector3(0f, 0.85f, 0f);
+
+                TextMesh tm = alertIndicatorObj.AddComponent<TextMesh>();
+                tm.text = "!";
+                tm.fontSize = 36;
+                tm.characterSize = 0.14f;
+                tm.anchor = TextAnchor.MiddleCenter;
+                tm.alignment = TextAlignment.Center;
+                tm.fontStyle = FontStyle.Bold;
+                tm.color = new Color(1f, 0.28f, 0.28f, 1f);
+
+                MeshRenderer mr = alertIndicatorObj.GetComponent<MeshRenderer>();
+                if (mr != null) mr.sortingOrder = 15;
+            }
+
+            if (!alertIndicatorObj.activeSelf)
+            {
+                alertIndicatorObj.SetActive(true);
+            }
+
+            float pulse = 0.9f + (0.25f * Mathf.Abs(Mathf.Sin(Time.time * 10f)));
+            alertIndicatorObj.transform.localScale = new Vector3(pulse, pulse, 1f);
+        }
+
         // ─────────────────────── COLLISION DETECTION ───────────────────
         private void OnTriggerEnter2D(Collider2D other)
         {
@@ -574,14 +709,24 @@ namespace PayDue
             HarpoonProjectile harpoon = other.GetComponent<HarpoonProjectile>() ?? other.GetComponentInParent<HarpoonProjectile>();
             if (harpoon != null)
             {
+                SetAlertVisible(false);
                 Catch(harpoon);
                 return;
             }
 
-            if (other.CompareTag("Harpoon") || other.name.ToLower().Contains("harpoon"))
+            if (string.Equals(other.tag, "Harpoon", System.StringComparison.Ordinal) || other.name.ToLower().Contains("harpoon"))
             {
+                SetAlertVisible(false);
                 Catch(null);
+                return;
             }
+
+            TryDamagePlayerOnContact(other);
+        }
+
+        private void OnTriggerStay2D(Collider2D other)
+        {
+            TryDamagePlayerOnContact(other);
         }
 
         private void OnCollisionEnter2D(Collision2D collision)
@@ -591,14 +736,39 @@ namespace PayDue
             HarpoonProjectile harpoon = collision.gameObject.GetComponent<HarpoonProjectile>() ?? collision.gameObject.GetComponentInParent<HarpoonProjectile>();
             if (harpoon != null)
             {
+                SetAlertVisible(false);
                 Catch(harpoon);
                 return;
             }
 
-            if (collision.gameObject.CompareTag("Harpoon") || collision.gameObject.name.ToLower().Contains("harpoon"))
+            if (string.Equals(collision.gameObject.tag, "Harpoon", System.StringComparison.Ordinal) || collision.gameObject.name.ToLower().Contains("harpoon"))
             {
+                SetAlertVisible(false);
                 Catch(null);
+                return;
             }
+
+            TryDamagePlayerOnContact(collision.collider);
+        }
+
+        private void TryDamagePlayerOnContact(Collider2D other)
+        {
+            if (!isAggressive || isCaught || isEscaping || immunityTimer > 0f || other == null) return;
+            if (OxygenSystem.Instance == null) return;
+
+            PlayerMovement pm = other.GetComponent<PlayerMovement>() ?? other.GetComponentInParent<PlayerMovement>();
+            if (pm == null && !other.CompareTag("Player")) return;
+
+            Transform target = pm != null ? pm.transform : other.transform;
+            Vector2 awayDir = (Vector2)(target.position - transform.position);
+            if (awayDir.sqrMagnitude < 0.0001f) awayDir = Vector2.up;
+            else awayDir.Normalize();
+
+            OxygenSystem.Instance.TakeOxygenDamage(
+                contactOxygenDamage,
+                awayDir * contactKnockbackForce,
+                contactKnockbackDuration
+            );
         }
 
         // ─────────────────────── GIZMOS ────────────────────────────────

@@ -1,0 +1,1021 @@
+fileFormatVersion: 2
+guid: 151c67ee53c144a4f9e20d4b1ee31fe4
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2899416806490642567
+    second: spr_player_acep_dive_sheet_0
+  - first:
+      213: -8836039868531487265
+    second: spr_player_acep_dive_sheet_1
+  - first:
+      213: 2335060152943507643
+    second: spr_player_acep_dive_sheet_2
+  - first:
+      213: 2929689201955341357
+    second: spr_player_acep_dive_sheet_3
+  - first:
+      213: 137425820237966794
+    second: spr_player_acep_dive_sheet_4
+  - first:
+      213: 7030996013853989277
+    second: spr_player_acep_dive_sheet_5
+  - first:
+      213: 5381852113490244017
+    second: spr_player_acep_dive_sheet_6
+  - first:
+      213: 2340640730767463175
+    second: spr_player_acep_dive_sheet_7
+  - first:
+      213: 2917342667458144157
+    second: spr_player_acep_dive_sheet_8
+  - first:
+      213: -2271594361908127688
+    second: spr_player_acep_dive_sheet_9
+  - first:
+      213: 3780871659224528763
+    second: spr_player_acep_dive_sheet_10
+  - first:
+      213: 4911777086928896516
+    second: spr_player_acep_dive_sheet_11
+  - first:
+      213: -203954725471743531
+    second: spr_player_acep_dive_sheet_12
+  - first:
+      213: 5379588157608020529
+    second: spr_player_acep_dive_sheet_13
+  - first:
+      213: 8985083472661247085
+    second: spr_player_acep_dive_sheet_14
+  - first:
+      213: -5850798504078557051
+    second: spr_player_acep_dive_sheet_15
+  - first:
+      213: 404858067032878830
+    second: spr_player_acep_dive_sheet_16
+  - first:
+      213: -4784255872147569347
+    second: spr_player_acep_dive_sheet_17
+  - first:
+      213: 1199084298981769523
+    second: spr_player_acep_dive_sheet_18
+  - first:
+      213: -3594499819937443716
+    second: spr_player_acep_dive_sheet_19
+  - first:
+      213: -4523208849173653842
+    second: spr_player_acep_dive_sheet_20
+  - first:
+      213: 7900259607254551890
+    second: spr_player_acep_dive_sheet_21
+  - first:
+      213: -4388439604716662324
+    second: spr_player_acep_dive_sheet_22
+  - first:
+      213: -4386111070992220007
+    second: spr_player_acep_dive_sheet_23
+  - first:
+      213: -4328800168846616511
+    second: spr_player_acep_dive_sheet_24
+  - first:
+      213: 2653789650414244551
+    second: spr_player_acep_dive_sheet_25
+  - first:
+      213: -3270553913853817103
+    second: spr_player_acep_dive_sheet_26
+  - first:
+      213: 7082532435641710551
+    second: spr_player_acep_dive_sheet_27
+  - first:
+      213: -7849632127969511936
+    second: spr_player_acep_dive_sheet_28
+  - first:
+      213: 7283101152152087182
+    second: spr_player_acep_dive_sheet_29
+  - first:
+      213: -4133101205033556160
+    second: spr_player_acep_dive_sheet_30
+  - first:
+      213: 3321682381027681235
+    second: spr_player_acep_dive_sheet_31
+  - first:
+      213: -9116442046542598340
+    second: spr_player_acep_dive_sheet_32
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 32
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: AcepDive_Idle_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 09164aad59298694d9457181228dd9c4
+      internalID: -738416050
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Idle_1
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0762fc7761651b54b8f3a7448ecdfb9e
+      internalID: 2041931977
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Idle_2
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 511977614e17a3d478f0ff78a7ea2deb
+      internalID: -31691516
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Idle_3
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 384
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 34a6aedeb96c70648860c9a09fc81565
+      internalID: 1086094349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Swim_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 30c64ddb3d10d8043b8818c9a3b1a43a
+      internalID: 87111121
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Swim_1
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0f33e32f564757f4a92f9acf9f2156a2
+      internalID: -1526678858
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Swim_2
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: debaccc960d0d0a40bf03cbabd435879
+      internalID: 2141283724
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Swim_3
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: abc5ab80f85a9a941b93804a4ce3bff2
+      internalID: -1970584308
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Swim_4
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b59086877dc2e0d4e9d48ba6656c74ea
+      internalID: 325001576
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Swim_5
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 320
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 725ddbeb712d579488af94e3993c6894
+      internalID: -266356227
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Sprint_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2014012c70e12dd448a83c0b3dddcb7e
+      internalID: -1591208950
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Sprint_1
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6ccfdc70088513d4a8d26942f843aaf0
+      internalID: 1572397315
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Sprint_2
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b907fd4744aadad48a9cfe27b141b908
+      internalID: -747133296
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Sprint_3
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e47f6d6090866134e8a507a35bc69446
+      internalID: 1276953836
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Sprint_4
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 66d4de205836eba499f285be8dc9392d
+      internalID: 1139423462
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Sprint_5
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 256
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 779169a6b61c4fd4a9abf2ede94f003c
+      internalID: 1464289324
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Aim_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8cf0ffe5ec490ac49bcc441290373a96
+      internalID: -1863244894
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Aim_1
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 16081f6029534f2409fdafb7972e1fee
+      internalID: -1006670978
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Aim_2
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0943964e090148b47b5595596a766434
+      internalID: 1694649901
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Aim_3
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 192
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5483f2ae282177740a3d7ec9e17a4576
+      internalID: 1131837253
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Fire_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1917374b7c16cc54db4bce59904d4d3b
+      internalID: -1184438614
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Fire_1
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fd585b581f1b61141aa622f71842f6b2
+      internalID: -1363035554
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Fire_2
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 128
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7c23e323a7b7ea840888a8b219d20c66
+      internalID: -885368936
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Reel_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c156c14d144dbdc4e996926316ad4616
+      internalID: -1208725366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Reel_1
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 139c8f85ad13c674b83705951ecf4ba1
+      internalID: 971557585
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Reel_2
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c6f88870ab9763b418d166fea7c33eeb
+      internalID: -809003847
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_Reel_3
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 64
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c9c57d8e4b4d7634baedb012a9f05c6e
+      internalID: -347946579
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_CatchSuccess_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: eaa40ee2d0cdb6041ab30daf81e5b1a3
+      internalID: -1728101570
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_CatchSuccess_1
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 0
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f0aa6f579e42d86498160b0639b1d30b
+      internalID: 2036610108
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_CatchSuccess_2
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a67eea970a194c9439b51acc2000a7f3
+      internalID: 187242039
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_CatchFail_0
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 0
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 126119fd6052f8841a8ee3fecede378b
+      internalID: 513959514
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_CatchFail_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: de26832c2d382704eb69b649ae653ff0
+      internalID: 668682311
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AcepDive_CatchFail_2
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 0
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 06e45a0241bda4949ab30ff4adf21b68
+      internalID: -741779917
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 2e0a7cca6e0032542a4a09edc5452c4c
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      AcepDive_Aim_0: -1863244894
+      AcepDive_Aim_1: -1006670978
+      AcepDive_Aim_2: 1694649901
+      AcepDive_Aim_3: 1131837253
+      AcepDive_CatchFail_0: 513959514
+      AcepDive_CatchFail_1: 668682311
+      AcepDive_CatchFail_2: -741779917
+      AcepDive_CatchSuccess_0: -1728101570
+      AcepDive_CatchSuccess_1: 2036610108
+      AcepDive_CatchSuccess_2: 187242039
+      AcepDive_Fire_0: -1184438614
+      AcepDive_Fire_1: -1363035554
+      AcepDive_Fire_2: -885368936
+      AcepDive_Idle_0: -738416050
+      AcepDive_Idle_1: 2041931977
+      AcepDive_Idle_2: -31691516
+      AcepDive_Idle_3: 1086094349
+      AcepDive_Reel_0: -1208725366
+      AcepDive_Reel_1: 971557585
+      AcepDive_Reel_2: -809003847
+      AcepDive_Reel_3: -347946579
+      AcepDive_Sprint_0: -1591208950
+      AcepDive_Sprint_1: 1572397315
+      AcepDive_Sprint_2: -747133296
+      AcepDive_Sprint_3: 1276953836
+      AcepDive_Sprint_4: 1139423462
+      AcepDive_Sprint_5: 1464289324
+      AcepDive_Swim_0: 87111121
+      AcepDive_Swim_1: -1526678858
+      AcepDive_Swim_2: 2141283724
+      AcepDive_Swim_3: -1970584308
+      AcepDive_Swim_4: 325001576
+      AcepDive_Swim_5: -266356227
+      spr_player_acep_dive_sheet_0: 2899416806490642567
+      spr_player_acep_dive_sheet_1: -8836039868531487265
+      spr_player_acep_dive_sheet_10: 3780871659224528763
+      spr_player_acep_dive_sheet_11: 4911777086928896516
+      spr_player_acep_dive_sheet_12: -203954725471743531
+      spr_player_acep_dive_sheet_13: 5379588157608020529
+      spr_player_acep_dive_sheet_14: 8985083472661247085
+      spr_player_acep_dive_sheet_15: -5850798504078557051
+      spr_player_acep_dive_sheet_16: 404858067032878830
+      spr_player_acep_dive_sheet_17: -4784255872147569347
+      spr_player_acep_dive_sheet_18: 1199084298981769523
+      spr_player_acep_dive_sheet_19: -3594499819937443716
+      spr_player_acep_dive_sheet_2: 2335060152943507643
+      spr_player_acep_dive_sheet_20: -4523208849173653842
+      spr_player_acep_dive_sheet_21: 7900259607254551890
+      spr_player_acep_dive_sheet_22: -4388439604716662324
+      spr_player_acep_dive_sheet_23: -4386111070992220007
+      spr_player_acep_dive_sheet_24: -4328800168846616511
+      spr_player_acep_dive_sheet_25: 2653789650414244551
+      spr_player_acep_dive_sheet_26: -3270553913853817103
+      spr_player_acep_dive_sheet_27: 7082532435641710551
+      spr_player_acep_dive_sheet_28: -7849632127969511936
+      spr_player_acep_dive_sheet_29: 7283101152152087182
+      spr_player_acep_dive_sheet_3: 2929689201955341357
+      spr_player_acep_dive_sheet_30: -4133101205033556160
+      spr_player_acep_dive_sheet_31: 3321682381027681235
+      spr_player_acep_dive_sheet_32: -9116442046542598340
+      spr_player_acep_dive_sheet_4: 137425820237966794
+      spr_player_acep_dive_sheet_5: 7030996013853989277
+      spr_player_acep_dive_sheet_6: 5381852113490244017
+      spr_player_acep_dive_sheet_7: 2340640730767463175
+      spr_player_acep_dive_sheet_8: 2917342667458144157
+      spr_player_acep_dive_sheet_9: -2271594361908127688
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

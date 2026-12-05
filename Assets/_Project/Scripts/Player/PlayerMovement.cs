@@ -41,12 +41,50 @@ namespace PayDue
         private Vector2 moveInput;
         private bool isSprinting;
         private float currentSpeed;
+        private bool externalBubbleControl;
+        private Vector2 knockbackVelocity;
+        private float knockbackTimer;
+        private float knockbackTotalDuration;
 
         // Properti publik (bisa diakses oleh script animasi atau UI)
         public Vector2 MoveInput => moveInput;
         public bool IsMoving => moveInput.sqrMagnitude > 0.01f;
         public bool IsSprinting => isSprinting;
+        public bool IsKnockedBack => knockbackTimer > 0f;
         public Vector2 Velocity => rb != null ? rb.linearVelocity : Vector2.zero;
+
+        /// <summary>
+        /// Memberikan dorongan knockback singkat (misalnya saat terkena rintangan atau serangan boss).
+        /// </summary>
+        public void ApplyKnockback(Vector2 impulseVelocity, float duration = 0.22f)
+        {
+            if (impulseVelocity.sqrMagnitude < 0.0001f || duration <= 0f) return;
+
+            bool duringGauge = lockDuringGauge && FishingGaugeUI.Instance != null && FishingGaugeUI.Instance.IsActive;
+            float scale = duringGauge ? 0.35f : 1f;
+
+            knockbackVelocity = impulseVelocity * scale;
+            knockbackTotalDuration = duration;
+            knockbackTimer = duration;
+        }
+
+        /// <summary>
+        /// Menghentikan knockback aktif (misalnya saat respawn).
+        /// </summary>
+        public void ClearKnockback()
+        {
+            knockbackVelocity = Vector2.zero;
+            knockbackTimer = 0f;
+            knockbackTotalDuration = 0f;
+        }
+
+        /// <summary>
+        /// Dipanggil oleh PlayerDiveAnimator jika kontrol partikel gelembung diambil alih secara penuh.
+        /// </summary>
+        public void SetExternalBubbleControl(bool controlledExternally)
+        {
+            externalBubbleControl = controlledExternally;
+        }
 
         private void Awake()
         {
@@ -128,6 +166,16 @@ namespace PayDue
         /// </summary>
         private void ApplyMovement()
         {
+            if (knockbackTimer > 0f)
+            {
+                knockbackTimer = Mathf.Max(0f, knockbackTimer - Time.fixedDeltaTime);
+                float ratio = knockbackTotalDuration > 0.0001f ? (knockbackTimer / knockbackTotalDuration) : 0f;
+                Vector2 activeKnockback = knockbackVelocity * ratio;
+                Vector2 controlVelocity = moveInput * (walkSpeed * 0.35f);
+                rb.linearVelocity = activeKnockback + controlVelocity;
+                return;
+            }
+
             float targetSpeed = (isSprinting ? sprintSpeed : walkSpeed) * moveInput.magnitude;
 
             if (useSmoothMovement)
@@ -193,7 +241,7 @@ namespace PayDue
 
         private void UpdateBubbleParticles()
         {
-            if (sprintBubbleParticles == null) return;
+            if (externalBubbleControl || sprintBubbleParticles == null) return;
 
             var emission = sprintBubbleParticles.emission;
 

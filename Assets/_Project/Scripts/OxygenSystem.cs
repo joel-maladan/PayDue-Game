@@ -49,14 +49,35 @@ namespace PayDue
         [SerializeField] private bool showDeathScreen = true;
 
         [Header("Warna Bar Oksigen")]
-        [SerializeField] private Color normalColor = new Color(0.2f, 0.75f, 1f, 1f);     // Biru muda / cyan
-        [SerializeField] private Color warningColor = new Color(1f, 0.75f, 0.1f, 1f);    // Kuning oranye
-        [SerializeField] private Color criticalColor = new Color(1f, 0.25f, 0.25f, 1f);   // Merah
+        [SerializeField] private Color normalColor = new Color(0.36f, 0.93f, 0.88f, 1f);   // Cyan pixel-art (sesuai UI ref)
+        [SerializeField] private Color warningColor = new Color(1f, 0.75f, 0.15f, 1f);     // Kuning oranye
+        [SerializeField] private Color criticalColor = new Color(1f, 0.25f, 0.25f, 1f);    // Merah
 
         [Tooltip("Persentase (0.0 - 1.0) saat oksigen mulai berstatus kritis/berkedip")]
         [SerializeField, Range(0.05f, 0.35f)] private float criticalThreshold = 0.2f;
 
+        [Header("Damage Rintangan & Invincibility (I-Frame)")]
+        [Tooltip("Durasi kebal sementara (detik) setelah terkena rintangan atau serangan")]
+        [SerializeField, Min(0f)] private float invincibilityDuration = 1.2f;
+
+        [Tooltip("Kedipkan sprite pemain selama durasi kebal sementara")]
+        [SerializeField] private bool enableHitBlink = true;
+
+        [Tooltip("Interval kedip sprite saat i-frame (detik)")]
+        [SerializeField, Min(0.02f)] private float hitBlinkInterval = 0.08f;
+
+        [Tooltip("Warna flash singkat saat terkena damage oksigen")]
+        [SerializeField] private Color hitFlashColor = new Color(1f, 0.35f, 0.35f, 1f);
+
+        [Tooltip("Aktifkan screen shake saat terkena rintangan")]
+        [SerializeField] private bool enableHitShake = true;
+        [SerializeField, Min(0f)] private float hitShakeDuration = 0.22f;
+        [SerializeField, Min(0f)] private float hitShakeMagnitude = 0.2f;
+
         [Header("Events")]
+        [Tooltip("Dipanggil ketika oksigen berkurang karena terkena rintangan/serangan (nilai detik yang hilang)")]
+        public UnityEvent<float> onOxygenDamaged;
+
         [Tooltip("Dipanggil ketika oksigen benar-benar habis")]
         public UnityEvent onOxygenEmpty;
 
@@ -75,9 +96,14 @@ namespace PayDue
         private bool isCriticalTriggered = false;
         private bool isEmptyTriggered = false;
         private bool isDrainPaused = false;
+        private float invincibilityTimer = 0f;
+        private float damageFlashTimer = 0f;
 
         private PlayerMovement playerMovement;
         private Rigidbody2D playerRb;
+        private SpriteRenderer playerBodyRenderer;
+        private Color playerBaseColor = Color.white;
+        private Coroutine hitBlinkCoroutine;
         private Vector3 initialSpawnPosition;
         private GameObject deathOverlayObj;
 
@@ -86,6 +112,7 @@ namespace PayDue
         public float MaxOxygen => maxOxygenSeconds;
         public float OxygenPercentage => Mathf.Clamp01(currentOxygen / maxOxygenSeconds);
         public bool IsOutOfOxygen => currentOxygen <= 0f;
+        public bool IsInvincible => invincibilityTimer > 0f;
 
         // ─────────────────────── LIFECYCLE ──────────────────────────────
         private void Awake()
@@ -109,6 +136,7 @@ namespace PayDue
             {
                 playerRb = playerMovement.GetComponent<Rigidbody2D>();
                 initialSpawnPosition = playerMovement.transform.position;
+                ResolvePlayerRenderer();
             }
             else if (spawnPoint != null)
             {
@@ -136,10 +164,146 @@ namespace PayDue
 
         private void Update()
         {
+            if (invincibilityTimer > 0f)
+            {
+                invincibilityTimer = Mathf.Max(0f, invincibilityTimer - Time.deltaTime);
+            }
+
+            if (damageFlashTimer > 0f)
+            {
+                damageFlashTimer = Mathf.Max(0f, damageFlashTimer - Time.deltaTime);
+                UpdateUI();
+            }
+
             if (isEmptyTriggered || isDrainPaused) return;
 
             DrainOxygen();
             UpdateUI();
+        }
+
+        /// <summary>
+        /// Mengurangi oksigen saat terkena rintangan laut, bahaya dungeon, atau serangan boss.
+        /// Memicu knockback singkat, i-frame + kedip sprite, dan screen shake tanpa membatalkan gauge.
+        /// Mengembalikan true jika damage diterima, false jika sedang kebal atau sudah kehabisan oksigen.
+        /// </summary>
+        public bool TakeOxygenDamage(
+            float secondsToLose,
+            Vector2 knockbackImpulse = default,
+            float knockbackDuration = 0.22f,
+            bool ignoreInvincibility = false)
+        {
+            if (isEmptyTriggered || secondsToLose <= 0f) return false;
+            if (IsInvincible && !ignoreInvincibility) return false;
+
+            currentOxygen = Mathf.Max(0f, currentOxygen - secondsToLose);
+            invincibilityTimer = invincibilityDuration;
+            damageFlashTimer = 0.25f;
+
+            if (playerMovement != null && knockbackImpulse.sqrMagnitude > 0.001f)
+            {
+                playerMovement.ApplyKnockback(knockbackImpulse, knockbackDuration);
+            }
+
+            if (enableHitShake && hitShakeDuration > 0f && hitShakeMagnitude > 0f)
+            {
+                CameraShake.ShakeCamera(hitShakeDuration, hitShakeMagnitude);
+            }
+
+            if (enableHitBlink && invincibilityDuration > 0f)
+            {
+                StartHitBlink(invincibilityDuration);
+            }
+
+            onOxygenDamaged?.Invoke(secondsToLose);
+
+            if (!isCriticalTriggered && OxygenPercentage <= criticalThreshold)
+            {
+                isCriticalTriggered = true;
+                onOxygenCritical?.Invoke();
+            }
+
+            UpdateUI();
+
+            if (currentOxygen <= 0f)
+            {
+                currentOxygen = 0f;
+                isEmptyTriggered = true;
+                onOxygenEmpty?.Invoke();
+                StartCoroutine(DeathAndRespawnRoutine());
+            }
+
+            return true;
+        }
+
+        private void ResolvePlayerRenderer()
+        {
+            if (playerMovement == null) return;
+
+            Transform visualRoot = playerMovement.transform.Find("VisualRoot");
+            if (visualRoot != null)
+            {
+                playerBodyRenderer = visualRoot.GetComponent<SpriteRenderer>();
+            }
+            if (playerBodyRenderer == null)
+            {
+                playerBodyRenderer = playerMovement.GetComponentInChildren<SpriteRenderer>();
+            }
+            if (playerBodyRenderer != null)
+            {
+                playerBaseColor = playerBodyRenderer.color;
+            }
+        }
+
+        private void StartHitBlink(float duration)
+        {
+            if (playerBodyRenderer == null) ResolvePlayerRenderer();
+            if (playerBodyRenderer == null) return;
+
+            if (hitBlinkCoroutine != null)
+            {
+                StopCoroutine(hitBlinkCoroutine);
+            }
+            hitBlinkCoroutine = StartCoroutine(HitBlinkRoutine(duration));
+        }
+
+        private void StopHitBlinkAndRestoreColor()
+        {
+            if (hitBlinkCoroutine != null)
+            {
+                StopCoroutine(hitBlinkCoroutine);
+                hitBlinkCoroutine = null;
+            }
+
+            if (playerBodyRenderer != null)
+            {
+                playerBodyRenderer.color = playerBaseColor;
+            }
+        }
+
+        private IEnumerator HitBlinkRoutine(float duration)
+        {
+            float elapsed = 0f;
+            float interval = Mathf.Max(0.02f, hitBlinkInterval);
+
+            // Flash merah singkat di awal hit
+            playerBodyRenderer.color = hitFlashColor;
+            yield return new WaitForSeconds(Mathf.Min(0.12f, duration));
+            elapsed += Mathf.Min(0.12f, duration);
+
+            bool dim = true;
+            while (elapsed < duration && !isEmptyTriggered)
+            {
+                Color c = playerBaseColor;
+                c.a = dim ? 0.35f : playerBaseColor.a;
+                playerBodyRenderer.color = c;
+                dim = !dim;
+
+                yield return new WaitForSeconds(interval);
+                elapsed += interval;
+            }
+
+            playerBodyRenderer.color = playerBaseColor;
+            hitBlinkCoroutine = null;
         }
 
         /// <summary>
@@ -188,11 +352,14 @@ namespace PayDue
         // ─────────────────────── DEATH & RESPAWN ────────────────────────
         private IEnumerator DeathAndRespawnRoutine()
         {
+            StopHitBlinkAndRestoreColor();
+            invincibilityTimer = 0f;
             onPlayerDied?.Invoke();
 
             // 1. Kunci dan hentikan gerak player
             if (playerMovement != null)
             {
+                playerMovement.ClearKnockback();
                 playerMovement.enabled = false;
             }
             if (playerRb != null)
@@ -309,6 +476,9 @@ namespace PayDue
             currentOxygen = maxOxygenSeconds;
             isCriticalTriggered = false;
             isEmptyTriggered = false;
+            invincibilityTimer = 0f;
+            damageFlashTimer = 0f;
+            StopHitBlinkAndRestoreColor();
             UpdateUI();
         }
 
@@ -355,6 +525,11 @@ namespace PayDue
 
         private Color GetCurrentColor(float pct)
         {
+            if (damageFlashTimer > 0f)
+            {
+                return hitFlashColor;
+            }
+
             if (pct <= criticalThreshold)
             {
                 // Efek kedip merah saat kritis
@@ -401,34 +576,112 @@ namespace PayDue
             Texture2D whiteTex = Texture2D.whiteTexture;
             Sprite whiteSprite = Sprite.Create(whiteTex, new Rect(0, 0, 4, 4), Vector2.one * 0.5f);
 
-            // 1. Container Bar Oksigen (diletakkan tepat di atas Hotbar, bawah tengah)
-            GameObject barContainer = new GameObject("OxygenBar_HUD", typeof(RectTransform), typeof(Image));
-            barContainer.transform.SetParent(canvas.transform, false);
+            // 1. Root HUD Oksigen di pojok kiri atas (sesuai referensi UI LAUT Figma)
+            GameObject hudRoot = new GameObject("OxygenBar_HUD", typeof(RectTransform));
+            hudRoot.transform.SetParent(canvas.transform, false);
+
+            RectTransform rootRect = hudRoot.GetComponent<RectTransform>();
+            rootRect.anchorMin = new Vector2(0f, 1f);
+            rootRect.anchorMax = new Vector2(0f, 1f);
+            rootRect.pivot = new Vector2(0f, 1f);
+            rootRect.anchoredPosition = new Vector2(28f, -24f);
+            rootRect.sizeDelta = new Vector2(400f, 64f);
+
+            Color borderSlate = new Color(0.18f, 0.27f, 0.31f, 1f);
+            Color emptySlate = new Color(0.13f, 0.19f, 0.22f, 0.92f);
+
+            // Label "OXYGEN" di kiri atas bar
+            GameObject titleObj = new GameObject("OxygenLabel", typeof(RectTransform), typeof(Text));
+            titleObj.transform.SetParent(hudRoot.transform, false);
+            RectTransform titleRect = titleObj.GetComponent<RectTransform>();
+            titleRect.anchorMin = new Vector2(0f, 1f);
+            titleRect.anchorMax = new Vector2(1f, 1f);
+            titleRect.pivot = new Vector2(0f, 1f);
+            titleRect.anchoredPosition = new Vector2(4f, 0f);
+            titleRect.sizeDelta = new Vector2(220f, 22f);
+
+            Font uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
+            Text titleText = titleObj.GetComponent<Text>();
+            titleText.font = uiFont;
+            titleText.fontSize = 16;
+            titleText.fontStyle = FontStyle.Bold;
+            titleText.alignment = TextAnchor.MiddleLeft;
+            titleText.color = new Color(0.78f, 0.92f, 0.94f, 1f);
+            titleText.text = "OXYGEN";
+            Outline titleOutline = titleObj.AddComponent<Outline>();
+            titleOutline.effectColor = borderSlate;
+            titleOutline.effectDistance = new Vector2(1.5f, -1.5f);
+
+            // Ikon pixel O2 di sisi kiri bar
+            GameObject iconOuter = new GameObject("OxygenIcon", typeof(RectTransform), typeof(Image));
+            iconOuter.transform.SetParent(hudRoot.transform, false);
+            RectTransform iconRect = iconOuter.GetComponent<RectTransform>();
+            iconRect.anchorMin = new Vector2(0f, 0f);
+            iconRect.anchorMax = new Vector2(0f, 0f);
+            iconRect.pivot = new Vector2(0f, 0f);
+            iconRect.anchoredPosition = new Vector2(0f, 2f);
+            iconRect.sizeDelta = new Vector2(36f, 36f);
+            Image iconOuterImg = iconOuter.GetComponent<Image>();
+            iconOuterImg.sprite = whiteSprite;
+            iconOuterImg.color = borderSlate;
+
+            GameObject iconMid = new GameObject("IconMid", typeof(RectTransform), typeof(Image));
+            iconMid.transform.SetParent(iconOuter.transform, false);
+            RectTransform iconMidRect = iconMid.GetComponent<RectTransform>();
+            iconMidRect.anchorMin = Vector2.zero;
+            iconMidRect.anchorMax = Vector2.one;
+            iconMidRect.offsetMin = new Vector2(4f, 4f);
+            iconMidRect.offsetMax = new Vector2(-4f, -4f);
+            Image iconMidImg = iconMid.GetComponent<Image>();
+            iconMidImg.sprite = whiteSprite;
+            iconMidImg.color = normalColor;
+
+            GameObject iconCore = new GameObject("IconCore", typeof(RectTransform), typeof(Image));
+            iconCore.transform.SetParent(iconMid.transform, false);
+            RectTransform iconCoreRect = iconCore.GetComponent<RectTransform>();
+            iconCoreRect.anchorMin = Vector2.zero;
+            iconCoreRect.anchorMax = Vector2.one;
+            iconCoreRect.offsetMin = new Vector2(6f, 6f);
+            iconCoreRect.offsetMax = new Vector2(-6f, -6f);
+            Image iconCoreImg = iconCore.GetComponent<Image>();
+            iconCoreImg.sprite = whiteSprite;
+            iconCoreImg.color = new Color(0.86f, 0.99f, 1f, 1f);
+
+            // Container Bar Oksigen di sebelah kanan ikon
+            GameObject barContainer = new GameObject("BarFrame", typeof(RectTransform), typeof(Image));
+            barContainer.transform.SetParent(hudRoot.transform, false);
 
             RectTransform containerRect = barContainer.GetComponent<RectTransform>();
-            containerRect.anchorMin = new Vector2(0.5f, 0f);
-            containerRect.anchorMax = new Vector2(0.5f, 0f);
-            containerRect.pivot = new Vector2(0.5f, 0f);
-            containerRect.anchoredPosition = new Vector2(0f, 98f); // 98px dari bawah layar (di atas Hotbar)
-            containerRect.sizeDelta = new Vector2(400f, 22f);
+            containerRect.anchorMin = new Vector2(0f, 0f);
+            containerRect.anchorMax = new Vector2(0f, 0f);
+            containerRect.pivot = new Vector2(0f, 0f);
+            containerRect.anchoredPosition = new Vector2(42f, 5f);
+            containerRect.sizeDelta = new Vector2(330f, 30f);
 
             Image bgImg = barContainer.GetComponent<Image>();
             bgImg.sprite = whiteSprite;
-            bgImg.color = new Color(0.08f, 0.1f, 0.14f, 0.9f);
+            bgImg.color = borderSlate;
 
-            // Border / Outline tipis untuk bar
-            Outline barOutline = barContainer.AddComponent<Outline>();
-            barOutline.effectColor = new Color(0.25f, 0.35f, 0.45f, 0.8f);
-            barOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            // Latar dalam bar
+            GameObject innerBg = new GameObject("BarInnerBg", typeof(RectTransform), typeof(Image));
+            innerBg.transform.SetParent(barContainer.transform, false);
+            RectTransform innerBgRect = innerBg.GetComponent<RectTransform>();
+            innerBgRect.anchorMin = Vector2.zero;
+            innerBgRect.anchorMax = Vector2.one;
+            innerBgRect.offsetMin = new Vector2(4f, 4f);
+            innerBgRect.offsetMax = new Vector2(-4f, -4f);
+            Image innerBgImg = innerBg.GetComponent<Image>();
+            innerBgImg.sprite = whiteSprite;
+            innerBgImg.color = emptySlate;
 
-            // 2. Area Dalam Bar (Padding 3px)
+            // 2. Area Dalam Bar
             GameObject fillArea = new GameObject("FillArea", typeof(RectTransform));
-            fillArea.transform.SetParent(barContainer.transform, false);
+            fillArea.transform.SetParent(innerBg.transform, false);
             RectTransform areaRect = fillArea.GetComponent<RectTransform>();
             areaRect.anchorMin = new Vector2(0f, 0f);
             areaRect.anchorMax = new Vector2(1f, 1f);
-            areaRect.offsetMin = new Vector2(3f, 3f);
-            areaRect.offsetMax = new Vector2(-3f, -3f);
+            areaRect.offsetMin = Vector2.zero;
+            areaRect.offsetMax = Vector2.zero;
 
             // 3. Batang Bar Pengisi (Fill) yang akan memendek/menyusut
             GameObject fillObj = new GameObject("Fill", typeof(RectTransform), typeof(Image));
@@ -460,8 +713,8 @@ namespace PayDue
 
             oxygenText = textObj.GetComponent<Text>();
             oxygenText.alignment = TextAnchor.MiddleCenter;
-            oxygenText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
-            oxygenText.fontSize = 13;
+            oxygenText.font = uiFont;
+            oxygenText.fontSize = 14;
             oxygenText.fontStyle = FontStyle.Bold;
             oxygenText.color = Color.white;
             oxygenText.text = "O2: 03:00 (100%)";

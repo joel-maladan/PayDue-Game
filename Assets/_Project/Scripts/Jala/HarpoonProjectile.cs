@@ -59,6 +59,7 @@ namespace PayDue
         private Rigidbody2D rb;
         private LineRenderer ropeLine;
         private Transform ownerTransform; // Transform pemain yang menembak
+        private Transform ropeOriginTransform; // Titik pangkal tali (moncong harpoon gun jika ada)
         private Vector2 flyDirection;
         private Vector2 launchOrigin;
         private Action onFinishedCallback;
@@ -82,9 +83,10 @@ namespace PayDue
         /// <summary>
         /// Dipanggil oleh HarpoonSystem untuk meluncurkan harpoon.
         /// </summary>
-        public void Launch(Vector2 direction, Transform owner, Action onFinished = null)
+        public void Launch(Vector2 direction, Transform owner, Action onFinished = null, Transform ropeOrigin = null)
         {
             ownerTransform = owner;
+            ropeOriginTransform = ropeOrigin;
             flyDirection = direction.normalized;
             launchOrigin = transform.position;
             onFinishedCallback = onFinished;
@@ -150,8 +152,16 @@ namespace PayDue
                 transform.position = stuckTarget.TransformPoint(stuckLocalOffset);
             }
 
-            // Tahan di tempat selama gauge meter berjalan
-            if (holdForMinigame) return;
+            // Tahan di tempat selama gauge meter berjalan (dengan guard pengaman jika minigame sudah selesai)
+            if (holdForMinigame)
+            {
+                if (FishingGaugeUI.Instance == null || !FishingGaugeUI.Instance.IsActive)
+                {
+                    holdForMinigame = false;
+                    StartRetract();
+                }
+                return;
+            }
 
             stuckTimer += Time.deltaTime;
             if (stuckTimer >= STUCK_DURATION)
@@ -169,20 +179,24 @@ namespace PayDue
                 return;
             }
 
+            Vector2 toOwner = (Vector2)ownerTransform.position - (Vector2)transform.position;
+            float distToOwner = toOwner.magnitude;
+            float step = retractSpeed * Time.deltaTime;
+
+            // Cek jarak sebelum melangkah agar retract cepat / frame lag tidak overshoot melewati pemain
+            if (distToOwner <= Mathf.Max(0.5f, step))
+            {
+                Finish();
+                return;
+            }
+
             // Gerak kembali ke pemain
-            Vector2 dirToOwner = ((Vector2)ownerTransform.position - (Vector2)transform.position).normalized;
-            transform.position += (Vector3)(dirToOwner * retractSpeed * Time.deltaTime);
+            Vector2 dirToOwner = toOwner / distToOwner;
+            transform.position += (Vector3)(dirToOwner * step);
 
             // Rotasi menghadap arah kembali
             float angle = Mathf.Atan2(dirToOwner.y, dirToOwner.x) * Mathf.Rad2Deg;
             transform.rotation = Quaternion.Euler(0, 0, angle + 180f); // +180 karena kembali
-
-            // Cek jarak ke pemain
-            float distToOwner = Vector2.Distance(transform.position, ownerTransform.position);
-            if (distToOwner < 0.5f)
-            {
-                Finish();
-            }
         }
 
         // ─────────────────────── COLLISION ──────────────────────────────
@@ -198,6 +212,7 @@ namespace PayDue
             FishNPC fish = other.GetComponent<FishNPC>() ?? other.GetComponentInParent<FishNPC>();
             if (fish != null)
             {
+                if (fish.IsCaught) return;
                 SpawnHitSplash(transform.position);
                 fish.Catch(this);
                 // Harpoon menancap di ikan dan mengikuti gerakan ikan
@@ -205,13 +220,17 @@ namespace PayDue
                 return;
             }
 
-            // Cek apakah mengenai ikan/musuh
+            // Cek apakah mengenai ikan/musuh bertag khusus
             if (HasTag(other, hitTags))
             {
                 SpawnHitSplash(transform.position);
                 StickTo(other.transform);
                 return;
             }
+
+            // Abaikan semua trigger non-ikan (MapCameraBounds, OxygenVent, SubmarineSpot, SeaHazard, Chest, dll.)
+            if (other.isTrigger)
+                return;
 
             // Cek apakah mengenai dinding
             if (HasTag(other, wallTags))
@@ -220,7 +239,7 @@ namespace PayDue
                 return;
             }
 
-            // Default: harpoon menancap di collider apapun yang bukan pemilik
+            // Default: harpoon menancap di collider solid (misal Tilemap_Terrain)
             StickTo(null);
         }
 
@@ -326,16 +345,18 @@ namespace PayDue
         {
             if (ropeLine == null || ownerTransform == null) return;
 
-            ropeLine.SetPosition(0, ownerTransform.position);
+            Vector3 startPos = ropeOriginTransform != null ? ropeOriginTransform.position : ownerTransform.position;
+            ropeLine.SetPosition(0, startPos);
             ropeLine.SetPosition(1, transform.position);
         }
 
         // ─────────────────────── HELPER ────────────────────────────────
         private bool HasTag(Collider2D col, string[] tags)
         {
+            if (col == null || tags == null) return false;
             foreach (string tag in tags)
             {
-                if (col.CompareTag(tag))
+                if (!string.IsNullOrEmpty(tag) && string.Equals(col.tag, tag, StringComparison.Ordinal))
                     return true;
             }
             return false;
@@ -343,9 +364,10 @@ namespace PayDue
 
         private bool HasTag(Component comp, string[] tags)
         {
+            if (comp == null || tags == null) return false;
             foreach (string tag in tags)
             {
-                if (comp.CompareTag(tag))
+                if (!string.IsNullOrEmpty(tag) && string.Equals(comp.tag, tag, StringComparison.Ordinal))
                     return true;
             }
             return false;

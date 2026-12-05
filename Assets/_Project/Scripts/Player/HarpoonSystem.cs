@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -59,6 +60,14 @@ namespace PayDue
         // Properti publik (dapat diakses untuk animasi/UI)
         public bool IsAiming => isAiming;
         public Vector2 AimDirection { get; private set; }
+        public bool HasActiveHarpoon => activeHarpoonCount > 0;
+        public HarpoonProjectile LastActiveProjectile { get; private set; }
+        public Transform FirePoint => firePoint;
+
+        /// <summary>
+        /// Dipanggil setiap kali harpoon ditembakkan (mengirimkan arah tembak ternormalisasi).
+        /// </summary>
+        public event Action<Vector2> OnHarpoonFired;
 
         // ─────────────────────── LIFECYCLE ──────────────────────────────
         private void Awake()
@@ -154,8 +163,15 @@ namespace PayDue
             if (mainCamera == null) return;
 
             Vector2 mouseWorldPos = mainCamera.ScreenToWorldPoint(Mouse.current.position.ReadValue());
-            Vector2 origin = firePoint != null ? (Vector2)firePoint.position : (Vector2)transform.position;
-            AimDirection = (mouseWorldPos - origin).normalized;
+            // Gunakan pivot induk (jika FirePoint adalah child dari HarpoonPivot) agar arah bidik stabil dekat tubuh karakter
+            Vector2 origin = (firePoint != null && firePoint.parent != null && firePoint.parent != transform)
+                ? (Vector2)firePoint.parent.position
+                : (firePoint != null ? (Vector2)firePoint.position : (Vector2)transform.position);
+            Vector2 delta = mouseWorldPos - origin;
+            if (delta.sqrMagnitude > 0.0001f)
+            {
+                AimDirection = delta.normalized;
+            }
 
             // Rotasi firePoint mengikuti arah bidik
             if (firePoint != null && AimDirection.sqrMagnitude > 0.001f)
@@ -197,8 +213,10 @@ namespace PayDue
 
             if (projectile != null)
             {
-                projectile.Launch(AimDirection, transform, OnHarpoonFinished);
+                LastActiveProjectile = projectile;
+                projectile.Launch(AimDirection, transform, () => OnHarpoonFinished(projectile), firePoint);
                 activeHarpoonCount++;
+                OnHarpoonFired?.Invoke(AimDirection);
             }
             else
             {
@@ -213,9 +231,13 @@ namespace PayDue
         /// <summary>
         /// Callback saat harpoon selesai (kembali ke pemain atau dihancurkan).
         /// </summary>
-        private void OnHarpoonFinished()
+        private void OnHarpoonFinished(HarpoonProjectile finishedProjectile)
         {
             activeHarpoonCount = Mathf.Max(0, activeHarpoonCount - 1);
+            if (LastActiveProjectile == finishedProjectile)
+            {
+                LastActiveProjectile = null;
+            }
         }
 
         // ─────────────────────── TIME SCALE ────────────────────────────
@@ -299,11 +321,27 @@ namespace PayDue
             Vector2 origin = firePoint != null ? (Vector2)firePoint.position : (Vector2)transform.position;
             Vector2 endPoint = origin + AimDirection * aimLineLength;
 
-            // Raycast untuk memotong garis jika menabrak sesuatu
-            RaycastHit2D hit = Physics2D.Raycast(origin, AimDirection, aimLineLength);
-            if (hit.collider != null && hit.collider.gameObject != gameObject)
+            // RaycastAll agar garis bidik menembus trigger non-ikan (MapCameraBounds, OxygenVent, SeaHazard, dll.)
+            RaycastHit2D[] hits = Physics2D.RaycastAll(origin, AimDirection, aimLineLength);
+            float closestDist = aimLineLength;
+
+            for (int i = 0; i < hits.Length; i++)
             {
-                endPoint = hit.point;
+                Collider2D col = hits[i].collider;
+                if (col == null) continue;
+                if (col.transform == transform || col.transform.IsChildOf(transform)) continue;
+
+                if (col.isTrigger)
+                {
+                    FishNPC fish = col.GetComponent<FishNPC>() ?? col.GetComponentInParent<FishNPC>();
+                    if (fish == null) continue;
+                }
+
+                if (hits[i].distance < closestDist)
+                {
+                    closestDist = hits[i].distance;
+                    endPoint = hits[i].point;
+                }
             }
 
             aimLine.SetPosition(0, origin);

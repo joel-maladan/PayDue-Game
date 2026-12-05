@@ -82,6 +82,13 @@ namespace PayDue
         private HarpoonProjectile currentHarpoon;
 
         public bool IsActive => isMinigameActive;
+        public FishNPC CurrentFish => currentFish;
+        public HarpoonProjectile CurrentHarpoon => currentHarpoon;
+
+        /// <summary>
+        /// Dipanggil setiap kali pemain menekan tombol aksi saat mode ButtonMash (untuk animasi tarikan).
+        /// </summary>
+        public event Action OnMashPulse;
 
         // ─────────────────────── LIFECYCLE ──────────────────────────────
         private void Awake()
@@ -212,6 +219,7 @@ namespace PayDue
             if (WasActionPressed())
             {
                 gaugeValue += mashGainPerPress;
+                OnMashPulse?.Invoke();
             }
 
             gaugeValue = Mathf.Clamp01(gaugeValue);

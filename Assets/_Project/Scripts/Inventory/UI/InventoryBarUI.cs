@@ -61,6 +61,11 @@ namespace PayDue
                 InventorySystem.Instance.OnFishAdded += OnFishAdded;
                 InventorySystem.Instance.OnInventoryFull += OnInventoryFull;
             }
+
+            if (PlayerInventoryManager.Instance != null)
+            {
+                PlayerInventoryManager.Instance.OnBagFull += OnBagFull;
+            }
         }
 
         private void UnregisterEvents()
@@ -71,6 +76,11 @@ namespace PayDue
                 InventorySystem.Instance.OnSelectedSlotChanged -= OnSelectedSlotChanged;
                 InventorySystem.Instance.OnFishAdded -= OnFishAdded;
                 InventorySystem.Instance.OnInventoryFull -= OnInventoryFull;
+            }
+
+            if (PlayerInventoryManager.Instance != null)
+            {
+                PlayerInventoryManager.Instance.OnBagFull -= OnBagFull;
             }
         }
 
@@ -300,11 +310,16 @@ namespace PayDue
 
         private void OnInventoryFull()
         {
-            ShowNotification("Inventory Penuh!", new Color(1f, 0.3f, 0.3f, 1f));
+            ShowNotification("Tas penuh", new Color(1f, 0.3f, 0.3f, 1f));
             if (fullSound != null && audioSource != null)
             {
                 audioSource.PlayOneShot(fullSound);
             }
+        }
+
+        private void OnBagFull()
+        {
+            OnInventoryFull();
         }
 
         private void ShowNotification(string message, Color color)

@@ -375,7 +375,21 @@ namespace PayDue
 
         private void FinishCatch()
         {
-            if (fishData != null && InventorySystem.Instance != null)
+            if (fishData != null && PlayerInventoryManager.Instance != null)
+            {
+                string fishId = !string.IsNullOrWhiteSpace(fishData.fishId) ? fishData.fishId : fishData.name;
+                bool addedToBag = PlayerInventoryManager.Instance.Bag.Add(fishId, 1);
+                if (!addedToBag)
+                {
+                    Debug.LogWarning("Tas penuh");
+                    PlayerInventoryManager.Instance.NotifyBagFull();
+                }
+                else if (InventorySystem.Instance != null)
+                {
+                    InventorySystem.Instance.AddFish(fishData);
+                }
+            }
+            else if (fishData != null && InventorySystem.Instance != null)
             {
                 bool added = InventorySystem.Instance.AddFish(fishData);
                 if (!added)
@@ -388,7 +402,8 @@ namespace PayDue
             onCaught?.Invoke();
             Debug.Log($"[FishNPC] {gameObject.name} berhasil ditangkap! Aksi: {caughtAction}.");
 
-            if (hideOnCaught)
+            bool waitPullToHide = caughtAction == CaughtAction.PullWithHarpoonToPlayer && harpoonTransform != null;
+            if (hideOnCaught && !waitPullToHide)
             {
                 gameObject.SetActive(false);
             }
@@ -447,6 +462,11 @@ namespace PayDue
             else
             {
                 transform.position = GetPlayerTargetPosition();
+                if (hideOnCaught)
+                {
+                    gameObject.SetActive(false);
+                    return;
+                }
                 CheckRespawn();
             }
         }

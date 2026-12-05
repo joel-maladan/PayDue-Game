@@ -74,6 +74,7 @@ namespace PayDue
         private float currentOxygen;
         private bool isCriticalTriggered = false;
         private bool isEmptyTriggered = false;
+        private bool isDrainPaused = false;
 
         private PlayerMovement playerMovement;
         private Rigidbody2D playerRb;
@@ -135,10 +136,18 @@ namespace PayDue
 
         private void Update()
         {
-            if (isEmptyTriggered) return;
+            if (isEmptyTriggered || isDrainPaused) return;
 
             DrainOxygen();
             UpdateUI();
+        }
+
+        /// <summary>
+        /// Menjeda atau melanjutkan pengurangan oksigen (misal saat UI Chest terbuka).
+        /// </summary>
+        public void SetDrainPaused(bool paused)
+        {
+            isDrainPaused = paused;
         }
 
         // ─────────────────────── OXYGEN CONSUMPTION ────────────────────
@@ -229,6 +238,9 @@ namespace PayDue
 
             // 5. Pulihkan oksigen kembali penuh (100%)
             RefillFull();
+
+            // Reset Bag dan Chest ke kondisi awal fase saat fase laut diulang
+            PlayerInventoryManager.Instance?.ResetToPhaseStart();
 
             // 6. Aktifkan kembali kontrol player
             if (playerMovement != null)

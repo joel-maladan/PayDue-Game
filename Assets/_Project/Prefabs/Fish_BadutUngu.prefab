@@ -52,7 +52,7 @@ MonoBehaviour:
   m_Intensity: 0.6
   m_LightVolumeIntensity: 1
   m_LightVolumeEnabled: 0
-  m_ApplyToSortingLayers: 00000000
+  m_ApplyToSortingLayers: 000000001f109a0ae4a55474df3b9f21f20a1a5f
   m_LightCookieSprite: {fileID: 0}
   m_DeprecatedPointLightCookieSprite: {fileID: 0}
   m_LightOrder: 0
@@ -187,6 +187,7 @@ GameObject:
   - component: {fileID: 7500437714169928355}
   - component: {fileID: 7363652341357133027}
   - component: {fileID: 1665181454838904439}
+  - component: {fileID: 8259604453419427814}
   m_Layer: 0
   m_Name: Fish_BadutUngu
   m_TagString: Untagged
@@ -237,7 +238,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: 191bd89f0a323554a83658ff53213c6d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -256,8 +257,8 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
+  m_SortingLayerID: 1595542258
+  m_SortingLayer: 4
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: b9c4d0d27b21d8646bae4261ec1a8b35, type: 3}
@@ -342,9 +343,40 @@ MonoBehaviour:
   respawnDelay: 3
   fishData: {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
   hideOnCaught: 1
+  isAggressive: 0
+  aggroRadius: 5.5
+  chaseSpeedMultiplier: 1.65
+  contactOxygenDamage: 18
+  contactKnockbackForce: 7.5
+  contactKnockbackDuration: 0.22
   onCaught:
     m_PersistentCalls:
       m_Calls: []
   onReleased:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &8259604453419427814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7997931114304859851}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a174674c0997bd84f886d94b1c657af8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PayDue.DynamicDropShadow2D
+  shadowSprite: {fileID: 21300000, guid: b9c3c1bd49517c34d99bfacd7c80e02e, type: 3}
+  shadowTint: {r: 1, g: 1, b: 1, a: 1}
+  baseScale: {x: 0.8, y: 0.32}
+  groundedAlpha: 0.85
+  openWaterAlpha: 0.36
+  maxCastDistance: 4.8
+  bodyHoverOffset: 0.55
+  surfaceOffsetY: 0.06
+  hideWhenNoFloor: 0
+  snapToPixelGrid: 1
+  pixelsPerUnit: 32
+  shadowSortingLayer: Props
+  shadowSortingOrder: -8

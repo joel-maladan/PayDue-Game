@@ -24,20 +24,26 @@ namespace PayDue
         [SerializeField] private float causticsDriftSpeed = 0.6f;
 
         private float[] baseIntensities;
+        private float[] baseVolumeIntensities;
         private Quaternion[] baseRotations;
         private Vector3 causticsBasePos;
+        private bool overheadLightsControlledExternally;
 
         private void Awake()
         {
-            if (godRays != null && godRays.Length > 0)
+            overheadLightsControlledExternally = GetComponent<CameraFollowOverheadLights>() != null;
+
+            if (!overheadLightsControlledExternally && godRays != null && godRays.Length > 0)
             {
                 baseIntensities = new float[godRays.Length];
+                baseVolumeIntensities = new float[godRays.Length];
                 baseRotations = new Quaternion[godRays.Length];
                 for (int i = 0; i < godRays.Length; i++)
                 {
                     if (godRays[i] != null)
                     {
                         baseIntensities[i] = godRays[i].intensity;
+                        baseVolumeIntensities[i] = godRays[i].volumeIntensity;
                         baseRotations[i] = godRays[i].transform.localRotation;
                     }
                 }
@@ -52,8 +58,10 @@ namespace PayDue
         private void Update()
         {
             float t = Time.time;
+            float depth01 = DepthAtmosphereController.Instance != null ? DepthAtmosphereController.Instance.DepthNormalized : 0f;
+            float depthAttenuation = Mathf.Clamp01(1f - depth01 * 1.45f);
 
-            if (godRays != null && baseIntensities != null)
+            if (!overheadLightsControlledExternally && godRays != null && baseIntensities != null)
             {
                 for (int i = 0; i < godRays.Length; i++)
                 {
@@ -62,7 +70,12 @@ namespace PayDue
 
                     float phase = i * 1.73f;
                     float pulse = Mathf.Sin(t * rayPulseSpeed + phase) * rayPulseAmount;
-                    ray.intensity = Mathf.Max(0.1f, baseIntensities[i] + pulse);
+                    ray.intensity = Mathf.Max(0.05f, baseIntensities[i] + pulse) * depthAttenuation;
+
+                    if (baseVolumeIntensities != null && baseVolumeIntensities[i] > 0f)
+                    {
+                        ray.volumeIntensity = baseVolumeIntensities[i] * depthAttenuation;
+                    }
 
                     float sway = Mathf.Sin(t * raySwaySpeed + phase * 0.7f) * raySwayDegrees;
                     ray.transform.localRotation = baseRotations[i] * Quaternion.Euler(0f, 0f, sway);

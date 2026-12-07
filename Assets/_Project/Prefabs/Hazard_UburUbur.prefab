@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 3191683425217127130}
   - component: {fileID: 3252898127288631355}
   - component: {fileID: 4770921213466004094}
+  - component: {fileID: 8491118869991800759}
   m_Layer: 0
   m_Name: Hazard_UburUbur
   m_TagString: Untagged
@@ -62,7 +63,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: 191bd89f0a323554a83658ff53213c6d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -81,8 +82,8 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
+  m_SortingLayerID: 1595542258
+  m_SortingLayer: 4
   m_SortingOrder: 2
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 0b34b2a91243fb245800fdbe1fcd4f1c, type: 3}
@@ -198,3 +199,28 @@ MonoBehaviour:
   pulseSquashAmount: 0.1
   pulseFrequency: 2.4
   visualTarget: {fileID: 0}
+--- !u!114 &8491118869991800759
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4916035105014375810}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a174674c0997bd84f886d94b1c657af8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PayDue.DynamicDropShadow2D
+  shadowSprite: {fileID: 21300000, guid: b9c3c1bd49517c34d99bfacd7c80e02e, type: 3}
+  shadowTint: {r: 1, g: 1, b: 1, a: 1}
+  baseScale: {x: 0.85, y: 0.34}
+  groundedAlpha: 0.85
+  openWaterAlpha: 0.36
+  maxCastDistance: 4.8
+  bodyHoverOffset: 0.7
+  surfaceOffsetY: 0.06
+  hideWhenNoFloor: 0
+  snapToPixelGrid: 1
+  pixelsPerUnit: 32
+  shadowSortingLayer: Props
+  shadowSortingOrder: -8

@@ -3,7 +3,7 @@ Shader "PayDue/2D/PixelLitSprite2D"
     Properties
     {
         _MainTex("Diffuse", 2D) = "white" {}
-        _MaskTex("Mask", 2D) = "white" {}
+        _MaskTex("Mask (R=Rim, G=Emissive, B=UnderAO)", 2D) = "black" {}
         _NormalMap("Normal Map", 2D) = "bump" {}
         [MaterialToggle] _ZWrite("ZWrite", Float) = 0
 
@@ -21,8 +21,17 @@ Shader "PayDue/2D/PixelLitSprite2D"
         [MaterialToggle] _EnableSpriteShading("Enable Sprite Rim & Form Shading", Float) = 1
         _RimColor("Top Rim Light Color", Color) = (1.0, 0.96, 0.88, 1)
         _RimStrength("Top Rim Strength", Range(0, 1)) = 0.24
+        _RimHDRBoost("Rim HDR Multiplier", Range(0.5, 3.0)) = 1.35
         _BottomShadeStrength("Bottom Edge Shade", Range(0, 0.6)) = 0.16
         _FormShadeStrength("Vertical Form Shading", Range(0, 0.4)) = 0.10
+
+        [Header(Underwater Emissive Caustics and Depth)]
+        _EmissiveColor("Emissive / Biolum Color", Color) = (1.0, 1.0, 1.0, 1)
+        _EmissiveIntensity("Emissive Intensity (HDR)", Range(0, 4.0)) = 0.0
+        _CausticsStrength("Top-Surface Caustics Strength", Range(0, 1.5)) = 0.35
+        [MaterialToggle] _IsTerrain("Terrain Top-Surface Mode", Float) = 0
+        _FogInfluence("Depth Fog Influence", Range(0, 1)) = 0.08
+        _OverhangShadeStrength("Terrain Underside Overhang Shade", Range(0, 0.8)) = 0.0
 
         [HideInInspector] _Color("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor("RendererColor", Color) = (1,1,1,1)
@@ -66,6 +75,7 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 COMMON_2D_LIT_OUTPUTS
                 half4 color : COLOR;
                 float3 pixelPosWS : TEXCOORD4;
+                float4 worldToUvBasis : TEXCOORD5;
             };
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/LightingUtility.hlsl"
@@ -82,9 +92,20 @@ Shader "PayDue/2D/PixelLitSprite2D"
             TEXTURE2D(_NormalMap);
             SAMPLER(sampler_NormalMap);
 
+            float4 _MainTex_TexelSize;
+            float4 _MaskTex_TexelSize;
+
+            // Global runtime underwater uniforms driven by DepthAtmosphereController (outside UnityPerMaterial for SRP Batcher)
+            float4 _PayDueSunDir;
+            float4 _PayDueCausticsParams;
+            half4 _PayDueCausticsColor;
+            half4 _PayDueDepthRimColor;
+            half4 _PayDueFogColor;
+            float4 _PayDueFogParams;
+            float4 _PayDueFlashlightPos;
+
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
-                float4 _MainTex_TexelSize;
                 float _LightPixelsPerUnit;
                 float _LightBands;
                 float _DitherStrength;
@@ -94,8 +115,15 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 float _EnableSpriteShading;
                 half4 _RimColor;
                 float _RimStrength;
+                float _RimHDRBoost;
                 float _BottomShadeStrength;
                 float _FormShadeStrength;
+                half4 _EmissiveColor;
+                float _EmissiveIntensity;
+                float _CausticsStrength;
+                float _IsTerrain;
+                float _FogInfluence;
+                float _OverhangShadeStrength;
             CBUFFER_END
 
             Varyings PixelLitVertex(Attributes input)
@@ -115,6 +143,13 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 o.lightingUV = half2(ComputeScreenPos(o.positionCS / o.positionCS.w).xy);
                 o.color = input.color * _Color * unity_SpriteColor;
 
+                float2 flipSafe = float2(
+                    (abs(unity_SpriteProps.x) > 0.001) ? unity_SpriteProps.x : 1.0,
+                    (abs(unity_SpriteProps.y) > 0.001) ? unity_SpriteProps.y : 1.0);
+                float2 xToUv = TransformWorldToObjectDir(float3(1.0, 0.0, 0.0), false).xy * flipSafe;
+                float2 yToUv = TransformWorldToObjectDir(float3(0.0, 1.0, 0.0), false).xy * flipSafe;
+                o.worldToUvBasis = float4(xToUv, yToUv);
+
             #if defined(DEBUG_DISPLAY)
                 o.positionWS = posWS;
                 o.normalWS = TransformObjectToWorldDir(input.normal);
@@ -131,6 +166,7 @@ Shader "PayDue/2D/PixelLitSprite2D"
                     discard;
 
                 half4 mask = SAMPLE_TEXTURE2D(_MaskTex, sampler_MaskTex, input.uv);
+                half hasCustomMask = (_MaskTex_TexelSize.z > 4.5 || _MaskTex_TexelSize.w > 4.5) ? 1.0h : 0.0h;
 
                 // Snap world position to exact pixel grid so 2D lighting is pixelated & world-locked
                 float3 snappedPosWS;
@@ -215,41 +251,112 @@ Shader "PayDue/2D/PixelLitSprite2D"
                     (half)_HighlightBoost,
                     quantizedMod);
 
+                // Light quantization on additive channel while preserving HDR rim & low-intensity falloff
                 half3 quantizedAdd;
                 PixelQuantizeLight_half(
                     finalAdditive,
                     (half2)pixelCoord,
-                    (half)_LightBands,
-                    (half)_DitherStrength,
+                    (half)max(8.0, _LightBands * 1.5),
+                    (half)(_DitherStrength * 0.5),
                     half3(0.0h, 0.0h, 0.0h),
                     0.0h,
                     1.0h,
                     quantizedAdd);
+                half3 preservedAdd = max(quantizedAdd, finalAdditive * 0.85h);
 
-                lightLum = dot(quantizedMod + quantizedAdd, half3(0.299h, 0.587h, 0.114h));
-                litRGB = _HDREmulationScale * (main.rgb * quantizedMod + quantizedAdd);
+                lightLum = dot(quantizedMod + preservedAdd, half3(0.299h, 0.587h, 0.114h));
+                litRGB = _HDREmulationScale * (main.rgb * quantizedMod + preservedAdd);
             #endif
 
-                if (_EnableSpriteShading > 0.5)
+                // World-space directional sun + deep-trench flashlight rim direction
+                float2 sunDirWS = (dot(_PayDueSunDir.xy, _PayDueSunDir.xy) > 0.001) ? normalize(_PayDueSunDir.xy) : float2(0.20791, 0.97815);
+                float sunStrength = (_PayDueSunDir.z > 0.0001 || _PayDueSunDir.w > 0.0001) ? saturate(_PayDueSunDir.z) : 1.0;
+
+                float2 toFlash = _PayDueFlashlightPos.xy - input.pixelPosWS.xy;
+                float flashDist = length(toFlash);
+                float2 flashDirWS = (flashDist > 0.001) ? (toFlash / flashDist) : sunDirWS;
+                float flashFactor = saturate(1.0 - flashDist / max(0.001, _PayDueFlashlightPos.z)) * saturate(_PayDueFogParams.w) * saturate(_PayDueFlashlightPos.w);
+                float2 activeDirWS = normalize(lerp(sunDirWS, flashDirWS, flashFactor));
+
+                float2 uvDirRaw = activeDirWS.x * input.worldToUvBasis.xy + activeDirWS.y * input.worldToUvBasis.zw;
+                float2 uvDir = (length(uvDirRaw) > 0.0001) ? normalize(uvDirRaw) : float2(0.0, 1.0);
+
+                float2 uvLightSide = input.uv + uvDir * _MainTex_TexelSize.xy;
+                float2 uvTop2 = input.uv + uvDir * (_MainTex_TexelSize.xy * 2.0);
+                float2 uvDarkSide = input.uv - uvDir * _MainTex_TexelSize.xy;
+
+                half lightSideAlpha = (all(uvLightSide >= 0.0) && all(uvLightSide <= 1.0)) ? SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uvLightSide).a : 0.0h;
+                half top2Alpha = (all(uvTop2 >= 0.0) && all(uvTop2 <= 1.0)) ? SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uvTop2).a : 0.0h;
+                half darkSideAlpha = (all(uvDarkSide >= 0.0) && all(uvDarkSide <= 1.0)) ? SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uvDarkSide).a : 0.0h;
+
+                // Resolve runtime vs edit-mode underwater globals
+                bool hasCausticsGlobals = (_PayDueCausticsParams.y > 0.001);
+                float causticsGlobal = hasCausticsGlobals ? saturate(_PayDueCausticsParams.x) : 0.72;
+                float causticsScale = hasCausticsGlobals ? _PayDueCausticsParams.y : 0.24;
+                float causticsSpeed = hasCausticsGlobals ? _PayDueCausticsParams.z : 0.95;
+                half3 causticsCol = (dot(_PayDueCausticsColor.rgb, _PayDueCausticsColor.rgb) > 0.001h) ? _PayDueCausticsColor.rgb : half3(0.91h, 1.0h, 0.97h);
+                half3 depthRimCol = (dot(_PayDueDepthRimColor.rgb, _PayDueDepthRimColor.rgb) > 0.001h) ? _PayDueDepthRimColor.rgb : half3(1.0h, 0.95h, 0.84h);
+
+                if (_EnableSpriteShading > 0.5 || _CausticsStrength > 0.001 || _EmissiveIntensity > 0.001)
                 {
-                    float2 uvTop = input.uv + float2(0.0, _MainTex_TexelSize.y);
-                    float2 uvBot = input.uv - float2(0.0, _MainTex_TexelSize.y);
-                    half topAlpha = (uvTop.y <= 1.0) ? SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uvTop).a : 0.0h;
-                    half botAlpha = (uvBot.y >= 0.0) ? SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uvBot).a : 0.0h;
+                    if (_FormShadeStrength > 0.001 && _IsTerrain < 0.5 && hasCustomMask < 0.5h)
+                    {
+                        float formStep = floor(saturate(input.uv.y) * 3.0) / 2.0;
+                        float formFactor = lerp(1.0 - _FormShadeStrength, 1.0 + _FormShadeStrength * 0.4, formStep);
+                        litRGB *= (half)formFactor;
+                    }
+
+                    half causticsPattern = (half)PayDue_PixelCaustics(snappedPosWS.xy, _Time.y, causticsScale, causticsSpeed, sunDirWS);
+                    half effRimStrength = (_EnableSpriteShading > 0.5) ? (half)(_RimStrength * max(sunStrength, flashFactor * 0.95)) : 0.0h;
+                    half effBottomShade = (_EnableSpriteShading > 0.5) ? (half)_BottomShadeStrength : 0.0h;
+                    half effCausticsStrength = (half)(_CausticsStrength * causticsGlobal);
 
                     half3 shadedRGB;
-                    PixelSpriteRimShade_half(
+                    PixelUnderwaterRimAndShade_half(
                         litRGB,
-                        topAlpha,
-                        botAlpha,
+                        lightSideAlpha,
+                        darkSideAlpha,
+                        top2Alpha,
+                        mask.rgb,
+                        hasCustomMask,
                         lightLum,
-                        (half)input.uv.y,
+                        depthRimCol,
                         _RimColor.rgb,
-                        (half)_RimStrength,
-                        (half)_BottomShadeStrength,
-                        (half)_FormShadeStrength,
+                        effRimStrength,
+                        (half)_RimHDRBoost,
+                        effBottomShade,
+                        _ShadowColor.rgb,
+                        _EmissiveColor.rgb,
+                        (half)_EmissiveIntensity,
+                        causticsPattern,
+                        causticsCol,
+                        effCausticsStrength,
+                        (half)_IsTerrain,
                         shadedRGB);
                     litRGB = shadedRGB;
+                }
+
+                // Terrain overhang ceiling darkening beneath caves and ledges
+                if (_OverhangShadeStrength > 0.001)
+                {
+                    half overhangMask = (hasCustomMask > 0.5h) ? mask.b : step(darkSideAlpha, 0.45h);
+                    half3 overhangColor = litRGB * saturate(_ShadowColor.rgb * 1.8h + 0.12h);
+                    litRGB = lerp(litRGB, overhangColor, saturate(overhangMask * (half)_OverhangShadeStrength));
+                }
+
+                // Smooth atmospheric Depth Fog (runs last after pixel lighting)
+                if (_FogInfluence > 0.001)
+                {
+                    bool hasFogGlobals = (_PayDueFogParams.y > _PayDueFogParams.z + 0.1);
+                    float fogMult = hasFogGlobals ? _PayDueFogParams.x : 0.85;
+                    float fogSurfaceY = hasFogGlobals ? _PayDueFogParams.y : 10.0;
+                    float fogAbyssY = hasFogGlobals ? _PayDueFogParams.z : -58.0;
+                    half3 fogColor = (dot(_PayDueFogColor.rgb, _PayDueFogColor.rgb) > 0.0001h) ? _PayDueFogColor.rgb : half3(0.11h, 0.45h, 0.50h);
+
+                    float pxDepth01 = saturate((fogSurfaceY - input.pixelPosWS.y) / max(1.0, fogSurfaceY - fogAbyssY));
+                    float fogAmt = saturate(_FogInfluence * (0.25 + 0.75 * pxDepth01) * fogMult);
+                    half3 fogTarget = fogColor * lerp(0.78h, 0.58h, (half)pxDepth01);
+                    litRGB = lerp(litRGB, fogTarget, (half)fogAmt);
                 }
 
                 return half4(max(0.0h, litRGB), alpha);
@@ -287,7 +394,6 @@ Shader "PayDue/2D/PixelLitSprite2D"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
-                float4 _MainTex_TexelSize;
                 float _LightPixelsPerUnit;
                 float _LightBands;
                 float _DitherStrength;
@@ -297,8 +403,15 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 float _EnableSpriteShading;
                 half4 _RimColor;
                 float _RimStrength;
+                float _RimHDRBoost;
                 float _BottomShadeStrength;
                 float _FormShadeStrength;
+                half4 _EmissiveColor;
+                float _EmissiveIntensity;
+                float _CausticsStrength;
+                float _IsTerrain;
+                float _FogInfluence;
+                float _OverhangShadeStrength;
             CBUFFER_END
 
             Varyings NormalsRenderingVertex(Attributes input)
@@ -349,7 +462,6 @@ Shader "PayDue/2D/PixelLitSprite2D"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
-                float4 _MainTex_TexelSize;
                 float _LightPixelsPerUnit;
                 float _LightBands;
                 float _DitherStrength;
@@ -359,8 +471,15 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 float _EnableSpriteShading;
                 half4 _RimColor;
                 float _RimStrength;
+                float _RimHDRBoost;
                 float _BottomShadeStrength;
                 float _FormShadeStrength;
+                half4 _EmissiveColor;
+                float _EmissiveIntensity;
+                float _CausticsStrength;
+                float _IsTerrain;
+                float _FogInfluence;
+                float _OverhangShadeStrength;
             CBUFFER_END
 
             Varyings UnlitVertex(Attributes input)

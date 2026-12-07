@@ -156,4 +156,126 @@ void PixelSpriteRimShade_half(
     OutRGB = (half3)res;
 }
 
+// Crisp 32-PPU pixel-locked world-space underwater caustic light ribbons
+float PayDue_PixelCaustics(float2 snappedPosWS, float time, float scale, float speed, float2 sunDirWS)
+{
+    float safeScale = max(0.02, scale);
+    float slant = clamp(sunDirWS.x / max(0.35, sunDirWS.y), -0.65, 0.65);
+    float2 sheared = float2(snappedPosWS.x - snappedPosWS.y * slant * 0.35, snappedPosWS.y * 1.35);
+    float2 uv = sheared * safeScale;
+    float t = time * speed;
+
+    float2 p1 = uv + float2(t * 0.37, -t * 0.21);
+    float2 p2 = float2(uv.x * 0.85 - uv.y * 0.55, uv.x * 0.55 + uv.y * 0.85) * 1.25 + float2(-t * 0.29, t * 0.31);
+
+    float w1 = abs(sin(p1.x * 3.14159265 + sin(p1.y * 2.2) * 0.85));
+    float w2 = abs(cos(p2.x * 3.14159265 + sin(p2.y * 2.4) * 0.75));
+
+    float raw = pow(saturate(1.0 - min(w1, w2)), 3.2) + pow(saturate(1.0 - (w1 + w2) * 0.5), 2.5) * 0.45;
+    return (raw > 0.62) ? 1.0 : ((raw > 0.36) ? 0.55 : 0.0);
+}
+
+// Shader Graph / HLSL Function: PixelUnderwaterRimAndShade
+// Combines directional Mask Map rim lighting (R), selective HDR biolum emissive (G),
+// underside shadow/AO (B), and top-surface caustics with procedural directional fallback.
+void PixelUnderwaterRimAndShade_float(
+    float3 BaseRGB,
+    float LightSideAlpha,
+    float DarkSideAlpha,
+    float Top2Alpha,
+    float3 MaskRGB,
+    float HasCustomMask,
+    float LightLuminance,
+    float3 DepthRimColor,
+    float3 RimColor,
+    float RimStrength,
+    float RimHDRBoost,
+    float BottomShadeStrength,
+    float3 ShadowTint,
+    float3 EmissiveColor,
+    float EmissiveIntensity,
+    float CausticsPattern,
+    float3 CausticsColor,
+    float CausticsStrength,
+    float IsTerrain,
+    out float3 OutRGB)
+{
+    float procRim = step(LightSideAlpha, 0.45);
+    float procBottom = step(DarkSideAlpha, 0.45);
+
+    float rimMask = (IsTerrain > 0.5)
+        ? ((HasCustomMask > 0.5) ? saturate(MaskRGB.r) : procRim)
+        : ((HasCustomMask > 0.5) ? saturate(max(MaskRGB.r, procRim * 0.65)) : procRim);
+
+    float underMask = (IsTerrain > 0.5)
+        ? ((HasCustomMask > 0.5) ? saturate(MaskRGB.b) : procBottom)
+        : ((HasCustomMask > 0.5) ? saturate(max(MaskRGB.b, procBottom)) : procBottom);
+
+    float3 darkTarget = BaseRGB * saturate(ShadowTint * 2.4 + 0.18);
+    float3 shaded = lerp(BaseRGB, darkTarget, saturate(underMask * BottomShadeStrength));
+
+    float topSurfaceMask = (IsTerrain > 0.5)
+        ? ((HasCustomMask > 0.5) ? saturate(MaskRGB.r * 1.35) : saturate(max(rimMask, step(Top2Alpha, 0.45) * 0.85)))
+        : saturate(rimMask + (1.0 - underMask) * 0.25);
+
+    float litGate = saturate(LightLuminance * 1.1);
+    shaded += CausticsColor * (CausticsPattern * topSurfaceMask * litGate * CausticsStrength);
+
+    float rimLitFactor = saturate(LightLuminance * 1.25);
+    shaded += (RimColor * DepthRimColor) * (rimMask * RimStrength * RimHDRBoost * rimLitFactor);
+
+    float emissiveMask = (HasCustomMask > 0.5) ? saturate(MaskRGB.g) : 0.0;
+    float3 emissiveTint = lerp(BaseRGB, float3(1.0, 1.0, 1.0), 0.35) * EmissiveColor;
+    shaded += emissiveTint * (emissiveMask * EmissiveIntensity);
+
+    OutRGB = max(0.0, shaded);
+}
+
+void PixelUnderwaterRimAndShade_half(
+    half3 BaseRGB,
+    half LightSideAlpha,
+    half DarkSideAlpha,
+    half Top2Alpha,
+    half3 MaskRGB,
+    half HasCustomMask,
+    half LightLuminance,
+    half3 DepthRimColor,
+    half3 RimColor,
+    half RimStrength,
+    half RimHDRBoost,
+    half BottomShadeStrength,
+    half3 ShadowTint,
+    half3 EmissiveColor,
+    half EmissiveIntensity,
+    half CausticsPattern,
+    half3 CausticsColor,
+    half CausticsStrength,
+    half IsTerrain,
+    out half3 OutRGB)
+{
+    float3 res;
+    PixelUnderwaterRimAndShade_float(
+        (float3)BaseRGB,
+        (float)LightSideAlpha,
+        (float)DarkSideAlpha,
+        (float)Top2Alpha,
+        (float3)MaskRGB,
+        (float)HasCustomMask,
+        (float)LightLuminance,
+        (float3)DepthRimColor,
+        (float3)RimColor,
+        (float)RimStrength,
+        (float)RimHDRBoost,
+        (float)BottomShadeStrength,
+        (float3)ShadowTint,
+        (float3)EmissiveColor,
+        (float)EmissiveIntensity,
+        (float)CausticsPattern,
+        (float3)CausticsColor,
+        (float)CausticsStrength,
+        (float)IsTerrain,
+        res);
+    OutRGB = (half3)res;
+}
+
 #endif // PAYDUE_PIXEL_LIGHTING_2D_NODES_INCLUDED

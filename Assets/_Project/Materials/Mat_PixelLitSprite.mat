@@ -12,8 +12,7 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords:
-  - _ENABLESPRITESHADING_ON
+  m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -42,21 +41,28 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BottomShadeStrength: 0.16
-    - _DitherStrength: 0.24
+    - _BottomShadeStrength: 0.24
+    - _CausticsStrength: 0.24
+    - _DitherStrength: 0.22
+    - _EmissiveIntensity: 0
     - _EnableExternalAlpha: 0
     - _EnableSpriteShading: 1
+    - _FogInfluence: 0.08
     - _FormShadeStrength: 0.1
-    - _HighlightBoost: 1.16
+    - _HighlightBoost: 1.15
+    - _IsTerrain: 0
     - _LightBands: 5
     - _LightPixelsPerUnit: 32
-    - _RimStrength: 0.24
+    - _OverhangShadeStrength: 0
+    - _RimHDRBoost: 1.4
+    - _RimStrength: 0.36
     - _ShadowStrength: 0.28
     - _ZWrite: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissiveColor: {r: 1, g: 1, b: 1, a: 1}
     - _RendererColor: {r: 1, g: 1, b: 1, a: 1}
     - _RimColor: {r: 1, g: 0.96, b: 0.88, a: 1}
-    - _ShadowColor: {r: 0.14, g: 0.13, b: 0.12, a: 1}
+    - _ShadowColor: {r: 0.08, g: 0.16, b: 0.2, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

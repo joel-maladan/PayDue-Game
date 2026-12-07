@@ -15,11 +15,23 @@ namespace PayDue
     public class DepthAtmosphereController : MonoBehaviour
     {
         public static DepthAtmosphereController Instance { get; private set; }
+        public static Vector2 CurrentSunDirection { get; private set; } = new Vector2(0.20791f, 0.97815f);
+
+        private static readonly int ShaderSunDirId = Shader.PropertyToID("_PayDueSunDir");
+        private static readonly int ShaderCausticsParamsId = Shader.PropertyToID("_PayDueCausticsParams");
+        private static readonly int ShaderCausticsColorId = Shader.PropertyToID("_PayDueCausticsColor");
+        private static readonly int ShaderDepthRimColorId = Shader.PropertyToID("_PayDueDepthRimColor");
+        private static readonly int ShaderFogColorId = Shader.PropertyToID("_PayDueFogColor");
+        private static readonly int ShaderFogParamsId = Shader.PropertyToID("_PayDueFogParams");
+        private static readonly int ShaderFlashlightPosId = Shader.PropertyToID("_PayDueFlashlightPos");
 
         [Header("Referensi Target & Pencahayaan")]
         [SerializeField] private Transform playerTransform;
         [SerializeField] private Light2D globalOceanLight;
         [SerializeField] private Light2D diverFlashlight;
+        [SerializeField] private Light2D sunRimTopLight;
+        [SerializeField] private Light2D diverRimLight;
+        [SerializeField] private Light2D[] godRayLights;
         [SerializeField] private Volume globalVolume;
         [SerializeField] private Camera targetCamera;
 
@@ -29,10 +41,30 @@ namespace PayDue
         [SerializeField, Min(10f)] private float maxDepthMeters = 120f;
         [SerializeField, Range(1f, 15f)] private float transitionSmoothSpeed = 4.5f;
 
-        [Header("Gradasi Cahaya Global (Terang -> Twilight -> Tosca Gelap)")]
-        [SerializeField] private float shallowGlobalIntensity = 0.92f;
-        [SerializeField] private float twilightGlobalIntensity = 0.36f;
-        [SerializeField] private float deepGlobalIntensity = 0.09f;
+        [Header("Arah Matahari & Rim Lighting Dinamis")]
+        [SerializeField, Range(-45f, 45f)] private float sunAngleDegrees = 12f;
+        [SerializeField] private float shallowSunRimIntensity = 0.85f;
+        [SerializeField] private float twilightSunRimIntensity = 0.36f;
+        [SerializeField] private float deepSunRimIntensity = 0.02f;
+        [SerializeField] private float shallowDiverRimIntensity = 0.06f;
+        [SerializeField] private float deepDiverRimIntensity = 0.95f;
+        [SerializeField] private Color shallowRimColor = new Color(1.00f, 0.95f, 0.82f, 1f);
+        [SerializeField] private Color twilightRimColor = new Color(0.45f, 0.96f, 0.92f, 1f);
+        [SerializeField] private Color deepRimColor = new Color(1.00f, 0.91f, 0.70f, 1f);
+
+        [Header("Top-Surface Caustics & Depth Fog")]
+        [SerializeField] private float shallowCausticsStrength = 1.0f;
+        [SerializeField] private float twilightCausticsStrength = 0.28f;
+        [SerializeField] private float deepCausticsStrength = 0.0f;
+        [SerializeField] private float causticsScale = 0.24f;
+        [SerializeField] private float causticsSpeed = 0.95f;
+        [SerializeField] private Color shallowCausticsColor = new Color(0.92f, 1.00f, 0.97f, 1f);
+        [SerializeField, Range(0f, 1.5f)] private float globalFogMultiplier = 1.0f;
+
+        [Header("Gradasi Cahaya Global (Ambient Shadow-Fill -> Twilight -> Tosca Gelap)")]
+        [SerializeField] private float shallowGlobalIntensity = 0.34f;
+        [SerializeField] private float twilightGlobalIntensity = 0.20f;
+        [SerializeField] private float deepGlobalIntensity = 0.08f;
 
         [SerializeField] private Color shallowGlobalColor = new Color(0.92f, 1f, 0.98f, 1f);
         [SerializeField] private Color twilightGlobalColor = new Color(0.42f, 0.78f, 0.80f, 1f);
@@ -44,18 +76,22 @@ namespace PayDue
         [SerializeField] private float shallowLightRadius = 5.5f;
         [SerializeField] private float deepLightRadius = 8.6f;
 
-        [Header("Warna Kamera & Vignette (Palet Resmi #5CE5DB -> #05161B)")]
+        [Header("Warna Kamera, Vignette & Color Filter")]
         [SerializeField] private Color shallowWaterColor = new Color(0.361f, 0.898f, 0.859f, 1f); // #5CE5DB
         [SerializeField] private Color twilightWaterColor = new Color(0.110f, 0.450f, 0.500f, 1f);
         [SerializeField] private Color deepWaterColor = new Color(0.020f, 0.086f, 0.106f, 1f);    // #05161B
         [SerializeField] private float shallowVignette = 0.16f;
         [SerializeField] private float deepVignette = 0.48f;
+        [SerializeField] private Color vignetteDeepTealColor = new Color(0.020f, 0.086f, 0.106f, 1f);
+        [SerializeField] private Color shallowColorFilter = new Color(1.00f, 1.00f, 0.99f, 1f);
+        [SerializeField] private Color deepColorFilter = new Color(0.84f, 0.95f, 0.98f, 1f);
 
         [Header("Depth Meter HUD (Opsional - otomatis dibuat di bawah Oxygen Bar)")]
         [SerializeField] private bool showDepthHUD = true;
         [SerializeField] private Text depthLabelText;
 
         private Vignette vignetteOverride;
+        private ColorAdjustments colorAdjustmentsOverride;
         private float smoothedDepth01;
 
         public float DepthNormalized => smoothedDepth01;
@@ -114,18 +150,29 @@ namespace PayDue
 
             if (targetCamera == null) targetCamera = Camera.main;
 
-            if (globalOceanLight == null || diverFlashlight == null)
+            if (globalOceanLight == null || diverFlashlight == null || sunRimTopLight == null || diverRimLight == null)
             {
                 Light2D[] lights = FindObjectsByType<Light2D>(FindObjectsSortMode.None);
                 for (int i = 0; i < lights.Length; i++)
                 {
-                    if (globalOceanLight == null && lights[i].lightType == Light2D.LightType.Global)
+                    Light2D l = lights[i];
+                    if (l == null) continue;
+
+                    if (globalOceanLight == null && l.lightType == Light2D.LightType.Global)
                     {
-                        globalOceanLight = lights[i];
+                        globalOceanLight = l;
                     }
-                    else if (diverFlashlight == null && lights[i].name.Contains("Acep"))
+                    else if (sunRimTopLight == null && l.name.Contains("SunRim"))
                     {
-                        diverFlashlight = lights[i];
+                        sunRimTopLight = l;
+                    }
+                    else if (diverRimLight == null && l.name.Contains("AcepRim"))
+                    {
+                        diverRimLight = l;
+                    }
+                    else if (diverFlashlight == null && l.name.Contains("Acep") && !l.name.Contains("Rim"))
+                    {
+                        diverFlashlight = l;
                     }
                 }
             }
@@ -134,6 +181,7 @@ namespace PayDue
             if (globalVolume != null && globalVolume.profile != null)
             {
                 globalVolume.profile.TryGet(out vignetteOverride);
+                globalVolume.profile.TryGet(out colorAdjustmentsOverride);
             }
         }
 
@@ -148,6 +196,10 @@ namespace PayDue
             float globalIntensity;
             Color globalColor;
             Color waterColor;
+            Color activeRimColor;
+            float sunRimIntensity;
+            float causticsStrength;
+            float sunStrength;
 
             if (d < 0.45f)
             {
@@ -155,6 +207,10 @@ namespace PayDue
                 globalIntensity = Mathf.Lerp(shallowGlobalIntensity, twilightGlobalIntensity, t);
                 globalColor = Color.Lerp(shallowGlobalColor, twilightGlobalColor, t);
                 waterColor = Color.Lerp(shallowWaterColor, twilightWaterColor, t);
+                activeRimColor = Color.Lerp(shallowRimColor, twilightRimColor, t);
+                sunRimIntensity = Mathf.Lerp(shallowSunRimIntensity, twilightSunRimIntensity, t);
+                causticsStrength = Mathf.Lerp(shallowCausticsStrength, twilightCausticsStrength, t);
+                sunStrength = Mathf.Lerp(1.0f, 0.55f, t);
             }
             else
             {
@@ -162,7 +218,15 @@ namespace PayDue
                 globalIntensity = Mathf.Lerp(twilightGlobalIntensity, deepGlobalIntensity, t);
                 globalColor = Color.Lerp(twilightGlobalColor, deepGlobalColor, t);
                 waterColor = Color.Lerp(twilightWaterColor, deepWaterColor, t);
+                activeRimColor = Color.Lerp(twilightRimColor, deepRimColor, t);
+                sunRimIntensity = Mathf.Lerp(twilightSunRimIntensity, deepSunRimIntensity, t);
+                causticsStrength = Mathf.Lerp(twilightCausticsStrength, deepCausticsStrength, t);
+                sunStrength = Mathf.Lerp(0.55f, 0.05f, t);
             }
+
+            float rad = sunAngleDegrees * Mathf.Deg2Rad;
+            Vector2 sunDir = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad)).normalized;
+            CurrentSunDirection = sunDir;
 
             if (globalOceanLight != null)
             {
@@ -170,10 +234,27 @@ namespace PayDue
                 globalOceanLight.color = globalColor;
             }
 
+            float flashSmooth = Mathf.SmoothStep(0f, 1f, d);
+            float flashIntensity = Mathf.Lerp(shallowLightIntensity, deepLightIntensity, flashSmooth);
+            float flashRadius = Mathf.Lerp(shallowLightRadius, deepLightRadius, d);
+
             if (diverFlashlight != null)
             {
-                diverFlashlight.intensity = Mathf.Lerp(shallowLightIntensity, deepLightIntensity, Mathf.SmoothStep(0f, 1f, d));
-                diverFlashlight.pointLightOuterRadius = Mathf.Lerp(shallowLightRadius, deepLightRadius, d);
+                diverFlashlight.intensity = flashIntensity;
+                diverFlashlight.pointLightOuterRadius = flashRadius;
+            }
+
+            if (sunRimTopLight != null)
+            {
+                sunRimTopLight.intensity = sunRimIntensity;
+                sunRimTopLight.color = d < 0.45f ? Color.Lerp(shallowRimColor, twilightRimColor, d / 0.45f) : twilightRimColor;
+            }
+
+            if (diverRimLight != null)
+            {
+                diverRimLight.intensity = Mathf.Lerp(shallowDiverRimIntensity, deepDiverRimIntensity, flashSmooth);
+                diverRimLight.pointLightOuterRadius = flashRadius;
+                diverRimLight.color = deepRimColor;
             }
 
             if (targetCamera != null)
@@ -183,8 +264,40 @@ namespace PayDue
 
             if (vignetteOverride != null)
             {
+                vignetteOverride.color.Override(vignetteDeepTealColor);
                 vignetteOverride.intensity.Override(Mathf.Lerp(shallowVignette, deepVignette, d));
             }
+
+            if (colorAdjustmentsOverride != null)
+            {
+                colorAdjustmentsOverride.colorFilter.Override(Color.Lerp(shallowColorFilter, deepColorFilter, d));
+            }
+
+            UpdateShaderGlobals(d, sunDir, sunStrength, causticsStrength, activeRimColor, waterColor, flashSmooth, flashRadius, flashIntensity);
+        }
+
+        private void UpdateShaderGlobals(
+            float d,
+            Vector2 sunDir,
+            float sunStrength,
+            float causticsStrength,
+            Color activeRimColor,
+            Color waterColor,
+            float flashlightRimWeight,
+            float flashRadius,
+            float flashIntensity)
+        {
+            Vector3 flashPos = diverFlashlight != null
+                ? diverFlashlight.transform.position
+                : (playerTransform != null ? playerTransform.position : Vector3.zero);
+
+            Shader.SetGlobalVector(ShaderSunDirId, new Vector4(sunDir.x, sunDir.y, sunStrength, d));
+            Shader.SetGlobalVector(ShaderCausticsParamsId, new Vector4(causticsStrength, causticsScale, causticsSpeed, 32f));
+            Shader.SetGlobalColor(ShaderCausticsColorId, shallowCausticsColor);
+            Shader.SetGlobalColor(ShaderDepthRimColorId, activeRimColor);
+            Shader.SetGlobalColor(ShaderFogColorId, waterColor);
+            Shader.SetGlobalVector(ShaderFogParamsId, new Vector4(globalFogMultiplier, surfaceY, abyssY, Mathf.SmoothStep(0.15f, 1.0f, flashlightRimWeight)));
+            Shader.SetGlobalVector(ShaderFlashlightPosId, new Vector4(flashPos.x, flashPos.y, flashRadius, flashIntensity));
         }
 
         private void UpdateDepthHUD(float d)

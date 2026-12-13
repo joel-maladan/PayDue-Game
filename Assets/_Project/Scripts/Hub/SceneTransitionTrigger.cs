@@ -1,6 +1,6 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -10,7 +10,7 @@ namespace PayDue
     /// <summary>
     /// Zona trigger 2D untuk berpindah scene dengan pop-up prompt tombol Spasi.
     /// Mendukung pindah langsung saat tekan Spasi, tahan Spasi dengan bar waktu,
-    /// atau tekan sekali lalu bar waktu berjalan otomatis.
+    /// tekan sekali lalu bar waktu berjalan otomatis, serta validasi opsional stok ikan > 0 (mis. pintu Lapak).
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class SceneTransitionTrigger : MonoBehaviour
@@ -29,10 +29,15 @@ namespace PayDue
         [Tooltip("Durasi bar waktu (detik) untuk mode HoldWithBar atau PressWithTimedBar")]
         [SerializeField, Min(0.2f)] private float barDuration = 1.5f;
 
+        [Header("Validasi Stok Ikan (Opsional)")]
+        [Tooltip("Jika aktif, pemain tidak dapat masuk scene tujuan saat Bag + Chest kosong (0 ikan)")]
+        [SerializeField] private bool requireFishInInventory = false;
+        [SerializeField] private string emptyInventoryMessage = "Tangkap ikan di laut dulu sebelum buka toko!";
+
         [Header("Teks & UI Pop-up (Opsional - otomatis dibuat jika kosong)")]
         [SerializeField] private string promptMessage = "Tekan [Spasi]";
         [SerializeField] private GameObject promptRoot;
-        [SerializeField] private Text promptText;
+        [SerializeField] private UnityEngine.UI.Text promptText;
         [SerializeField] private RectTransform progressBarFill;
 
         [Header("Filter Player")]
@@ -43,7 +48,9 @@ namespace PayDue
         private bool isLoadingScene;
         private float currentProgress;
         private GameObject generatedCanvasObj;
+        private GameObject progressBarContainer;
         private BagChestUI bagChestUI;
+        private Coroutine warningShakeCoroutine;
 
         private void Awake()
         {
@@ -80,6 +87,19 @@ namespace PayDue
             if (!isPlayerInside || isLoadingScene) return;
             if (bagChestUI != null && bagChestUI.IsOpen) return;
 
+            if (IsBlockedByEmptyInventory())
+            {
+                RefreshPromptAppearance(true);
+                ResetProgress();
+                if (WasSpacePressed())
+                {
+                    TriggerBlockedShake();
+                }
+                return;
+            }
+
+            RefreshPromptAppearance(false);
+
             switch (transitionMode)
             {
                 case TransitionMode.PressInstant:
@@ -105,6 +125,7 @@ namespace PayDue
 
             isPlayerInside = true;
             ResetProgress();
+            RefreshPromptAppearance(IsBlockedByEmptyInventory());
             SetPromptVisible(true);
         }
 
@@ -115,6 +136,62 @@ namespace PayDue
             isPlayerInside = false;
             ResetProgress();
             SetPromptVisible(false);
+        }
+
+        private bool IsBlockedByEmptyInventory()
+        {
+            if (!requireFishInInventory) return false;
+            if (PlayerInventoryManager.Instance == null) return true;
+
+            int bagCount = PlayerInventoryManager.Instance.Bag != null ? PlayerInventoryManager.Instance.Bag.TotalCount : 0;
+            int chestCount = PlayerInventoryManager.Instance.Chest != null ? PlayerInventoryManager.Instance.Chest.TotalCount : 0;
+            return (bagCount + chestCount) <= 0;
+        }
+
+        private void RefreshPromptAppearance(bool blocked)
+        {
+            if (promptText != null)
+            {
+                promptText.text = blocked ? emptyInventoryMessage : promptMessage;
+                promptText.color = blocked ? new Color(1f, 0.80f, 0.30f, 1f) : Color.white;
+            }
+
+            if (progressBarContainer != null)
+            {
+                progressBarContainer.SetActive(!blocked);
+            }
+        }
+
+        private void TriggerBlockedShake()
+        {
+            if (promptRoot == null) return;
+            if (warningShakeCoroutine != null)
+            {
+                StopCoroutine(warningShakeCoroutine);
+            }
+            warningShakeCoroutine = StartCoroutine(ShakePromptRoutine());
+        }
+
+        private IEnumerator ShakePromptRoutine()
+        {
+            RectTransform rect = promptRoot.GetComponent<RectTransform>();
+            if (rect == null) yield break;
+
+            Vector2 origin = rect.anchoredPosition;
+            float duration = 0.24f;
+            float elapsed = 0f;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float offsetX = Mathf.Sin(t * Mathf.PI * 5f) * (1f - t) * 14f;
+                rect.anchoredPosition = origin + new Vector2(offsetX, 0f);
+                yield return null;
+            }
+
+            rect.anchoredPosition = origin;
+            warningShakeCoroutine = null;
         }
 
         private void UpdateHoldMode()
@@ -228,43 +305,43 @@ namespace PayDue
                 return;
             }
 
-            generatedCanvasObj = new GameObject($"TransitionPromptCanvas_{name}", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            generatedCanvasObj = new GameObject($"TransitionPromptCanvas_{name}", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler), typeof(UnityEngine.UI.GraphicRaycaster));
             Canvas canvas = generatedCanvasObj.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 50;
 
-            CanvasScaler scaler = generatedCanvasObj.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            UnityEngine.UI.CanvasScaler scaler = generatedCanvasObj.GetComponent<UnityEngine.UI.CanvasScaler>();
+            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
             bool useBar = transitionMode != TransitionMode.PressInstant;
 
             // Panel pop-up di bagian bawah tengah layar
-            promptRoot = new GameObject("PromptPopup", typeof(RectTransform), typeof(Image));
+            promptRoot = new GameObject("PromptPopup", typeof(RectTransform), typeof(UnityEngine.UI.Image));
             promptRoot.transform.SetParent(generatedCanvasObj.transform, false);
             RectTransform panelRect = promptRoot.GetComponent<RectTransform>();
             panelRect.anchorMin = new Vector2(0.5f, 0.14f);
             panelRect.anchorMax = new Vector2(0.5f, 0.14f);
             panelRect.pivot = new Vector2(0.5f, 0.5f);
-            panelRect.sizeDelta = new Vector2(460f, useBar ? 105f : 72f);
+            panelRect.sizeDelta = new Vector2(620f, useBar ? 110f : 76f);
 
-            Image panelBg = promptRoot.GetComponent<Image>();
-            panelBg.color = new Color(0.08f, 0.11f, 0.16f, 0.9f);
+            UnityEngine.UI.Image panelBg = promptRoot.GetComponent<UnityEngine.UI.Image>();
+            panelBg.color = new Color(0.08f, 0.11f, 0.16f, 0.92f);
             panelBg.raycastTarget = false;
 
             // Teks prompt
-            GameObject textObj = new GameObject("PromptText", typeof(RectTransform), typeof(Text));
+            GameObject textObj = new GameObject("PromptText", typeof(RectTransform), typeof(UnityEngine.UI.Text));
             textObj.transform.SetParent(promptRoot.transform, false);
             RectTransform textRect = textObj.GetComponent<RectTransform>();
             textRect.anchorMin = new Vector2(0f, useBar ? 0.4f : 0f);
             textRect.anchorMax = new Vector2(1f, 1f);
-            textRect.offsetMin = new Vector2(16f, 4f);
-            textRect.offsetMax = new Vector2(-16f, -4f);
+            textRect.offsetMin = new Vector2(18f, 4f);
+            textRect.offsetMax = new Vector2(-18f, -4f);
 
-            promptText = textObj.GetComponent<Text>();
+            promptText = textObj.GetComponent<UnityEngine.UI.Text>();
             promptText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            promptText.fontSize = 28;
+            promptText.fontSize = 26;
             promptText.fontStyle = FontStyle.Bold;
             promptText.alignment = TextAnchor.MiddleCenter;
             promptText.color = Color.white;
@@ -274,19 +351,21 @@ namespace PayDue
             // Bar waktu (hanya muncul jika mode memakai bar)
             if (useBar)
             {
-                GameObject barBgObj = new GameObject("ProgressBarBg", typeof(RectTransform), typeof(Image));
+                GameObject barBgObj = new GameObject("ProgressBarBg", typeof(RectTransform), typeof(UnityEngine.UI.Image));
                 barBgObj.transform.SetParent(promptRoot.transform, false);
+                progressBarContainer = barBgObj;
+
                 RectTransform bgRect = barBgObj.GetComponent<RectTransform>();
                 bgRect.anchorMin = new Vector2(0.08f, 0.14f);
                 bgRect.anchorMax = new Vector2(0.92f, 0.34f);
                 bgRect.offsetMin = Vector2.zero;
                 bgRect.offsetMax = Vector2.zero;
 
-                Image bgImg = barBgObj.GetComponent<Image>();
+                UnityEngine.UI.Image bgImg = barBgObj.GetComponent<UnityEngine.UI.Image>();
                 bgImg.color = new Color(0.2f, 0.25f, 0.3f, 1f);
                 bgImg.raycastTarget = false;
 
-                GameObject fillObj = new GameObject("ProgressBarFill", typeof(RectTransform), typeof(Image));
+                GameObject fillObj = new GameObject("ProgressBarFill", typeof(RectTransform), typeof(UnityEngine.UI.Image));
                 fillObj.transform.SetParent(barBgObj.transform, false);
                 progressBarFill = fillObj.GetComponent<RectTransform>();
                 progressBarFill.anchorMin = new Vector2(0f, 0f);
@@ -294,7 +373,7 @@ namespace PayDue
                 progressBarFill.offsetMin = Vector2.zero;
                 progressBarFill.offsetMax = Vector2.zero;
 
-                Image fillImg = fillObj.GetComponent<Image>();
+                UnityEngine.UI.Image fillImg = fillObj.GetComponent<UnityEngine.UI.Image>();
                 fillImg.color = new Color(0.25f, 0.85f, 0.45f, 1f);
                 fillImg.raycastTarget = false;
             }

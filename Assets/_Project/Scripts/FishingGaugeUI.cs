@@ -56,6 +56,14 @@ namespace PayDue
         [SerializeField] private Text promptText;
         [SerializeField] private Text resultText;
 
+        [Header("Visual Arc / Speedometer (Opsional)")]
+        [Tooltip("Jika true, jarum berputar pada sumbu Z dan zona sweet spot / mash memakai Radial180.")]
+        [SerializeField] private bool useArcVisual = false;
+        [SerializeField] private float arcStartAngleZ = 84f;
+        [SerializeField] private float arcEndAngleZ = -84f;
+        [SerializeField] private Image sweetSpotArcImage;
+        [SerializeField] private Image mashFillArcImage;
+
         [Header("Screen Shake (Saat Sukses)")]
         [Tooltip("Aktifkan sedikit getaran kamera saat minigame gauge berhasil")]
         [SerializeField] private bool enableScreenShakeOnSuccess = true;
@@ -234,6 +242,12 @@ namespace PayDue
                 mashFillRect.anchorMax = new Vector2(gaugeValue, 1f);
             }
 
+            if (useArcVisual)
+            {
+                UpdateMashArcVisual(gaugeValue);
+                UpdateNeedleVisual(gaugeValue);
+            }
+
             if (gaugeValue >= 1f)
             {
                 FinishMinigame(true);
@@ -316,15 +330,20 @@ namespace PayDue
             }
 
             bool timing = activeMode == GaugeMode.TimingSweetSpot;
-            if (needleTransform != null) needleTransform.gameObject.SetActive(timing);
+            if (needleTransform != null) needleTransform.gameObject.SetActive(timing || useArcVisual);
             if (mashFillRect != null)
             {
                 mashFillRect.gameObject.SetActive(!timing);
                 mashFillRect.anchorMax = new Vector2(gaugeValue, 1f);
             }
+            if (mashFillArcImage != null)
+            {
+                mashFillArcImage.gameObject.SetActive(!timing);
+                if (!timing) UpdateMashArcVisual(gaugeValue);
+            }
 
             UpdateSweetSpotVisual();
-            if (timing) UpdateNeedleVisual(0f);
+            if (timing || useArcVisual) UpdateNeedleVisual(timing ? 0f : gaugeValue);
             if (timerFillImage != null) timerFillImage.fillAmount = 1f;
         }
 
@@ -338,11 +357,19 @@ namespace PayDue
 
         private void UpdateNeedleVisual(float value)
         {
-            if (needleTransform != null && needleTransform.parent is RectTransform barRect)
+            if (needleTransform != null)
             {
-                float barWidth = barRect.rect.width;
-                float posX = (value * barWidth) - (barWidth * 0.5f);
-                needleTransform.anchoredPosition = new Vector2(posX, 0f);
+                if (useArcVisual)
+                {
+                    float angleZ = Mathf.Lerp(arcStartAngleZ, arcEndAngleZ, Mathf.Clamp01(value));
+                    needleTransform.localEulerAngles = new Vector3(0f, 0f, angleZ);
+                }
+                else if (needleTransform.parent is RectTransform barRect)
+                {
+                    float barWidth = barRect.rect.width;
+                    float posX = (value * barWidth) - (barWidth * 0.5f);
+                    needleTransform.anchoredPosition = new Vector2(posX, 0f);
+                }
             }
 
             if (mainGaugeSlider != null)
@@ -353,6 +380,20 @@ namespace PayDue
 
         private void UpdateSweetSpotVisual()
         {
+            if (useArcVisual && sweetSpotArcImage != null)
+            {
+                bool showSweet = activeMode == GaugeMode.TimingSweetSpot;
+                sweetSpotArcImage.gameObject.SetActive(showSweet);
+                if (showSweet)
+                {
+                    float totalSpan = Mathf.Abs(arcStartAngleZ - arcEndAngleZ);
+                    float startNeedleZ = Mathf.Lerp(arcStartAngleZ, arcEndAngleZ, activeSweetStart);
+                    sweetSpotArcImage.rectTransform.localEulerAngles = new Vector3(0f, 0f, startNeedleZ - 90f);
+                    sweetSpotArcImage.fillAmount = Mathf.Clamp01((sweetSpotWidth * totalSpan) / 180f);
+                }
+                return;
+            }
+
             if (sweetSpotTransform != null && sweetSpotTransform.parent is RectTransform barRect)
             {
                 float barWidth = barRect.rect.width;
@@ -363,6 +404,14 @@ namespace PayDue
                 sweetSpotTransform.anchoredPosition = new Vector2(posX, 0f);
                 sweetSpotTransform.gameObject.SetActive(activeMode == GaugeMode.TimingSweetSpot);
             }
+        }
+
+        private void UpdateMashArcVisual(float value)
+        {
+            if (mashFillArcImage == null) return;
+            float totalSpan = Mathf.Abs(arcStartAngleZ - arcEndAngleZ);
+            mashFillArcImage.rectTransform.localEulerAngles = new Vector3(0f, 0f, arcStartAngleZ - 90f);
+            mashFillArcImage.fillAmount = Mathf.Clamp01((Mathf.Clamp01(value) * totalSpan) / 180f);
         }
 
         // ─────────────────────── AUTO GENERATE UI (FALLBACK) ───────────

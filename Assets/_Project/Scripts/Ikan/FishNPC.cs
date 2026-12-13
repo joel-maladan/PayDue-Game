@@ -396,7 +396,7 @@ namespace PayDue
             if (!isStruggling) return;
             isStruggling = false;
 
-            if (currentHarpoon != null) currentHarpoon.ResumeRetract(); // tarik balik harpoon kosong
+            if (currentHarpoon != null) currentHarpoon.ResumeRetract(false); // tarik balik harpoon kosong (tali kendor)
 
             // Ikan kabur menjauhi player
             Vector2 from = playerTransform != null ? (Vector2)playerTransform.position : (Vector2)transform.position;

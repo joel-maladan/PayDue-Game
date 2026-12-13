@@ -60,6 +60,164 @@ namespace PayDue.Editor
             new MaskTargetSpec("Assets/_Project/Art/Environment/tile_batu_tier3_tosca.png", false, true),
         };
 
+        private static readonly string[] AcepLayeredRigFiles =
+        {
+            "acep_layer_helmet_dome.png",
+            "acep_layer_head_window.png",
+            "acep_layer_face_normal.png",
+            "acep_layer_face_blink.png",
+            "acep_layer_face_focus.png",
+            "acep_layer_face_struggle.png",
+            "acep_layer_face_happy.png",
+            "acep_layer_face_shock.png",
+            "acep_layer_helmet_gloss.png",
+            "acep_layer_torso_chest.png",
+            "acep_layer_torso_mid.png",
+            "acep_layer_torso_hip.png",
+            "acep_layer_chest_pack.png",
+            "acep_layer_backpack.png",
+            "acep_layer_arm_upper.png",
+            "acep_layer_hand.png",
+            "acep_layer_thigh.png",
+            "acep_layer_boot.png",
+        };
+
+        public const string AcepLayeredRigFolder = "Assets/_Project/Resources/AcepLayeredRig";
+        public const string AcepLayeredMaskFolder = "Assets/_Project/Resources/AcepLayeredRig/Masks";
+
+        [MenuItem("Tools/PayDue/Configure & Mask Acep Layered 2.5D Rig")]
+        public static int ConfigureAndMaskAcepLayeredRig()
+        {
+            EnsureFolderExists(AcepLayeredMaskFolder);
+            int processed = 0;
+
+            for (int i = 0; i < AcepLayeredRigFiles.Length; i++)
+            {
+                string fileName = AcepLayeredRigFiles[i];
+                string assetPath = $"{AcepLayeredRigFolder}/{fileName}";
+                if (!File.Exists(ToFullPath(assetPath)))
+                {
+                    Debug.LogWarning($"[SpriteMaskMapGenerator] Missing layered rig sprite: {assetPath}");
+                    continue;
+                }
+
+                ConfigurePixelSpriteImporter(assetPath, 32f);
+
+                // Face decals & translucent visor gloss keep clean neutral masks so lighting doesn't darken eyes/skin
+                bool neutralMask = fileName.Contains("_face_") || fileName.Contains("_gloss") || fileName.Contains("_head_window");
+                Texture2D maskTex = GenerateLayeredRigMask(assetPath, neutralMask);
+                if (maskTex != null)
+                {
+                    processed++;
+                }
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[SpriteMaskMapGenerator] Configured & generated masks for {processed}/{AcepLayeredRigFiles.Length} Acep Layered 2.5D sprites.");
+            return processed;
+        }
+
+        private static void ConfigurePixelSpriteImporter(string assetPath, float ppu)
+        {
+            TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer == null)
+            {
+                AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+                importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            }
+            if (importer == null) return;
+
+            bool dirty = false;
+            if (importer.textureType != TextureImporterType.Sprite) { importer.textureType = TextureImporterType.Sprite; dirty = true; }
+            if (importer.spriteImportMode != SpriteImportMode.Single) { importer.spriteImportMode = SpriteImportMode.Single; dirty = true; }
+            if (Mathf.Abs(importer.spritePixelsPerUnit - ppu) > 0.01f) { importer.spritePixelsPerUnit = ppu; dirty = true; }
+            if (importer.filterMode != FilterMode.Point) { importer.filterMode = FilterMode.Point; dirty = true; }
+            if (importer.textureCompression != TextureImporterCompression.Uncompressed) { importer.textureCompression = TextureImporterCompression.Uncompressed; dirty = true; }
+            if (importer.mipmapEnabled) { importer.mipmapEnabled = false; dirty = true; }
+            if (importer.wrapMode != TextureWrapMode.Clamp) { importer.wrapMode = TextureWrapMode.Clamp; dirty = true; }
+            if (importer.npotScale != TextureImporterNPOTScale.None) { importer.npotScale = TextureImporterNPOTScale.None; dirty = true; }
+
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            if (settings.spriteAlignment != (int)SpriteAlignment.Center || settings.spritePivot != new Vector2(0.5f, 0.5f))
+            {
+                settings.spriteAlignment = (int)SpriteAlignment.Center;
+                settings.spritePivot = new Vector2(0.5f, 0.5f);
+                importer.SetTextureSettings(settings);
+                dirty = true;
+            }
+
+            if (dirty)
+            {
+                importer.SaveAndReimport();
+            }
+        }
+
+        private static Texture2D GenerateLayeredRigMask(string sourceAssetPath, bool neutralMask)
+        {
+            string fullSourcePath = ToFullPath(sourceAssetPath);
+            if (!File.Exists(fullSourcePath)) return null;
+
+            byte[] pngBytes = File.ReadAllBytes(fullSourcePath);
+            Texture2D cpuSrc = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                if (!ImageConversion.LoadImage(cpuSrc, pngBytes, false)) return null;
+                int width = cpuSrc.width;
+                int height = cpuSrc.height;
+                Color32[] srcPixels = cpuSrc.GetPixels32();
+                Color32[] outPixels = new Color32[width * height];
+
+                for (int i = 0; i < outPixels.Length; i++)
+                {
+                    outPixels[i] = new Color32(0, 0, 0, 255);
+                }
+
+                if (!neutralMask)
+                {
+                    // Gentle rim on upper edge only; light bottom AO so overlapping hamburger slices blend cleanly
+                    RectInt fullRect = new RectInt(0, 0, width, height);
+                    ProcessSpriteRect(srcPixels, outPixels, width, height, fullRect, false, false);
+                    for (int i = 0; i < outPixels.Length; i++)
+                    {
+                        Color32 m = outPixels[i];
+                        // Soften AO & rim slightly for layered 2.5D slices so internal seams stay smooth
+                        outPixels[i] = new Color32((byte)(m.r * 0.72f), m.g, (byte)(m.b * 0.45f), 255);
+                    }
+                }
+
+                Texture2D cpuOut = new Texture2D(width, height, TextureFormat.RGBA32, false);
+                try
+                {
+                    cpuOut.SetPixels32(outPixels);
+                    cpuOut.Apply(false, false);
+
+                    EnsureFolderExists(AcepLayeredMaskFolder);
+                    string baseName = Path.GetFileNameWithoutExtension(sourceAssetPath);
+                    string maskAssetPath = $"{AcepLayeredMaskFolder}/{baseName}_Mask.png";
+                    File.WriteAllBytes(ToFullPath(maskAssetPath), ImageConversion.EncodeToPNG(cpuOut));
+
+                    AssetDatabase.ImportAsset(maskAssetPath, ImportAssetOptions.ForceUpdate);
+                    ConfigureMaskTextureImporter(maskAssetPath);
+
+                    Texture2D importedMask = AssetDatabase.LoadAssetAtPath<Texture2D>(maskAssetPath);
+                    if (importedMask != null)
+                    {
+                        AttachSecondaryTexture(sourceAssetPath, "_MaskTex", importedMask);
+                    }
+                    return importedMask;
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(cpuOut);
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(cpuSrc);
+            }
+        }
+
         [MenuItem("Tools/PayDue/Generate Sprite Mask Maps")]
         public static int GenerateAllAwalMaskMaps()
         {

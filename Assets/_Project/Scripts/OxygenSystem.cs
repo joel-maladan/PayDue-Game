@@ -38,6 +38,9 @@ namespace PayDue
         [Tooltip("Teks untuk menampilkan sisa waktu atau persentase (opsional).")]
         [SerializeField] private Text oxygenText;
 
+        [Tooltip("Panel overlay kematian saat kehabisan oksigen (opsional; otomatis dibuat jika kosong).")]
+        [SerializeField] private GameObject deathOverlayPanel;
+
         [Header("Spawn & Kematian (Death & Respawn)")]
         [Tooltip("Transform titik spawn. Jika kosong, otomatis menggunakan posisi awal Player saat game dimulai.")]
         [SerializeField] private Transform spawnPoint;
@@ -482,6 +485,24 @@ namespace PayDue
             UpdateUI();
         }
 
+        /// <summary>
+        /// Menerapkan warna bar dari UIThemeSettings tanpa mengubah logika oksigen.
+        /// </summary>
+        public void ApplyBarColors(Color normal, Color warning, Color critical)
+        {
+            normalColor = normal;
+            warningColor = warning;
+            criticalColor = critical;
+            if (Application.isPlaying && maxOxygenSeconds > 0f)
+            {
+                UpdateUI();
+            }
+            else if (oxygenFillImage != null)
+            {
+                oxygenFillImage.color = normalColor;
+            }
+        }
+
         // ─────────────────────── UI UPDATE ─────────────────────────────
         private void UpdateUI()
         {
@@ -551,7 +572,25 @@ namespace PayDue
         /// </summary>
         private void SetupUIIfMissing()
         {
-            if (oxygenSlider != null || oxygenFillImage != null || oxygenBarFillRect != null) return;
+            if (deathOverlayPanel != null)
+            {
+                deathOverlayObj = deathOverlayPanel;
+                deathOverlayObj.SetActive(false);
+            }
+
+            if (oxygenSlider != null || oxygenFillImage != null || oxygenBarFillRect != null)
+            {
+                if (showDeathScreen && deathOverlayObj == null)
+                {
+                    Canvas existingCanvas = FindAnyObjectByType<Canvas>();
+                    if (existingCanvas != null)
+                    {
+                        Sprite fallbackSprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), Vector2.one * 0.5f);
+                        CreateFallbackDeathOverlay(existingCanvas, fallbackSprite);
+                    }
+                }
+                return;
+            }
 
             // Cari Canvas di scene atau buat Canvas baru
             Canvas canvas = FindAnyObjectByType<Canvas>();
@@ -725,6 +764,18 @@ namespace PayDue
             textOutline.effectDistance = new Vector2(1f, -1f);
 
             // 5. Layar Notifikasi Kematian (Death Overlay)
+            if (deathOverlayObj == null)
+            {
+                CreateFallbackDeathOverlay(canvas, whiteSprite);
+            }
+        }
+
+        private void CreateFallbackDeathOverlay(Canvas canvas, Sprite whiteSprite)
+        {
+            Font fallbackFont = oxygenText != null && oxygenText.font != null
+                ? oxygenText.font
+                : (Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf"));
+
             deathOverlayObj = new GameObject("DeathOverlay", typeof(RectTransform), typeof(Image));
             deathOverlayObj.transform.SetParent(canvas.transform, false);
 
@@ -748,7 +799,7 @@ namespace PayDue
 
             Text noticeText = noticeObj.GetComponent<Text>();
             noticeText.alignment = TextAnchor.MiddleCenter;
-            noticeText.font = oxygenText.font;
+            noticeText.font = fallbackFont;
             noticeText.fontSize = 28;
             noticeText.fontStyle = FontStyle.Bold;
             noticeText.color = new Color(1f, 0.35f, 0.35f, 1f);

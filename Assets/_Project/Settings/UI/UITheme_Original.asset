@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca4d72a10aacd2d4d876a06070fb2e64, type: 3}
+  m_Name: UITheme_Original
+  m_EditorClassIdentifier: Assembly-CSharp::PayDue.UIThemeSettings
+  frameTint: {r: 1, g: 1, b: 1, a: 1}
+  panelBackgroundColor: {r: 0.086, g: 0.118, b: 0.169, a: 0.92}
+  panelAlpha: 1
+  oxygenFillNormal: {r: 0.36, g: 0.93, b: 0.88, a: 1}
+  oxygenFillWarning: {r: 1, g: 0.75, b: 0.15, a: 1}
+  oxygenFillCritical: {r: 1, g: 0.25, b: 0.25, a: 1}
+  gaugeArcBgColor: {r: 0.08, g: 0.11, b: 0.16, a: 0.82}
+  gaugeSweetSpotColor: {r: 0.15, g: 0.85, b: 0.35, a: 0.9}
+  gaugeNeedleColor: {r: 1, g: 0.9, b: 0.2, a: 1}
+  gaugeMashFillColor: {r: 1, g: 0.6, b: 0.15, a: 0.95}
+  gaugeTimerBarColor: {r: 0.9, g: 0.95, b: 1, a: 0.92}
+  slotEmptyTint: {r: 1, g: 1, b: 1, a: 1}
+  emptySlotAlpha: 0
+  slotFilledTint: {r: 1, g: 1, b: 1, a: 1}
+  filledSlotAlpha: 1
+  closeButtonTint: {r: 0.62, g: 0.22, b: 0.24, a: 0.95}
+  textPrimaryColor: {r: 1, g: 1, b: 1, a: 1}
+  textSecondaryColor: {r: 0.82, g: 0.92, b: 0.96, a: 1}
+  textAccentColor: {r: 0.55, g: 0.9, b: 1, a: 1}
+  textOutlineColor: {r: 0.03, g: 0.06, b: 0.1, a: 0.92}

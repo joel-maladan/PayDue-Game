@@ -3,26 +3,28 @@ using UnityEngine;
 namespace PayDue
 {
     /// <summary>
-    /// Membuat visual placeholder 2D side-view sederhana (lantai, meja kasir, dan Acep di belakang kasir)
-    /// untuk scene Lapak sebelum aset pixel art akhir dipasang.
+    /// Membuat visual placeholder 2D side-view (dinding hangat, lantai, meja kasir, dan Acep di belakang kasir)
+    /// yang diposisikan rapi pada 55% bagian atas layar di atas workstation akuarium.
     /// </summary>
     public class LapakSideStagePlaceholder : MonoBehaviour
     {
-        [Header("Posisi Placeholder 2D Side-View")]
-        [SerializeField] private float floorY = -0.65f;
-        [SerializeField] private Vector2 counterPosition = new Vector2(3.0f, 0.1f);
-        [SerializeField] private Vector2 cashierPosition = new Vector2(4.4f, 0.45f);
+        [Header("Posisi Placeholder 2D Side-View (Area Atas 55%)")]
+        [SerializeField] private float floorY = 0.28f;
+        [SerializeField] private Vector2 counterPosition = new Vector2(3.15f, 1.02f);
+        [SerializeField] private Vector2 cashierPosition = new Vector2(4.55f, 1.38f);
         [Tooltip("Sprite karakter Acep di belakang kasir (jika kosong, pakai kotak placeholder)")]
         [SerializeField] private Sprite customCashierSprite;
 
+        private Sprite wallSprite;
         private Sprite floorSprite;
         private Sprite counterSprite;
         private Sprite runtimeCashierSprite;
 
         private void Start()
         {
-            floorSprite = CreatePart("PlaceholderFloor", new Vector3(0f, floorY, 0f), new Vector3(20f, 0.4f, 1f), new Color(0.28f, 0.21f, 0.15f, 1f), -5);
-            counterSprite = CreatePart("PlaceholderCounter", new Vector3(counterPosition.x, counterPosition.y, 0f), new Vector3(1.6f, 1.15f, 1f), new Color(0.45f, 0.3f, 0.18f, 1f), -1);
+            wallSprite = CreatePart("PlaceholderWall", new Vector3(0f, 2.75f, 0f), new Vector3(22f, 5.2f, 1f), new Color(0.18f, 0.25f, 0.34f, 1f), -10);
+            floorSprite = CreatePart("PlaceholderFloor", new Vector3(0f, floorY, 0f), new Vector3(22f, 0.45f, 1f), new Color(0.32f, 0.23f, 0.16f, 1f), -5);
+            counterSprite = CreatePart("PlaceholderCounter", new Vector3(counterPosition.x, counterPosition.y, 0f), new Vector3(1.7f, 1.25f, 1f), new Color(0.50f, 0.33f, 0.20f, 1f), -1);
 
             if (customCashierSprite != null)
             {
@@ -41,6 +43,7 @@ namespace PayDue
 
         private void OnDestroy()
         {
+            DestroySprite(wallSprite);
             DestroySprite(floorSprite);
             DestroySprite(counterSprite);
             DestroySprite(runtimeCashierSprite);

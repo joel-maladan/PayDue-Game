@@ -182,9 +182,9 @@ MonoBehaviour:
   projectileSpeed: 25
   retractSpeed: 18
   maxDistance: 12
-  ropeStartWidth: 0.05
-  ropeEndWidth: 0.03
-  ropeColor: {r: 0.85, g: 0.75, b: 0.55, a: 1}
+  ropeStartWidth: 0.08
+  ropeEndWidth: 0.055
+  ropeColor: {r: 0.95, g: 0.87, b: 0.68, a: 1}
   hitTags:
   - Fish
   - Enemy

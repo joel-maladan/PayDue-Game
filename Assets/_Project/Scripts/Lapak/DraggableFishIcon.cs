@@ -1,30 +1,39 @@
+using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 namespace PayDue
 {
     /// <summary>
-    /// Ikon ikan di dalam pop-up akuarium yang berenang bebas di dalam batas tangki
-    /// dan bisa diseret (drag) ke slot kresek. Jika dilepas di luar kresek, ikan kembali berenang di akuarium.
+    /// Ikon ikan yang berenang aktif di dalam akuarium Lapak, sedikit menghindar halus saat kursor mendekat,
+    /// menampilkan tooltip saat hover, dan bisa diseret (drag) ke Stasiun Kresek.
     /// </summary>
-    public class DraggableFishIcon : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+    public class DraggableFishIcon : MonoBehaviour,
+        IBeginDragHandler, IDragHandler, IEndDragHandler,
+        IPointerEnterHandler, IPointerExitHandler
     {
         [Header("Komponen Visual")]
-        [SerializeField] private Image iconImage;
-        [SerializeField] private Text countText;
+        [SerializeField] private UnityEngine.UI.Image iconImage;
+        [SerializeField] private UnityEngine.UI.Text countText;
 
         [Header("Pengaturan Gerak Renang")]
-        [SerializeField, Min(5f)] private float minSwimSpeed = 35f;
-        [SerializeField, Min(5f)] private float maxSwimSpeed = 75f;
-        [SerializeField, Min(0.5f)] private float minTurnInterval = 1.5f;
-        [SerializeField, Min(0.5f)] private float maxTurnInterval = 3.5f;
-        [SerializeField, Min(0f)] private float bobAmplitude = 14f;
-        [SerializeField, Min(0f)] private float bobFrequency = 2.6f;
+        [SerializeField, Min(10f)] private float minSwimSpeed = 48f;
+        [SerializeField, Min(10f)] private float maxSwimSpeed = 96f;
+        [SerializeField, Min(0.5f)] private float minTurnInterval = 1.4f;
+        [SerializeField, Min(0.5f)] private float maxTurnInterval = 3.2f;
+        [SerializeField, Min(0f)] private float bobAmplitude = 15f;
+        [SerializeField, Min(0f)] private float bobFrequency = 2.8f;
         [SerializeField, Min(0f)] private float wobbleAngle = 7f;
-        [SerializeField, Min(0f)] private float wobbleFrequency = 5f;
-        [SerializeField, Min(0f)] private float edgePadding = 48f;
+        [SerializeField, Min(0f)] private float wobbleFrequency = 5.5f;
+        [SerializeField, Min(0f)] private float edgePadding = 52f;
         [SerializeField] private bool defaultFacingLeft = false;
+
+        [Header("Efek Lincah Menghindar Kursor (Halus)")]
+        [SerializeField] private bool evadeCursor = true;
+        [SerializeField, Min(20f)] private float evadeRadius = 115f;
+        [SerializeField, Min(0f)] private float evadeAcceleration = 180f;
+        [SerializeField, Min(30f)] private float maxEvadeSpeed = 148f;
 
         private RectTransform rectTransform;
         private CanvasGroup canvasGroup;
@@ -37,14 +46,22 @@ namespace PayDue
         private Vector2 originalAnchoredPosition;
 
         private Vector2 swimVelocity;
-        private float swimSpeed;
+        private float baseSwimSpeed;
         private float turnTimer;
         private float swimPhase;
         private bool isSwimming;
         private bool isDragging;
+        private bool isHovered;
         private bool wasDroppedOnSlot;
+        private float currentScale = 1f;
 
         public string FishId { get; private set; }
+        public string DisplayName { get; private set; }
+        public int SellPrice { get; private set; }
+        public Sprite FishSprite => iconImage != null ? iconImage.sprite : null;
+
+        public event Action<DraggableFishIcon, bool> OnHoverChanged;
+        public event Action<DraggableFishIcon, bool> OnDragStateChanged;
 
         private void Awake()
         {
@@ -58,12 +75,19 @@ namespace PayDue
 
         private void Update()
         {
+            // Transisi skala hover/drag yang snappy
+            float targetScale = isDragging ? 1.18f : (isHovered ? 1.13f : 1f);
+            currentScale = Mathf.Lerp(currentScale, targetScale, Time.unscaledDeltaTime * 16f);
+            if (rectTransform != null)
+            {
+                rectTransform.localScale = new Vector3(currentScale, currentScale, 1f);
+            }
+
             if (isDragging)
             {
-                // Efek ikan sedikit meronta saat dipegang kursor
                 if (iconImage != null)
                 {
-                    float wriggle = Mathf.Sin(Time.unscaledTime * 18f) * 8f;
+                    float wriggle = Mathf.Sin(Time.unscaledTime * 20f) * 10f;
                     iconImage.rectTransform.localRotation = Quaternion.Euler(0f, 0f, wriggle);
                 }
                 return;
@@ -74,21 +98,17 @@ namespace PayDue
             UpdateSwimming();
         }
 
-        /// <summary>
-        /// Mengatur referensi komponen UI saat ikon dibuat secara dinamis.
-        /// </summary>
-        public void InitializeComponents(Image icon, Text count)
+        public void InitializeComponents(UnityEngine.UI.Image icon, UnityEngine.UI.Text count)
         {
             iconImage = icon;
             countText = count;
         }
 
-        /// <summary>
-        /// Mengisi data ikan, sprite, teks jumlah opsional, dan referensi Canvas untuk proses drag.
-        /// </summary>
-        public void Setup(string fishId, int displayCount, Sprite sprite, Canvas canvas)
+        public void Setup(string fishId, int displayCount, Sprite sprite, Canvas canvas, string displayName = null, int sellPrice = 0)
         {
             FishId = fishId;
+            DisplayName = string.IsNullOrWhiteSpace(displayName) ? fishId : displayName;
+            SellPrice = sellPrice;
             rootCanvas = canvas != null ? canvas.rootCanvas : GetComponentInParent<Canvas>()?.rootCanvas;
             canvasRectTransform = rootCanvas != null ? rootCanvas.GetComponent<RectTransform>() : null;
 
@@ -106,17 +126,14 @@ namespace PayDue
             }
         }
 
-        /// <summary>
-        /// Mengaktifkan gerak renang bebas di dalam area RectTransform akuarium.
-        /// </summary>
         public void EnableSwimming(RectTransform bounds, bool randomizePosition = true)
         {
             if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
 
             swimBounds = bounds;
             isSwimming = bounds != null;
-            swimSpeed = Random.Range(minSwimSpeed, maxSwimSpeed);
-            swimPhase = Random.Range(0f, Mathf.PI * 2f);
+            baseSwimSpeed = UnityEngine.Random.Range(minSwimSpeed, maxSwimSpeed);
+            swimPhase = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
 
             rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
             rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
@@ -131,12 +148,21 @@ namespace PayDue
             ApplyFacingAndWobble(0f);
         }
 
-        /// <summary>
-        /// Menandai bahwa ikon berhasil dilepas di atas slot kresek.
-        /// </summary>
         public void MarkDropped()
         {
             wasDroppedOnSlot = true;
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            isHovered = true;
+            OnHoverChanged?.Invoke(this, true);
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            isHovered = false;
+            OnHoverChanged?.Invoke(this, false);
         }
 
         public void OnBeginDrag(PointerEventData eventData)
@@ -149,10 +175,14 @@ namespace PayDue
             }
 
             isDragging = true;
+            isHovered = false;
             wasDroppedOnSlot = false;
             originalParent = transform.parent;
             originalSiblingIndex = transform.GetSiblingIndex();
             originalAnchoredPosition = rectTransform.anchoredPosition;
+
+            OnHoverChanged?.Invoke(this, false);
+            OnDragStateChanged?.Invoke(this, true);
 
             if (rootCanvas != null)
             {
@@ -161,7 +191,7 @@ namespace PayDue
             }
 
             canvasGroup.blocksRaycasts = false;
-            canvasGroup.alpha = 0.9f;
+            canvasGroup.alpha = 0.94f;
         }
 
         public void OnDrag(PointerEventData eventData)
@@ -189,7 +219,8 @@ namespace PayDue
                 iconImage.rectTransform.localRotation = Quaternion.identity;
             }
 
-            // Jika dilepas di luar kresek, kembalikan ke posisi semula di akuarium dan lanjut berenang
+            OnDragStateChanged?.Invoke(this, false);
+
             if (!wasDroppedOnSlot && originalParent != null)
             {
                 transform.SetParent(originalParent, false);
@@ -197,15 +228,6 @@ namespace PayDue
                 rectTransform.anchoredPosition = isSwimming
                     ? ClampToBounds(originalAnchoredPosition)
                     : originalAnchoredPosition;
-
-                if (!isSwimming)
-                {
-                    RectTransform parentRect = originalParent as RectTransform;
-                    if (parentRect != null)
-                    {
-                        LayoutRebuilder.ForceRebuildLayoutImmediate(parentRect);
-                    }
-                }
             }
         }
 
@@ -216,6 +238,44 @@ namespace PayDue
             if (turnTimer <= 0f)
             {
                 PickNewSwimVelocity();
+            }
+
+            // Sedikit menghindar halus saat kursor mendekat di dalam tangki
+            if (evadeCursor && Mouse.current != null && !isHovered)
+            {
+                Camera uiCam = rootCanvas != null && rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay
+                    ? rootCanvas.worldCamera
+                    : null;
+
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                        swimBounds,
+                        Mouse.current.position.ReadValue(),
+                        uiCam,
+                        out Vector2 pointerLocal))
+                {
+                    if (swimBounds.rect.Contains(pointerLocal))
+                    {
+                        Vector2 away = rectTransform.anchoredPosition - pointerLocal;
+                        float dist = away.magnitude;
+                        if (dist > 8f && dist < evadeRadius)
+                        {
+                            float factor = 1f - (dist / evadeRadius);
+                            swimVelocity += away.normalized * (evadeAcceleration * factor * dt);
+                            if (swimVelocity.magnitude > maxEvadeSpeed)
+                            {
+                                swimVelocity = swimVelocity.normalized * maxEvadeSpeed;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Redam perlahan kembali ke kecepatan renang normal setelah menghindar
+            float speed = swimVelocity.magnitude;
+            if (speed > baseSwimSpeed)
+            {
+                float damped = Mathf.Lerp(speed, baseSwimSpeed, dt * 2.8f);
+                swimVelocity = swimVelocity.normalized * damped;
             }
 
             float t = Time.time + swimPhase;
@@ -255,11 +315,11 @@ namespace PayDue
 
         private void PickNewSwimVelocity()
         {
-            float dirX = Random.value < 0.5f ? -1f : 1f;
-            float dirY = Random.Range(-0.45f, 0.45f);
+            float dirX = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+            float dirY = UnityEngine.Random.Range(-0.42f, 0.42f);
             Vector2 dir = new Vector2(dirX, dirY).normalized;
-            swimVelocity = dir * swimSpeed;
-            turnTimer = Random.Range(minTurnInterval, maxTurnInterval);
+            swimVelocity = dir * baseSwimSpeed;
+            turnTimer = UnityEngine.Random.Range(minTurnInterval, maxTurnInterval);
         }
 
         private void ApplyFacingAndWobble(float angleZ)
@@ -283,7 +343,7 @@ namespace PayDue
             Rect rect = swimBounds.rect;
             float halfW = Mathf.Max(0f, rect.width * 0.5f - edgePadding);
             float halfH = Mathf.Max(0f, rect.height * 0.5f - edgePadding);
-            return new Vector2(Random.Range(-halfW, halfW), Random.Range(-halfH, halfH));
+            return new Vector2(UnityEngine.Random.Range(-halfW, halfW), UnityEngine.Random.Range(-halfH, halfH));
         }
 
         private Vector2 ClampToBounds(Vector2 pos)

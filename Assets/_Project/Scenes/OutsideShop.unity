@@ -213,6 +213,8 @@ MonoBehaviour:
   targetSceneName: Lapak
   transitionMode: 1
   barDuration: 1.5
+  requireFishInInventory: 1
+  emptyInventoryMessage: Tangkap ikan di laut dulu sebelum buka toko!
   promptMessage: Tahan [Spasi] Buka Toko
   promptRoot: {fileID: 0}
   promptText: {fileID: 0}

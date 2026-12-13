@@ -1,12 +1,12 @@
 using System;
+using System.Collections;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace PayDue
 {
     /// <summary>
     /// Singleton penyimpan uang pemain dan pengelola bar progres target sewa di scene Lapak.
-    /// Memperbarui UI bar sewa setiap kali ada uang masuk.
+    /// Mendukung penambahan uang, pengurangan denda (minimal Rp0), serta animasi pulse HUD.
     /// </summary>
     public class MoneyManager : MonoBehaviour
     {
@@ -33,9 +33,13 @@ namespace PayDue
         [Tooltip("RectTransform fill bar (anchor horizontal 0..1)")]
         [SerializeField] private RectTransform rentProgressFill;
         [Tooltip("Teks penampil uang dan target sewa (opsional)")]
-        [SerializeField] private Text moneyText;
+        [SerializeField] private UnityEngine.UI.Text moneyText;
+
+        private Coroutine pulseCoroutine;
+        private RectTransform pulseTarget;
 
         public event Action<int, int> OnMoneyChanged;
+        public event Action<int> OnMoneyDelta;
 
         public int CurrentMoney => currentMoney;
         public int RentTarget => rentTarget;
@@ -46,6 +50,10 @@ namespace PayDue
             if (Instance == null)
             {
                 Instance = this;
+                if (persistAcrossScenes && hasPersistedMoney)
+                {
+                    currentMoney = persistedMoney;
+                }
             }
             else if (Instance != this)
             {
@@ -77,6 +85,17 @@ namespace PayDue
         }
 
         /// <summary>
+        /// Mengikat referensi UI bar sewa dari HUD baru secara dinamis.
+        /// </summary>
+        public void BindRentHUD(RectTransform fillRect, UnityEngine.UI.Text labelText, RectTransform pulseContainer = null)
+        {
+            rentProgressFill = fillRect;
+            moneyText = labelText;
+            pulseTarget = pulseContainer;
+            UpdateRentUI();
+        }
+
+        /// <summary>
         /// Menambahkan uang masuk dan langsung memperbarui bar progres sewa.
         /// </summary>
         public void AddMoney(int amount)
@@ -84,13 +103,36 @@ namespace PayDue
             if (amount <= 0) return;
 
             currentMoney += amount;
-            if (persistAcrossScenes)
-            {
-                persistedMoney = currentMoney;
-                hasPersistedMoney = true;
-            }
+            SyncPersistedMoney();
             UpdateRentUI();
+            TriggerPulse(true);
+            OnMoneyDelta?.Invoke(amount);
             OnMoneyChanged?.Invoke(currentMoney, rentTarget);
+        }
+
+        /// <summary>
+        /// Memotong uang (misalnya denda pelanggan kabur), tidak akan pernah turun di bawah Rp0.
+        /// Mengembalikan nominal aktual yang terpotong.
+        /// </summary>
+        public int DeductMoney(int amount)
+        {
+            if (amount <= 0) return 0;
+
+            int actualDeduction = Mathf.Min(currentMoney, amount);
+            currentMoney = Mathf.Max(0, currentMoney - amount);
+            SyncPersistedMoney();
+            UpdateRentUI();
+            TriggerPulse(false);
+            OnMoneyDelta?.Invoke(-actualDeduction);
+            OnMoneyChanged?.Invoke(currentMoney, rentTarget);
+            return actualDeduction;
+        }
+
+        private void SyncPersistedMoney()
+        {
+            if (!persistAcrossScenes) return;
+            persistedMoney = currentMoney;
+            hasPersistedMoney = true;
         }
 
         private void UpdateRentUI()
@@ -104,8 +146,46 @@ namespace PayDue
 
             if (moneyText != null)
             {
-                moneyText.text = $"Sewa: Rp{currentMoney} / Rp{rentTarget}";
+                moneyText.text = $"Sewa: Rp{currentMoney:N0} / Rp{rentTarget:N0}";
             }
+        }
+
+        private void TriggerPulse(bool positive)
+        {
+            RectTransform target = pulseTarget != null
+                ? pulseTarget
+                : (moneyText != null ? moneyText.rectTransform : rentProgressFill);
+
+            if (target == null || !gameObject.activeInHierarchy) return;
+
+            if (pulseCoroutine != null)
+            {
+                StopCoroutine(pulseCoroutine);
+            }
+            pulseCoroutine = StartCoroutine(PulseRoutine(target, positive));
+        }
+
+        private IEnumerator PulseRoutine(RectTransform target, bool positive)
+        {
+            float duration = 0.24f;
+            float elapsed = 0f;
+            float peakScale = positive ? 1.12f : 0.94f;
+            float tiltAngle = positive ? 2.5f : -3.5f;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float wave = Mathf.Sin(t * Mathf.PI);
+                float scale = Mathf.Lerp(1f, peakScale, wave);
+                target.localScale = new Vector3(scale, scale, 1f);
+                target.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(0f, tiltAngle, wave));
+                yield return null;
+            }
+
+            target.localScale = Vector3.one;
+            target.localRotation = Quaternion.identity;
+            pulseCoroutine = null;
         }
     }
 }

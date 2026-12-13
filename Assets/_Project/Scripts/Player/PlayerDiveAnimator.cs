@@ -15,6 +15,13 @@ namespace PayDue
     /// </summary>
     public class PlayerDiveAnimator : MonoBehaviour
     {
+        public enum DiveRigMode
+        {
+            LayeredHamburger25D,
+            LegacyFlatModular,
+            SpriteSheet
+        }
+
         // ─────────────────────── INSPECTOR FIELDS ───────────────────────
         [Header("Referensi Komponen")]
         [SerializeField] private PlayerMovement playerMovement;
@@ -23,6 +30,13 @@ namespace PayDue
         [SerializeField] private Transform visualRoot;
         [SerializeField] private Animator animator;
         [SerializeField] private SpriteRenderer bodySpriteRenderer;
+
+        [Header("Mode Rig Karakter (Default: Layered 2.5D Hamburger)")]
+        [Tooltip("Pilih sistem animasi: LayeredHamburger25D (17-part 2.5D baru), LegacyFlatModular (7-part lama), atau SpriteSheet")]
+        [SerializeField] private DiveRigMode rigMode = DiveRigMode.LayeredHamburger25D;
+        [SerializeField] private AcepLayeredRigAnimator layeredRig;
+        [SerializeField] private AcepModularRigAnimator modularRig;
+        [HideInInspector, SerializeField] private bool useModularRig = true;
 
         [Header("Senjata Harpoon (Child Pivot 360°)")]
         [SerializeField] private Transform harpoonPivot;
@@ -128,6 +142,9 @@ namespace PayDue
 
         private FishingGaugeUI boundGauge;
 
+        private bool IsLayeredRigActive => rigMode == DiveRigMode.LayeredHamburger25D && layeredRig != null && layeredRig.IsRigReady;
+        private bool IsLegacyModularRigActive => rigMode == DiveRigMode.LegacyFlatModular && modularRig != null && modularRig.IsRigReady;
+
         // ─────────────────────── LIFECYCLE ──────────────────────────────
         private void Awake()
         {
@@ -143,7 +160,40 @@ namespace PayDue
                 );
             }
 
-            if (animator != null)
+            if (rigMode == DiveRigMode.LayeredHamburger25D && visualRoot != null)
+            {
+                if (layeredRig == null)
+                {
+                    layeredRig = visualRoot.GetComponent<AcepLayeredRigAnimator>();
+                    if (layeredRig == null)
+                    {
+                        layeredRig = visualRoot.gameObject.AddComponent<AcepLayeredRigAnimator>();
+                    }
+                }
+
+                if (layeredRig.InitializeRig(bodySpriteRenderer, true) && animator != null)
+                {
+                    animator.enabled = false;
+                }
+            }
+            else if (rigMode == DiveRigMode.LegacyFlatModular && useModularRig && visualRoot != null)
+            {
+                if (modularRig == null)
+                {
+                    modularRig = visualRoot.GetComponent<AcepModularRigAnimator>();
+                    if (modularRig == null)
+                    {
+                        modularRig = visualRoot.gameObject.AddComponent<AcepModularRigAnimator>();
+                    }
+                }
+
+                if (modularRig.InitializeRig(bodySpriteRenderer, true) && animator != null)
+                {
+                    animator.enabled = false;
+                }
+            }
+
+            if (animator != null && animator.enabled)
             {
                 // Normal update mode agar animasi Aim ikut melambat sinematik saat slow-mo (Time.timeScale = 0.3)
                 animator.updateMode = AnimatorUpdateMode.Normal;
@@ -257,11 +307,52 @@ namespace PayDue
             // Update parameter Animator
             UpdateAnimatorParameters(moveInput.magnitude, isMoving, isSprinting, isAiming, isReeling);
 
-            // Update transform visual (tilt 8-arah, bobbing, squash, recoil)
+            // Update transform visual (bobbing, squash, recoil; plus tilt/flip jika bukan mode Layered 2.5D)
             UpdateVisualTransform(dt, udt, isMoving, isSprinting, isAiming, isReeling, isReacting, isFiringPose);
 
-            // Update HarpoonPivot 360 derajat
-            UpdateHarpoonVisual(udt, isAiming, isReeling, isReacting, targetLookDir);
+            // Update HarpoonPivot 360 derajat terlebih dahulu agar 2-Hand Harpoon Grip pada Layered 2.5D Rig 0-lag!
+            bool harpoonShown = UpdateHarpoonVisual(udt, isAiming, isReeling, isReacting, targetLookDir);
+
+            // Update Rig aktif (Layered 2.5D Hamburger atau Legacy 7-Part Modular)
+            if (IsLayeredRigActive)
+            {
+                layeredRig.EvaluatePose(
+                    dt,
+                    udt,
+                    isMoving,
+                    isSprinting,
+                    isAiming,
+                    isReeling,
+                    isReacting,
+                    reactionWasSuccess,
+                    isFiringPose,
+                    facingRight,
+                    lastSwimDir,
+                    targetLookDir,
+                    harpoonPivot,
+                    harpoonShown);
+
+                // Sinkronkan sortingOrder senjata tepat di antara tangan belakang & tangan depan
+                if (harpoonGunRenderer != null && bodySpriteRenderer != null)
+                {
+                    harpoonGunRenderer.sortingOrder = bodySpriteRenderer.sortingOrder + layeredRig.RecommendedHarpoonSortingOffset;
+                }
+            }
+            else if (IsLegacyModularRigActive)
+            {
+                modularRig.EvaluatePose(
+                    dt,
+                    udt,
+                    isMoving,
+                    isSprinting,
+                    isAiming,
+                    isReeling,
+                    isReacting,
+                    reactionWasSuccess,
+                    isFiringPose,
+                    facingRight,
+                    targetLookDir);
+            }
 
             // Update gelembung pixel-art sesuai state
             UpdateBubbles(isMoving, isSprinting, isAiming, isReeling);
@@ -284,7 +375,16 @@ namespace PayDue
             bodyRecoilOffset = -lastAimDir * 0.14f;
             if (squashStretch != null) squashStretch.TriggerHorizontalSquash(fireRecoilSquash);
 
-            if (animator != null)
+            if (IsLayeredRigActive)
+            {
+                layeredRig.TriggerFireImpulse();
+            }
+            else if (IsLegacyModularRigActive)
+            {
+                modularRig.TriggerFireImpulse();
+            }
+
+            if (animator != null && animator.enabled)
             {
                 animator.ResetTrigger(HashFire);
                 animator.SetTrigger(HashFire);
@@ -299,6 +399,8 @@ namespace PayDue
             float facingSign = facingRight ? 1f : -1f;
             bodyRecoilOffset = new Vector2(-facingSign * 0.12f, 0.03f);
             if (squashStretch != null) squashStretch.TriggerHorizontalSquash(mashTugSquash);
+            if (IsLayeredRigActive) layeredRig.TriggerMashTug();
+            else if (IsLegacyModularRigActive) modularRig.TriggerMashTug();
         }
 
         private void HandleMinigameSuccess()
@@ -306,8 +408,10 @@ namespace PayDue
             reactionTimer = catchReactionDuration;
             reactionWasSuccess = true;
             if (squashStretch != null) squashStretch.TriggerVerticalStretch(catchSuccessPop);
+            if (IsLayeredRigActive) layeredRig.TriggerCatchReaction(true);
+            else if (IsLegacyModularRigActive) modularRig.TriggerCatchReaction(true);
 
-            if (animator != null)
+            if (animator != null && animator.enabled)
             {
                 animator.ResetTrigger(HashCatchFail);
                 animator.SetTrigger(HashCatchSuccess);
@@ -321,8 +425,10 @@ namespace PayDue
             float facingSign = facingRight ? 1f : -1f;
             bodyRecoilOffset = new Vector2(-facingSign * 0.18f, 0.02f);
             if (squashStretch != null) squashStretch.TriggerVerticalSquash(catchFailSquash);
+            if (IsLayeredRigActive) layeredRig.TriggerCatchReaction(false);
+            else if (IsLegacyModularRigActive) modularRig.TriggerCatchReaction(false);
 
-            if (animator != null)
+            if (animator != null && animator.enabled)
             {
                 animator.ResetTrigger(HashCatchSuccess);
                 animator.SetTrigger(HashCatchFail);
@@ -394,7 +500,7 @@ namespace PayDue
         // ─────────────────────── ANIMATOR SYNC ─────────────────────────
         private void UpdateAnimatorParameters(float speed, bool isMoving, bool isSprinting, bool isAiming, bool isReeling)
         {
-            if (animator == null) return;
+            if (animator == null || !animator.enabled) return;
 
             animator.SetFloat(HashSpeed, speed);
             animator.SetBool(HashIsMoving, isMoving);
@@ -419,29 +525,39 @@ namespace PayDue
             bobClock += dt;
             float facingSign = facingRight ? 1f : -1f;
 
-            // 1. Target rotasi badan (Dave the Diver: streamline ikut sudut gerak saat Swim/Sprint, tegak saat Idle/Aim/Reel)
+            bool layeredActive = IsLayeredRigActive;
+
+            // 1. Target rotasi badan (pada Layered 2.5D Rig, seluruh rotasi 3D yaw/pitch/roll ditangani langsung oleh AcepLayeredRigAnimator)
             bool useStreamlinePitch = isMoving && !isAiming && !isReeling && !isReacting && !isFiringPose;
-            float targetAngleZ = 0f;
-
-            if (useStreamlinePitch)
+            if (layeredActive)
             {
-                // Hitung sudut pitch dalam [-90, +90] terhadap sisi hadap saat ini
-                float rawPitch = Mathf.Atan2(lastSwimDir.y, Mathf.Max(0.001f, Mathf.Abs(lastSwimDir.x))) * Mathf.Rad2Deg;
-                float clampedPitch = Mathf.Clamp(rawPitch, -maxDivePitch, maxClimbPitch);
-
-                // Karena localScale.x = -1 diterapkan sebelum rotasi di Unity,
-                // mengalikan dengan facingSign memastikan kepala selalu menunjuk arah renang & tabung O2 tetap di atas!
-                targetAngleZ = clampedPitch * facingSign;
+                currentBodyAngleZ = 0f;
+                visualRoot.localRotation = Quaternion.identity;
             }
-            else if (isReeling)
+            else
             {
-                // Getaran miring halus saat menahan tarikan ikan
-                targetAngleZ = Mathf.Sin(Time.unscaledTime * reelShakeFrequency) * 3.5f * facingSign;
-            }
+                float targetAngleZ = 0f;
 
-            float rotSpeed = useStreamlinePitch ? tiltSmoothSpeed : uprightReturnSpeed;
-            currentBodyAngleZ = Mathf.LerpAngle(currentBodyAngleZ, targetAngleZ, 1f - Mathf.Exp(-rotSpeed * udt));
-            visualRoot.localRotation = Quaternion.Euler(0f, 0f, currentBodyAngleZ);
+                if (useStreamlinePitch)
+                {
+                    // Hitung sudut pitch dalam [-90, +90] terhadap sisi hadap saat ini
+                    float rawPitch = Mathf.Atan2(lastSwimDir.y, Mathf.Max(0.001f, Mathf.Abs(lastSwimDir.x))) * Mathf.Rad2Deg;
+                    float clampedPitch = Mathf.Clamp(rawPitch, -maxDivePitch, maxClimbPitch);
+
+                    // Karena localScale.x = -1 diterapkan sebelum rotasi di Unity,
+                    // mengalikan dengan facingSign memastikan kepala selalu menunjuk arah renang & tabung O2 tetap di atas!
+                    targetAngleZ = clampedPitch * facingSign;
+                }
+                else if (isReeling)
+                {
+                    // Getaran miring halus saat menahan tarikan ikan
+                    targetAngleZ = Mathf.Sin(Time.unscaledTime * reelShakeFrequency) * 3.5f * facingSign;
+                }
+
+                float rotSpeed = useStreamlinePitch ? tiltSmoothSpeed : uprightReturnSpeed;
+                currentBodyAngleZ = Mathf.LerpAngle(currentBodyAngleZ, targetAngleZ, 1f - Mathf.Exp(-rotSpeed * udt));
+                visualRoot.localRotation = Quaternion.Euler(0f, 0f, currentBodyAngleZ);
+            }
 
             // 2. Bobbing bawah air + recoil + getaran reel
             Vector3 bobOffset = Vector3.zero;
@@ -485,18 +601,20 @@ namespace PayDue
             visualRoot.localPosition = visualBaseLocalPos + bobOffset + (Vector3)bodyRecoilOffset;
 
             // 3. Flip horizontal & Damped Spring Squash-Stretch + Continuous Pulse
+            // Pada Layered 2.5D Rig, scale.x selalu positif agar 3D yaw turnaround lewat depan berjalan mulus tanpa flip instan!
+            float scaleFlipX = layeredActive ? 1f : facingSign;
             Vector2 squashMul = squashStretch != null ? squashStretch.CurrentScaleMultiplier : Vector2.one;
             visualRoot.localScale = new Vector3(
-                facingSign * visualBaseLocalScale.x * squashMul.x,
+                scaleFlipX * visualBaseLocalScale.x * squashMul.x,
                 visualBaseLocalScale.y * squashMul.y,
                 1f
             );
         }
 
         // ─────────────────────── HARPOON PIVOT 360° ────────────────────
-        private void UpdateHarpoonVisual(float udt, bool isAiming, bool isReeling, bool isReacting, Vector2 aimDir)
+        private bool UpdateHarpoonVisual(float udt, bool isAiming, bool isReeling, bool isReacting, Vector2 aimDir)
         {
-            if (harpoonPivot == null) return;
+            if (harpoonPivot == null) return false;
 
             bool hasActiveHarpoon = harpoonSystem != null && harpoonSystem.HasActiveHarpoon;
             bool showGun = !isReacting && (isAiming || isReeling || firePoseTimer > 0f || hasActiveHarpoon);
@@ -507,7 +625,10 @@ namespace PayDue
                 if (bodySpriteRenderer != null)
                 {
                     harpoonGunRenderer.sortingLayerID = bodySpriteRenderer.sortingLayerID;
-                    harpoonGunRenderer.sortingOrder = bodySpriteRenderer.sortingOrder + 1;
+                    if (!IsLayeredRigActive)
+                    {
+                        harpoonGunRenderer.sortingOrder = bodySpriteRenderer.sortingOrder + (IsLegacyModularRigActive ? 3 : 1);
+                    }
                 }
             }
 
@@ -545,6 +666,8 @@ namespace PayDue
                     firePoint.localPosition = fp;
                 }
             }
+
+            return showGun;
         }
 
         // ─────────────────────── BUBBLE PARTICLES ──────────────────────

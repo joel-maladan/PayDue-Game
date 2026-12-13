@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: edfdacccdb774034ab20e2c32c3e8854, type: 3}
+  m_Name: BossConfig_DarkAbyss
+  m_EditorClassIdentifier: PayDue.Boss.Core::PayDue.BossConfig
+  phases:
+  - introCycleAttacks: 2
+    cycles:
+    - attacks: 0100000001000000
+    telegraphDuration: 0.8
+    fanBallCount: 5
+    fanAngle: 60
+    fanBallSpeed: 4
+    laserSweepAngle: 90
+    laserSweepDuration: 2
+    blastCount: 3
+    blastDelay: 1
+    blastInterval: 0.4
+    vulnerableDuration: 4
+    weaknessSegments: 3
+    gaugeSuccessZone: 1
+    gaugePullStrength: 1
+    oxygenBubbles: 0
+  - introCycleAttacks: 2
+    cycles:
+    - attacks: 0300000001000000
+    - attacks: 020000000100000002000000
+    telegraphDuration: 0.8
+    fanBallCount: 6
+    fanAngle: 70
+    fanBallSpeed: 5
+    laserSweepAngle: 90
+    laserSweepDuration: 2
+    blastCount: 3
+    blastDelay: 1
+    blastInterval: 0.4
+    vulnerableDuration: 3.5
+    weaknessSegments: 3
+    gaugeSuccessZone: 0.8
+    gaugePullStrength: 1.3
+    oxygenBubbles: 1
+  - introCycleAttacks: 3
+    cycles:
+    - attacks: 050000000200000003000000
+    - attacks: 010000000400000002000000
+    telegraphDuration: 0.8
+    fanBallCount: 7
+    fanAngle: 80
+    fanBallSpeed: 6
+    laserSweepAngle: 90
+    laserSweepDuration: 1.6
+    blastCount: 3
+    blastDelay: 1
+    blastInterval: 0.4
+    vulnerableDuration: 3
+    weaknessSegments: 3
+    gaugeSuccessZone: 0.65
+    gaugePullStrength: 1.6
+    oxygenBubbles: 2
+  transitionDuration: 2.5
+  counterAttackTelegraph: 0.5
+  finalGaugeSuccessZone: 0.5
+  finalGaugePullStrength: 1.8
+  damagePercent: 0.15
+  invulnerableAfterHit: 1
+  oxygenDrainMultiplier: 0.5
+  oxygenBubbleRestorePercent: 0.25
+  coralHitPoints: 4
+  aimSlowMoMaxDuration: 1.5
+  aimSlowMoCooldown: 3

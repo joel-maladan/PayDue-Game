@@ -110,6 +110,12 @@ namespace PayDue
         [Tooltip("Jumlah hit sebelum karang hancur. Tidak pulih antar fase.")]
         public int coralHitPoints = 4;
 
+        [Header("Hasil & Ending")]
+        [Tooltip("Harga jual ikan langka (boss) yang ditambahkan ke uang sewa saat tertangkap.")]
+        public int rareFishValue = 250;
+        [Tooltip("Target sewa kontrakan untuk happy ending (dipakai jika MoneyManager tidak ada di scene).")]
+        public int rentTarget = 500;
+
         [Header("Slow-mo Bidik (hanya scene boss)")]
         public float aimSlowMoMaxDuration = 1.5f;
         public float aimSlowMoCooldown = 3f;

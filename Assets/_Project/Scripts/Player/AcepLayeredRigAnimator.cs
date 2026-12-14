@@ -972,6 +972,7 @@ namespace PayDue
             fxObj.transform.position = transform.position + new Vector3(0f, 0.55f, 0f);
 
             ParticleSystem ps = fxObj.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); // AddComponent langsung memutar; stop dulu agar duration boleh diubah
             var main = ps.main;
             main.playOnAwake = true;
             main.loop = false;

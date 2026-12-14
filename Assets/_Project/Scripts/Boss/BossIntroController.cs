@@ -67,6 +67,13 @@ namespace PayDue
         [Tooltip("Nama boss yang tampil saat intro (placeholder sampai nama final ditentukan).")]
         [SerializeField] private string bossName = "NAMA BOSS";
 
+        [Header("Coba Lagi (kesempatan terakhir)")]
+        [Tooltip("Lama intro singkat saat mengulang boss setelah kalah pertama (detik).")]
+        [SerializeField] private float retryIntroDuration = 1f;
+        [Tooltip("Teks yang tampil di intro singkat.")]
+        [SerializeField] private string retryMessage = "Kesempatan terakhir";
+        [SerializeField] private Color retryMessageColor = new Color(1f, 0.55f, 0.45f, 1f);
+
         [Header("Pemain (komponen yang sudah ada)")]
         [SerializeField] private PlayerMovement playerMovement;
         [SerializeField] private HarpoonSystem harpoonSystem;
@@ -89,7 +96,11 @@ namespace PayDue
             if (bossNameGroup != null) bossNameGroup.alpha = 0f;
             if (introCamera != null) introCamera.Priority = idlePriority;
 
-            if (playOnStart)
+            if (playOnStart && BossSession.IsRetry)
+            {
+                PlayRetry();
+            }
+            else if (playOnStart)
             {
                 Play();
             }
@@ -97,6 +108,8 @@ namespace PayDue
             {
                 SetBossLight(1f);
                 SetPlayerLocked(false);
+                onIntroFinished?.Invoke();
+                IntroFinished?.Invoke();
             }
         }
 
@@ -166,6 +179,46 @@ namespace PayDue
                     : "OxygenSystem tidak ditemukan";
                 Debug.Log($"[BossIntro] Intro selesai dalam {Time.time - startTime:0.00} detik, {oxyInfo}. Kontrol dibuka.");
             }
+
+            onIntroFinished?.Invoke();
+            IntroFinished?.Invoke();
+        }
+
+        /// <summary>Intro singkat ~1 detik untuk kesempatan terakhir: tanpa pan kamera, teks peringatan, boss langsung terlihat.</summary>
+        public void PlayRetry()
+        {
+            if (routine != null) StopCoroutine(routine);
+            routine = StartCoroutine(RetryIntroRoutine());
+        }
+
+        private IEnumerator RetryIntroRoutine()
+        {
+            IsPlaying = true;
+            SetPlayerLocked(true);
+            SetBossLight(0f);
+            if (bossNameText != null)
+            {
+                bossNameText.text = retryMessage;
+                bossNameText.color = retryMessageColor;
+            }
+            onIntroStarted?.Invoke();
+
+            float duration = Mathf.Max(0.2f, retryIntroDuration);
+            float fade = Mathf.Min(nameFadeDuration, duration * 0.3f);
+            for (float t = 0f; t < duration; t += Time.deltaTime)
+            {
+                SetBossLight(t / (duration * 0.5f));
+                float alpha = t < fade ? t / fade : (t > duration - fade ? (duration - t) / fade : 1f);
+                SetNameAlpha(alpha);
+                yield return null;
+            }
+            SetBossLight(1f);
+            SetNameAlpha(0f);
+
+            SetPlayerLocked(false);
+            IsPlaying = false;
+            routine = null;
+            if (logTimings) Debug.Log($"[BossIntro] Intro kesempatan terakhir selesai ({duration:0.0} detik). Kontrol dibuka.");
 
             onIntroFinished?.Invoke();
             IntroFinished?.Invoke();

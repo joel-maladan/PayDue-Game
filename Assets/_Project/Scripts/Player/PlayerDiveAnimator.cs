@@ -68,6 +68,25 @@ namespace PayDue
         [Tooltip("Kecepatan interpolasi rotasi badan kembali tegak saat berhenti/aim")]
         [SerializeField] private float uprightReturnSpeed = 14f;
 
+        [Tooltip("Mode SpriteSheet: izinkan sprite dimiringkan mengikuti arah renang. Default mati, karena memutar pixel art membuat pixel bergerigi; badan cukup di-flip kiri/kanan.")]
+        [SerializeField] private bool allowSpriteTilt = false;
+
+        [Header("SpriteSheet: Putar Halus")]
+        [Tooltip("Sudut miring maksimal sprite saat berenang serong/atas/bawah (derajat)")]
+        [SerializeField, Range(0f, 89f)] private float spriteMaxPitch = 50f;
+
+        [Tooltip("Kecepatan sprite menyusul sudut renang")]
+        [SerializeField] private float spritePitchSmoothSpeed = 10f;
+
+        [Tooltip("Durasi transisi pose tegak (idle) <-> pose renang: badan diputar bertahap sebelum ganti sprite")]
+        [SerializeField] private float poseBlendDuration = 0.15f;
+
+        [Tooltip("Durasi animasi balik arah kiri <-> kanan")]
+        [SerializeField] private float turnDuration = 0.18f;
+
+        [Tooltip("Sprite menghadap depan yang muncul sebentar di tengah balik arah (kosongkan = hanya efek menyempit)")]
+        [SerializeField] private Sprite turnFrontSprite;
+
         [Header("Bobbing Air")]
         [SerializeField] private float idleBobAmplitude = 0.065f;
         [SerializeField] private float idleBobFrequency = 2.3f;
@@ -142,6 +161,16 @@ namespace PayDue
 
         private FishingGaugeUI boundGauge;
 
+        // SpriteSheet: putar halus
+        private float swimPoseBlend;        // 0 = pose tegak, 1 = siap pakai sprite renang
+        private bool spriteSwimPoseShown;   // Animator sedang menampilkan sprite renang
+        private float spritePitch;          // sudut renang yang dihaluskan (derajat, + = naik)
+        private float turnTimer;            // sisa waktu animasi balik arah
+
+        private bool IsSpriteSheetMode => rigMode == DiveRigMode.SpriteSheet;
+        private float TurnProgress => turnTimer > 0f ? 1f - turnTimer / Mathf.Max(0.01f, turnDuration) : 1f;
+        private bool IsTurnFrontPhase => IsSpriteSheetMode && turnTimer > 0f && turnFrontSprite != null && TurnProgress >= 0.3f && TurnProgress < 0.7f;
+
         private bool IsLayeredRigActive => rigMode == DiveRigMode.LayeredHamburger25D && layeredRig != null && layeredRig.IsRigReady;
         private bool IsLegacyModularRigActive => rigMode == DiveRigMode.LegacyFlatModular && modularRig != null && modularRig.IsRigReady;
 
@@ -191,6 +220,21 @@ namespace PayDue
                 {
                     animator.enabled = false;
                 }
+            }
+            else if (rigMode == DiveRigMode.SpriteSheet)
+            {
+                // Mode frame-by-frame: sembunyikan rig layered/modular, tampilkan SpriteRenderer yang digerakkan Animator
+                if (visualRoot != null)
+                {
+                    Transform layeredRoot = visualRoot.Find("LayeredRigRoot");
+                    if (layeredRoot != null) layeredRoot.gameObject.SetActive(false);
+                    Transform modularRoot = visualRoot.Find("ModularRigRoot");
+                    if (modularRoot != null) modularRoot.gameObject.SetActive(false);
+                }
+                if (layeredRig != null) layeredRig.enabled = false;
+                if (modularRig != null) modularRig.enabled = false;
+                if (bodySpriteRenderer != null) bodySpriteRenderer.enabled = true;
+                if (animator != null) animator.enabled = true;
             }
 
             if (animator != null && animator.enabled)
@@ -299,13 +343,37 @@ namespace PayDue
             bool prevFacingRight = facingRight;
             Vector2 targetLookDir = ResolveTargetAimDirection(isAiming, isReeling);
             UpdateFacing(isMoving, isAiming, isReeling, isFiringPose, moveInput, targetLookDir);
-            if (facingRight != prevFacingRight && squashStretch != null)
+            if (turnTimer > 0f) turnTimer = Mathf.Max(0f, turnTimer - udt);
+            if (facingRight != prevFacingRight)
             {
-                squashStretch.TriggerHorizontalSquash(turnAroundSquash);
+                if (IsSpriteSheetMode)
+                {
+                    // Balik arah bertahap (menyempit -> menghadap depan -> melebar) menggantikan flip instan
+                    turnTimer = turnDuration;
+                }
+                else if (squashStretch != null)
+                {
+                    squashStretch.TriggerHorizontalSquash(turnAroundSquash);
+                }
             }
 
+            // Transisi pose tegak <-> renang (SpriteSheet): sprite renang baru dipakai setelah badan selesai berputar
+            bool wantsSwimPose = isMoving && !isAiming && !isReeling && !isReacting && !isFiringPose;
+            if (IsSpriteSheetMode && allowSpriteTilt)
+            {
+                swimPoseBlend = Mathf.MoveTowards(swimPoseBlend, wantsSwimPose ? 1f : 0f, udt / Mathf.Max(0.01f, poseBlendDuration));
+                spriteSwimPoseShown = wantsSwimPose && swimPoseBlend >= 0.999f;
+            }
+            else
+            {
+                swimPoseBlend = wantsSwimPose ? 1f : 0f;
+                spriteSwimPoseShown = wantsSwimPose;
+            }
+            bool animMoving = (IsSpriteSheetMode && wantsSwimPose) ? spriteSwimPoseShown : isMoving;
+            bool animSprinting = isSprinting && animMoving;
+
             // Update parameter Animator
-            UpdateAnimatorParameters(moveInput.magnitude, isMoving, isSprinting, isAiming, isReeling);
+            UpdateAnimatorParameters(moveInput.magnitude, animMoving, animSprinting, isAiming, isReeling);
 
             // Update transform visual (bobbing, squash, recoil; plus tilt/flip jika bukan mode Layered 2.5D)
             UpdateVisualTransform(dt, udt, isMoving, isSprinting, isAiming, isReeling, isReacting, isFiringPose);
@@ -356,6 +424,15 @@ namespace PayDue
 
             // Update gelembung pixel-art sesuai state
             UpdateBubbles(isMoving, isSprinting, isAiming, isReeling);
+        }
+
+        private void LateUpdate()
+        {
+            // Animator sudah menulis sprite frame ini; di tengah balik arah tampilkan pose menghadap depan
+            if (IsTurnFrontPhase && bodySpriteRenderer != null)
+            {
+                bodySpriteRenderer.sprite = turnFrontSprite;
+            }
         }
 
         // ─────────────────────── EVENT HANDLERS ────────────────────────
@@ -529,10 +606,37 @@ namespace PayDue
 
             // 1. Target rotasi badan (pada Layered 2.5D Rig, seluruh rotasi 3D yaw/pitch/roll ditangani langsung oleh AcepLayeredRigAnimator)
             bool useStreamlinePitch = isMoving && !isAiming && !isReeling && !isReacting && !isFiringPose;
-            if (layeredActive)
+            // Selama paruh pertama balik arah, sprite masih memakai arah lama
+            float visualSign = (IsSpriteSheetMode && turnTimer > 0f && TurnProgress < 0.5f) ? -facingSign : facingSign;
+
+            if (layeredActive || (IsSpriteSheetMode && !allowSpriteTilt))
             {
+                // Layered: rotasi ditangani rig 2.5D. SpriteSheet tanpa tilt: tidak diputar, hanya di-flip.
                 currentBodyAngleZ = 0f;
                 visualRoot.localRotation = Quaternion.identity;
+            }
+            else if (IsSpriteSheetMode)
+            {
+                float targetPitch = 0f;
+                if (useStreamlinePitch)
+                {
+                    float rawPitch = Mathf.Atan2(lastSwimDir.y, Mathf.Max(0.001f, Mathf.Abs(lastSwimDir.x))) * Mathf.Rad2Deg;
+                    targetPitch = Mathf.Clamp(rawPitch, -spriteMaxPitch, spriteMaxPitch);
+                }
+                spritePitch = Mathf.Lerp(spritePitch, targetPitch, 1f - Mathf.Exp(-spritePitchSmoothSpeed * udt));
+
+                // Sprite renang (horizontal) cukup dimiringkan sebesar pitch.
+                // Sprite tegak (idle / pose depan) direbahkan bertahap -90° ke arah renang, jadi saat ganti sprite posisinya nyambung.
+                float angle = (spriteSwimPoseShown && !IsTurnFrontPhase)
+                    ? spritePitch
+                    : Mathf.SmoothStep(0f, 1f, swimPoseBlend) * (spritePitch - 90f);
+                if (isReeling)
+                {
+                    angle += Mathf.Sin(Time.unscaledTime * reelShakeFrequency) * 3.5f;
+                }
+
+                currentBodyAngleZ = angle * visualSign;
+                visualRoot.localRotation = Quaternion.Euler(0f, 0f, currentBodyAngleZ);
             }
             else
             {
@@ -602,10 +706,16 @@ namespace PayDue
 
             // 3. Flip horizontal & Damped Spring Squash-Stretch + Continuous Pulse
             // Pada Layered 2.5D Rig, scale.x selalu positif agar 3D yaw turnaround lewat depan berjalan mulus tanpa flip instan!
-            float scaleFlipX = layeredActive ? 1f : facingSign;
+            float scaleFlipX = layeredActive ? 1f : visualSign;
+            float turnWidth = 1f;
+            if (IsSpriteSheetMode && turnTimer > 0f && !IsTurnFrontPhase)
+            {
+                // Menyempit mendekati tengah balik arah, lalu melebar lagi ke arah baru
+                turnWidth = Mathf.Lerp(0.35f, 1f, Mathf.Abs(TurnProgress - 0.5f) / 0.5f);
+            }
             Vector2 squashMul = squashStretch != null ? squashStretch.CurrentScaleMultiplier : Vector2.one;
             visualRoot.localScale = new Vector3(
-                scaleFlipX * visualBaseLocalScale.x * squashMul.x,
+                scaleFlipX * turnWidth * visualBaseLocalScale.x * squashMul.x,
                 visualBaseLocalScale.y * squashMul.y,
                 1f
             );

@@ -287,6 +287,9 @@ namespace PayDue
             if (other.transform == ownerTransform || other.transform.IsChildOf(ownerTransform))
                 return;
 
+            if (TryHitCustomTarget(other, transform.position))
+                return;
+
             FishNPC fish = other.GetComponent<FishNPC>() ?? other.GetComponentInParent<FishNPC>();
             if (fish != null)
             {
@@ -326,6 +329,9 @@ namespace PayDue
             if (collision.transform == ownerTransform || collision.transform.IsChildOf(ownerTransform))
                 return;
 
+            if (TryHitCustomTarget(collision.collider, collision.GetContact(0).point))
+                return;
+
             FishNPC fish = collision.gameObject.GetComponent<FishNPC>() ?? collision.gameObject.GetComponentInParent<FishNPC>();
             if (fish != null)
             {
@@ -346,6 +352,30 @@ namespace PayDue
 
             isPullingCaughtFish = false;
             StickTo(null);
+        }
+
+        /// <summary>
+        /// Target khusus (IHarpoonTarget, misalnya bagian tubuh boss) memutuskan menancap atau memantul.
+        /// Return true jika collider ini sudah ditangani.
+        /// </summary>
+        private bool TryHitCustomTarget(Collider2D other, Vector2 hitPoint)
+        {
+            IHarpoonTarget target = other.GetComponentInParent<IHarpoonTarget>();
+            if (target == null) return false;
+
+            SpawnHitSplash(hitPoint);
+            if (target.OnHarpoonHit(this, hitPoint))
+            {
+                isPullingCaughtFish = true;
+                StickTo(other.transform);
+            }
+            else
+            {
+                // Memantul ("clink"): langsung ditarik kembali.
+                isPullingCaughtFish = false;
+                StartRetract();
+            }
+            return true;
         }
 
         // ─────────────────────── STATE TRANSITIONS ─────────────────────
@@ -634,6 +664,7 @@ namespace PayDue
             burstObj.transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
             ParticleSystem ps = burstObj.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); // AddComponent langsung memutar; stop dulu agar duration boleh diubah
             var main = ps.main;
             main.playOnAwake = true;
             main.loop = false;
@@ -677,6 +708,7 @@ namespace PayDue
             splashObj.transform.position = position;
 
             ParticleSystem ps = splashObj.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); // AddComponent langsung memutar; stop dulu agar duration boleh diubah
 
             var main = ps.main;
             main.playOnAwake = true;

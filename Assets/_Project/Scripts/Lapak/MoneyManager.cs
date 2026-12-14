@@ -29,6 +29,45 @@ namespace PayDue
             persistedMoney = 0;
         }
 
+        // ─────────── Akses uang sesi dari scene tanpa MoneyManager (boss, ending) ───────────
+        /// <summary>Uang pemain saat ini, walau scene aktif tidak punya MoneyManager.</summary>
+        public static int SessionMoney => Instance != null ? Instance.currentMoney : persistedMoney;
+
+        /// <summary>True jika uang sudah pernah tercatat di sesi ini (pemain sudah lewat Lapak).</summary>
+        public static bool HasSessionMoney => Instance != null || hasPersistedMoney;
+
+        /// <summary>Tambah uang sesi (misal hasil ikan langka boss) dari scene mana pun.</summary>
+        public static void AddSessionMoney(int amount)
+        {
+            if (amount <= 0) return;
+            if (Instance != null)
+            {
+                Instance.AddMoney(amount);
+                return;
+            }
+            persistedMoney += amount;
+            hasPersistedMoney = true;
+        }
+
+        /// <summary>Set uang sesi langsung (dipakai debug uang awal saat scene boss dites sendiri).</summary>
+        public static void SetSessionMoney(int amount)
+        {
+            persistedMoney = Mathf.Max(0, amount);
+            hasPersistedMoney = true;
+            if (Instance != null)
+            {
+                Instance.currentMoney = persistedMoney;
+                Instance.UpdateRentUI();
+            }
+        }
+
+        /// <summary>Hapus uang sesi (Main Lagi dari Day 1).</summary>
+        public static void ResetSession()
+        {
+            hasPersistedMoney = false;
+            persistedMoney = 0;
+        }
+
         [Header("UI Bar Progres Sewa")]
         [Tooltip("RectTransform fill bar (anchor horizontal 0..1)")]
         [SerializeField] private RectTransform rentProgressFill;

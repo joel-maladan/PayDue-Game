@@ -117,6 +117,11 @@ namespace PayDue
         public bool IsOutOfOxygen => currentOxygen <= 0f;
         public bool IsInvincible => invincibilityTimer > 0f;
 
+        /// <summary>
+        /// Pengali laju drain oksigen (1 = normal Stage 1). Scene boss memakai 0.5 dari BossConfig.
+        /// </summary>
+        public float DrainRateMultiplier { get; set; } = 1f;
+
         // ─────────────────────── LIFECYCLE ──────────────────────────────
         private void Awake()
         {
@@ -324,7 +329,7 @@ namespace PayDue
             bool isSprinting = CheckIsSprinting();
 
             // Hitung laju pengurangan per detik
-            float drainRate = 1f; // 1 detik per detik pada kondisi normal
+            float drainRate = DrainRateMultiplier; // 1 detik per detik pada kondisi normal
             if (isSprinting)
             {
                 drainRate *= sprintDrainMultiplier;

@@ -81,6 +81,10 @@ namespace PayDue
         private float needleDirection = 1f;
         private GaugeMode activeMode;
         private float activeSweetStart;
+        // Parameter kesulitan per minigame (1 = sama dengan Hari 1). Dipakai gauge boss.
+        private float activeSweetWidth;
+        private float activeNeedleSpeed;
+        private float activeMashDecay;
 
         private RectTransform mashFillRect; // bar isi untuk mode mash (auto-generate)
 
@@ -142,7 +146,22 @@ namespace PayDue
         // ─────────────────────── START / STOP MINIGAME ─────────────────
         public void StartMinigame(FishNPC fish, HarpoonProjectile harpoon, Action onSuccess, Action onFail)
         {
+            StartMinigame(fish, harpoon, onSuccess, onFail, 1f, 1f);
+        }
+
+        /// <summary>
+        /// Versi dengan parameter kesulitan (dipakai boss): successZoneScale mengecilkan zona hijau,
+        /// pullStrength mempercepat jarum (mode timing) dan peluruhan bar (mode mash).
+        /// Nilai 1 dan 1 = persis seperti Hari 1.
+        /// </summary>
+        public void StartMinigame(FishNPC fish, HarpoonProjectile harpoon, Action onSuccess, Action onFail,
+            float successZoneScale, float pullStrength)
+        {
             if (isMinigameActive) return;
+
+            activeSweetWidth = Mathf.Clamp(sweetSpotWidth * Mathf.Max(0.05f, successZoneScale), 0.02f, 0.8f);
+            activeNeedleSpeed = needleSpeed * Mathf.Max(0.1f, pullStrength);
+            activeMashDecay = mashDecayRate * Mathf.Max(0.1f, pullStrength);
 
             currentFish = fish;
             currentHarpoon = harpoon;
@@ -162,7 +181,7 @@ namespace PayDue
                 needleDirection = 1f;
 
                 activeSweetStart = randomizeSweetSpot
-                    ? UnityEngine.Random.Range(0.15f, 1f - sweetSpotWidth - 0.05f)
+                    ? UnityEngine.Random.Range(0.15f, Mathf.Max(0.15f, 1f - activeSweetWidth - 0.05f))
                     : sweetSpotStart;
 
                 if (promptText != null) promptText.text = "TEKAN [SPACE] DI ZONA HIJAU!";
@@ -196,7 +215,7 @@ namespace PayDue
         // ─────────────────────── TIMING SWEET SPOT MODE ────────────────
         private void UpdateTimingMode()
         {
-            gaugeValue += needleDirection * needleSpeed * Time.deltaTime;
+            gaugeValue += needleDirection * activeNeedleSpeed * Time.deltaTime;
             if (gaugeValue >= 1f)
             {
                 gaugeValue = 1f;
@@ -212,7 +231,7 @@ namespace PayDue
 
             if (WasActionPressed())
             {
-                float sweetSpotEnd = activeSweetStart + sweetSpotWidth;
+                float sweetSpotEnd = activeSweetStart + activeSweetWidth;
                 bool isInside = gaugeValue >= activeSweetStart && gaugeValue <= sweetSpotEnd;
                 FinishMinigame(isInside);
             }
@@ -221,7 +240,7 @@ namespace PayDue
         // ─────────────────────── BUTTON MASH MODE ───────────────────────
         private void UpdateButtonMashMode()
         {
-            gaugeValue -= mashDecayRate * Time.deltaTime;
+            gaugeValue -= activeMashDecay * Time.deltaTime;
             gaugeValue = Mathf.Clamp01(gaugeValue);
 
             if (WasActionPressed())
@@ -389,7 +408,7 @@ namespace PayDue
                     float totalSpan = Mathf.Abs(arcStartAngleZ - arcEndAngleZ);
                     float startNeedleZ = Mathf.Lerp(arcStartAngleZ, arcEndAngleZ, activeSweetStart);
                     sweetSpotArcImage.rectTransform.localEulerAngles = new Vector3(0f, 0f, startNeedleZ - 90f);
-                    sweetSpotArcImage.fillAmount = Mathf.Clamp01((sweetSpotWidth * totalSpan) / 180f);
+                    sweetSpotArcImage.fillAmount = Mathf.Clamp01((activeSweetWidth * totalSpan) / 180f);
                 }
                 return;
             }
@@ -397,8 +416,8 @@ namespace PayDue
             if (sweetSpotTransform != null && sweetSpotTransform.parent is RectTransform barRect)
             {
                 float barWidth = barRect.rect.width;
-                float width = sweetSpotWidth * barWidth;
-                float posX = ((activeSweetStart + (sweetSpotWidth * 0.5f)) * barWidth) - (barWidth * 0.5f);
+                float width = activeSweetWidth * barWidth;
+                float posX = ((activeSweetStart + (activeSweetWidth * 0.5f)) * barWidth) - (barWidth * 0.5f);
 
                 sweetSpotTransform.sizeDelta = new Vector2(width, sweetSpotTransform.sizeDelta.y);
                 sweetSpotTransform.anchoredPosition = new Vector2(posX, 0f);

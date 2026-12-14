@@ -32,6 +32,14 @@ namespace PayDue
         [Tooltip("Seberapa cepat transisi masuk/keluar slow motion")]
         [SerializeField] private float timeScaleLerpSpeed = 10f;
 
+        [Tooltip("Batasi durasi slow-mo bidik + cooldown. Mati di Stage 1; dinyalakan BossBrainRunner di scene boss.")]
+        [SerializeField] private bool limitSlowMo = false;
+        [SerializeField] private float slowMoMaxDuration = 1.5f;
+        [SerializeField] private float slowMoCooldown = 3f;
+
+        [Tooltip("Warna garis bidik saat slow-mo habis/cooldown (bidik tetap bisa, waktu normal).")]
+        [SerializeField] private Color aimLineNoSlowMoColor = new Color(0.75f, 0.85f, 0.9f, 0.55f);
+
         [Header("Garis Bidik (Aiming Line)")]
         [Tooltip("Panjang maksimal garis bidik yang terlihat")]
         [SerializeField] private float aimLineLength = 10f;
@@ -55,7 +63,11 @@ namespace PayDue
         private bool isAiming;
         private float lastFireTime = -999f;
         private float targetTimeScale = 1f;
+        private float smoothedTimeScale = 1f; // skala slow-mo sebelum hit-stop diterapkan
         private int activeHarpoonCount;
+        private bool slowMoActive;
+        private float slowMoElapsed;
+        private float slowMoCooldownUntil = -999f;
 
         // Properti publik (dapat diakses untuk animasi/UI)
         public bool IsAiming => isAiming;
@@ -63,6 +75,17 @@ namespace PayDue
         public bool HasActiveHarpoon => activeHarpoonCount > 0;
         public HarpoonProjectile LastActiveProjectile { get; private set; }
         public Transform FirePoint => firePoint;
+        public bool IsSlowMoActive => slowMoActive;
+        /// <summary>Sisa cooldown slow-mo (detik nyata). 0 = siap dipakai.</summary>
+        public float SlowMoCooldownRemaining => limitSlowMo ? Mathf.Max(0f, slowMoCooldownUntil - Time.unscaledTime) : 0f;
+
+        /// <summary>Nyalakan batas slow-mo (dipakai scene boss). Stage 1 tidak memanggil ini.</summary>
+        public void ConfigureSlowMoLimit(float maxDuration, float cooldown)
+        {
+            limitSlowMo = true;
+            slowMoMaxDuration = Mathf.Max(0.1f, maxDuration);
+            slowMoCooldown = Mathf.Max(0f, cooldown);
+        }
 
         /// <summary>
         /// Dipanggil setiap kali harpoon ditembakkan (mengirimkan arah tembak ternormalisasi).
@@ -81,6 +104,7 @@ namespace PayDue
         {
             HandleAimInput();
             HandleFireInput();
+            UpdateSlowMoLimit();
             UpdateTimeScale();
         }
 
@@ -144,15 +168,38 @@ namespace PayDue
         private void EnterAimMode()
         {
             isAiming = true;
-            targetTimeScale = aimTimeScale;
+            // Selama cooldown bidik tetap bisa, hanya tanpa slow-mo.
+            if (!limitSlowMo || Time.unscaledTime >= slowMoCooldownUntil)
+            {
+                slowMoActive = true;
+                slowMoElapsed = 0f;
+                targetTimeScale = aimTimeScale;
+            }
             ShowAimLine();
         }
 
         private void ExitAimMode()
         {
             isAiming = false;
-            targetTimeScale = 1f;
+            EndSlowMo();
             HideAimLine();
+        }
+
+        private void EndSlowMo()
+        {
+            if (slowMoActive && limitSlowMo)
+            {
+                slowMoCooldownUntil = Time.unscaledTime + slowMoCooldown;
+            }
+            slowMoActive = false;
+            targetTimeScale = 1f;
+        }
+
+        private void UpdateSlowMoLimit()
+        {
+            if (!slowMoActive || !limitSlowMo) return;
+            slowMoElapsed += Time.unscaledDeltaTime;
+            if (slowMoElapsed >= slowMoMaxDuration) EndSlowMo();
         }
 
         /// <summary>
@@ -243,23 +290,26 @@ namespace PayDue
         // ─────────────────────── TIME SCALE ────────────────────────────
         private void UpdateTimeScale()
         {
-            float currentScale = Time.timeScale;
-            if (Mathf.Abs(currentScale - targetTimeScale) > 0.01f)
+            if (Mathf.Abs(smoothedTimeScale - targetTimeScale) > 0.01f)
             {
                 // Lerp menggunakan unscaledDeltaTime agar smooth meski time scale berubah
-                Time.timeScale = Mathf.Lerp(currentScale, targetTimeScale, timeScaleLerpSpeed * Time.unscaledDeltaTime);
-                Time.fixedDeltaTime = 0.02f * Time.timeScale; // Sesuaikan fixed timestep
+                smoothedTimeScale = Mathf.Lerp(smoothedTimeScale, targetTimeScale, timeScaleLerpSpeed * Time.unscaledDeltaTime);
             }
             else
             {
-                Time.timeScale = targetTimeScale;
-                Time.fixedDeltaTime = 0.02f * targetTimeScale;
+                smoothedTimeScale = targetTimeScale;
             }
+
+            // Hit-stop membekukan game sesaat; fixed timestep tetap mengikuti skala slow-mo (tidak boleh 0).
+            Time.timeScale = HitStop.IsActive ? 0f : smoothedTimeScale;
+            Time.fixedDeltaTime = 0.02f * smoothedTimeScale;
         }
 
         private void RestoreTimeScale()
         {
             targetTimeScale = 1f;
+            smoothedTimeScale = 1f;
+            slowMoActive = false;
             Time.timeScale = 1f;
             Time.fixedDeltaTime = 0.02f;
         }
@@ -344,6 +394,9 @@ namespace PayDue
                 }
             }
 
+            Color lineColor = slowMoActive || !limitSlowMo ? aimLineColor : aimLineNoSlowMoColor;
+            aimLine.startColor = lineColor;
+            aimLine.endColor = new Color(lineColor.r, lineColor.g, lineColor.b, 0.1f);
             aimLine.SetPosition(0, origin);
             aimLine.SetPosition(1, endPoint);
         }

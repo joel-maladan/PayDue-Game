@@ -37,6 +37,7 @@ namespace PayDue.Editor
             // Standard sprites & props
             new MaskTargetSpec("Assets/_Project/Art/spr_player_acep.png", false, false),
             new MaskTargetSpec("Assets/_Project/Art/spr_player_acep_dive_sheet.png", false, false),
+            new MaskTargetSpec("Assets/_Project/Art/spr_player_acep_dive_v2_sheet.png", false, false),
             new MaskTargetSpec("Assets/_Project/Art/spr_harpoon.png", false, false),
             new MaskTargetSpec("Assets/_Project/Art/spr_harpoon_gun.png", false, false),
             new MaskTargetSpec("Assets/_Project/Art/ikan kecil paydue.png", false, false),

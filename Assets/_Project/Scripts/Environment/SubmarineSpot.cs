@@ -1,7 +1,7 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -12,7 +12,10 @@ namespace PayDue
     /// <summary>
     /// Landmark Spot Kapal Selam di ceruk gelap Tier 3 (~110m):
     /// - Day 1 (Foreshadowing): lampu kuning-amber (#FFD166) berkedip redup; saat didekati menampilkan pesan terkunci.
-    /// - Day 2+ (Quest Aktif): lampu menyala lebih terang & interaksi [E]/[Spasi] membuka transisi menuju The Trench.
+    /// - Day 2 (Quest Aktif): terkunci sampai total ikan Bag + Chest mencapai target Day 2 (diatur di DayManager).
+    ///   Setelah tercapai: beacon terang + ikon "!" di atas kapal; [E]/[Spasi] → dialog → fade → The Trench.
+    /// - Day 3+ (mode portal): kapal selam sudah meledak menjadi pusaran. Langsung aktif tanpa target ikan,
+    ///   [E]/[Spasi] → fade → arena boss (BossArena_DarkAbyss).
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class SubmarineSpot : MonoBehaviour
@@ -21,12 +24,48 @@ namespace PayDue
         [Tooltip("Hari minimum agar Kapal Selam bisa dimasuki (default: Day 2)")]
         [SerializeField, Min(1)] private int unlockDay = 2;
 
+        [Tooltip("Hari di mana Kapal Selam baru terbuka setelah target ikan hari itu tercapai (target diatur di DayManager)")]
+        [SerializeField, Min(1)] private int fishGateDay = 2;
+
         [Tooltip("Nama scene Dungeon The Trench untuk Day 2 (kosongkan jika belum dibuat di Build Settings)")]
         [SerializeField] private string trenchSceneName = "TheTrench";
 
+        [Header("Mode Portal (Day 3)")]
+        [Tooltip("Mulai hari ini, spot berubah menjadi portal pusaran menuju arena boss (tanpa target ikan).")]
+        [SerializeField, Min(1)] private int portalDay = 3;
+        [SerializeField] private string bossSceneName = "BossArena_DarkAbyss";
+        [SerializeField] private string portalPromptMessage = "PUSARAN BEKAS LEDAKAN!\nTekan [E] atau [Spasi] untuk turun ke Dark Abyss";
+        [Tooltip("Visual pusaran (aset Reva/May). Jika kosong, dibuat placeholder cincin berputar.")]
+        [SerializeField] private GameObject portalVisual;
+        [Tooltip("Sembunyikan sprite kapal selam saat mode portal (kapalnya sudah hancur di The Trench).")]
+        [SerializeField] private bool hideSubmarineInPortalMode = true;
+        [SerializeField] private Color portalColor = new Color(0.62f, 0.4f, 1f, 1f);
+
         [Header("Pesan Prompt")]
         [SerializeField] private string lockedPromptMessage = "Bangkai Kapal Selam Tua... Terkunci.\nMungkin ada petunjuk di Lapak besok.";
+        [Tooltip("Pesan terkunci pada hari gerbang ikan sebelum target tercapai. {0} = tangkapan, {1} = target")]
+        [SerializeField] private string fishGateLockedPromptFormat = "Kapal selam masih terkunci.\nTangkap ikan dulu ({0}/{1})";
         [SerializeField] private string unlockedPromptMessage = "KAPAL SELAM DITEMUKAN!\nTekan [E] atau [Spasi] untuk masuk ke The Trench";
+
+        [Header("Dialog Naik Kapal Selam (hari gerbang ikan)")]
+        [Tooltip("Draf sementara — naskah final dari May")]
+        [SerializeField] private List<DialogLine> boardingDialog = new List<DialogLine>
+        {
+            new DialogLine("Acep", "Kapal selam tua yang kemarin... lampunya sekarang menyala terang."),
+            new DialogLine("Acep", "Petunjuk di Lapak ternyata benar. Ikan-ikanku aman di tas. Ayo turun ke palung!")
+        };
+
+        [Header("Transisi Layar")]
+        [SerializeField, Min(0f)] private float fadeOutDuration = 0.8f;
+        [SerializeField, Min(0f)] private float fadeInDuration = 0.6f;
+
+        [Header("Ikon Quest \"!\" (muncul saat terbuka di hari gerbang ikan)")]
+        [Tooltip("Objek ikon ! (sprite dari Fais). Jika kosong, dibuat placeholder otomatis.")]
+        [SerializeField] private GameObject questMarker;
+        [Tooltip("Jarak ikon di atas sprite kapal selam (world unit)")]
+        [SerializeField] private float questMarkerPadding = 0.5f;
+        [SerializeField] private float questMarkerBobAmplitude = 0.15f;
+        [SerializeField] private float questMarkerBobSpeed = 3f;
 
         [Header("Lampu Beacon (#FFD166)")]
         [SerializeField] private Light2D beaconLight;
@@ -42,12 +81,27 @@ namespace PayDue
 
         private bool isPlayerInside;
         private bool isTransitioning;
+        private float questMarkerHeight = 1.5f; // Tinggi ikon di atas pivot kapal (world unit).
 
         private GameObject promptCanvasObj;
         private GameObject promptPanelObj;
         private Text promptText;
+        private bool portalMode;
+        private Transform[] portalRings;
 
-        public bool IsUnlocked => GetCurrentDay() >= unlockDay;
+        /// <summary>Hari ini spot berperan sebagai portal ke arena boss.</summary>
+        public bool IsPortalMode => GetCurrentDay() >= portalDay;
+
+        public bool IsUnlocked
+        {
+            get
+            {
+                int day = GetCurrentDay();
+                if (day < unlockDay) return false;
+                if (day == fishGateDay) return GetCaughtFishCount() >= GetFishTarget(day);
+                return true;
+            }
+        }
 
         private void Awake()
         {
@@ -62,6 +116,8 @@ namespace PayDue
         {
             EnsurePromptUI();
             SetPromptVisible(false);
+            EnsureQuestMarker();
+            if (IsPortalMode) SetupPortalMode();
         }
 
         private void OnDestroy()
@@ -71,13 +127,16 @@ namespace PayDue
 
         private void Update()
         {
-            UpdateBeaconPulse();
+            bool unlocked = IsUnlocked;
+            UpdateBeaconPulse(unlocked);
+            UpdateQuestMarker(unlocked);
+            UpdatePortalVisual();
 
             if (!isPlayerInside || isTransitioning) return;
 
-            RefreshPromptText();
+            RefreshPromptText(unlocked);
 
-            if (IsUnlocked && WasInteractPressed())
+            if (unlocked && WasInteractPressed())
             {
                 EnterTrench();
             }
@@ -88,10 +147,13 @@ namespace PayDue
             if (!IsPlayer(other)) return;
 
             isPlayerInside = true;
-            RefreshPromptText();
+            if (isTransitioning) return;
+
+            bool unlocked = IsUnlocked;
+            RefreshPromptText(unlocked);
             SetPromptVisible(true);
 
-            if (!IsUnlocked)
+            if (!unlocked)
             {
                 onLockedInspect?.Invoke();
             }
@@ -109,17 +171,112 @@ namespace PayDue
         {
             if (isTransitioning || !IsUnlocked) return;
             isTransitioning = true;
-            onEnterTrench?.Invoke();
+            SetPromptVisible(false);
 
-            if (!string.IsNullOrWhiteSpace(trenchSceneName) && Application.CanStreamedLevelBeLoaded(trenchSceneName))
+            if (portalMode)
             {
-                SceneManager.LoadScene(trenchSceneName);
+                LoadSceneWithFade(bossSceneName);
+                return;
+            }
+
+            if (GetCurrentDay() == fishGateDay)
+            {
+                DialogBox.Show(boardingDialog, LoadTrenchWithFade);
             }
             else
             {
-                Debug.Log($"[SubmarineSpot] Interaksi masuk The Trench terpicu! (Scene '{trenchSceneName}' belum terdaftar di Build Settings).");
-                isTransitioning = false;
+                LoadTrenchWithFade();
             }
+        }
+
+        private void LoadTrenchWithFade() => LoadSceneWithFade(trenchSceneName);
+
+        private void LoadSceneWithFade(string sceneName)
+        {
+            onEnterTrench?.Invoke();
+
+            // Bag & Chest ikut terbawa otomatis karena PlayerInventoryManager persisten (DontDestroyOnLoad).
+            if (!ScreenFader.Instance.FadeOutAndLoad(sceneName, fadeOutDuration, fadeInDuration))
+            {
+                Debug.Log($"[SubmarineSpot] Scene '{sceneName}' belum terdaftar di Build Settings.");
+                isTransitioning = false;
+                if (isPlayerInside) SetPromptVisible(true);
+            }
+        }
+
+        // ─────────────────────── MODE PORTAL (DAY 3) ───────────────────────
+        private void SetupPortalMode()
+        {
+            portalMode = true;
+            if (beaconLight != null) beaconLight.color = portalColor;
+
+            if (hideSubmarineInPortalMode)
+            {
+                SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>(true);
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    if (questMarker != null && renderers[i].transform.IsChildOf(questMarker.transform)) continue;
+                    renderers[i].enabled = false;
+                }
+            }
+
+            if (portalVisual == null) portalVisual = CreatePlaceholderVortex();
+            portalVisual.SetActive(true);
+        }
+
+        private void UpdatePortalVisual()
+        {
+            if (!portalMode || portalVisual == null) return;
+            portalVisual.transform.position = transform.position;
+            if (portalRings == null) return;
+            for (int i = 0; i < portalRings.Length; i++)
+            {
+                float dir = i % 2 == 0 ? 1f : -1f;
+                portalRings[i].Rotate(0f, 0f, dir * (90f + i * 60f) * Time.deltaTime);
+                float pulse = 1f + 0.06f * Mathf.Sin(Time.time * 3f + i);
+                float baseScale = 2.6f - i * 0.6f;
+                portalRings[i].localScale = new Vector3(baseScale * pulse, baseScale * 0.75f * pulse, 1f);
+            }
+        }
+
+        /// <summary>Pusaran sementara: beberapa cincin elips berputar berlawanan + inti gelap (diganti aset final).</summary>
+        private GameObject CreatePlaceholderVortex()
+        {
+            GameObject root = new GameObject("SubmarinePortal_Placeholder");
+            root.transform.position = transform.position;
+            Shader unlit = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
+            Material mat = unlit != null ? new Material(unlit) : null;
+
+            SpriteRenderer subRenderer = GetComponentInChildren<SpriteRenderer>(true);
+            int layer = subRenderer != null ? subRenderer.sortingLayerID : SortingLayer.NameToID("Props");
+            int order = subRenderer != null ? subRenderer.sortingOrder : 0;
+
+            GameObject core = new GameObject("Core", typeof(SpriteRenderer));
+            core.transform.SetParent(root.transform, false);
+            core.transform.localScale = new Vector3(1.4f, 1.05f, 1f);
+            SpriteRenderer coreSr = core.GetComponent<SpriteRenderer>();
+            coreSr.sprite = TrenchShapes.Get(TrenchShapes.Shape.Circle);
+            coreSr.color = new Color(0.04f, 0.02f, 0.08f, 1f);
+            coreSr.sortingLayerID = layer;
+            coreSr.sortingOrder = order;
+            if (mat != null) coreSr.sharedMaterial = mat;
+
+            portalRings = new Transform[3];
+            for (int i = 0; i < portalRings.Length; i++)
+            {
+                GameObject ring = new GameObject("Ring" + i, typeof(SpriteRenderer));
+                ring.transform.SetParent(root.transform, false);
+                SpriteRenderer sr = ring.GetComponent<SpriteRenderer>();
+                sr.sprite = TrenchShapes.Get(TrenchShapes.Shape.Ring);
+                Color c = Color.Lerp(portalColor, Color.white, i * 0.25f);
+                c.a = 0.85f - i * 0.15f;
+                sr.color = c;
+                sr.sortingLayerID = layer;
+                sr.sortingOrder = order + 1 + i;
+                if (mat != null) sr.sharedMaterial = mat;
+                portalRings[i] = ring.transform;
+            }
+            return root;
         }
 
         private int GetCurrentDay()
@@ -127,11 +284,95 @@ namespace PayDue
             return DayManager.Instance != null ? DayManager.Instance.CurrentDay : 1;
         }
 
-        private void UpdateBeaconPulse()
+        private static int GetFishTarget(int day)
+        {
+            if (DayManager.Instance != null && DayManager.Instance.TryGetCatchTarget(day, out int target)) return target;
+            return 1;
+        }
+
+        private static int GetCaughtFishCount()
+        {
+            return PlayerInventoryManager.Instance != null ? PlayerInventoryManager.Instance.TotalFishCount : 0;
+        }
+
+        // ─────────────────────── IKON QUEST "!" ───────────────────────
+        private void EnsureQuestMarker()
+        {
+            if (questMarker == null) questMarker = CreatePlaceholderQuestMarker();
+
+            // Tinggi ikon: tepat di atas sprite kapal selam. Disimpan relatif terhadap pivot kapal karena
+            // peta prosedural bisa memindahkan kapal setelah Start (posisi berbeda per hari).
+            float topY = transform.position.y + 1f;
+            bool found = false;
+            SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                SpriteRenderer sr = renderers[i];
+                if (sr == null || sr.sprite == null || sr.transform.IsChildOf(questMarker.transform)) continue;
+                topY = found ? Mathf.Max(topY, sr.bounds.max.y) : sr.bounds.max.y;
+                found = true;
+            }
+
+            questMarkerHeight = topY + questMarkerPadding - transform.position.y;
+            questMarker.SetActive(false);
+        }
+
+        private void UpdateQuestMarker(bool unlocked)
+        {
+            if (questMarker == null) return;
+
+            bool show = unlocked && GetCurrentDay() == fishGateDay && !isTransitioning;
+            if (questMarker.activeSelf != show) questMarker.SetActive(show);
+            if (!show) return;
+
+            float bob = Mathf.Sin(Time.time * questMarkerBobSpeed) * questMarkerBobAmplitude;
+            questMarker.transform.SetPositionAndRotation(transform.position + Vector3.up * (questMarkerHeight + bob), Quaternion.identity);
+        }
+
+        /// <summary>Ikon "!" sementara dari dua kotak sprite amber (diganti aset Fais).</summary>
+        private GameObject CreatePlaceholderQuestMarker()
+        {
+            // Tidak di-parent ke kapal selam agar tidak ikut skala/rotasi prefab; dihancurkan bersama scene.
+            GameObject root = new GameObject("SubmarineQuestMarker_Placeholder");
+
+            Sprite white = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.one * 0.5f, 4f);
+            Shader unlit = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
+            Material mat = unlit != null ? new Material(unlit) : null;
+
+            CreateMarkerPart(root.transform, "Bar", white, mat, new Vector3(0f, 0.22f, 0f), new Vector3(0.18f, 0.5f, 1f));
+            CreateMarkerPart(root.transform, "Dot", white, mat, new Vector3(0f, -0.2f, 0f), new Vector3(0.18f, 0.18f, 1f));
+            return root;
+        }
+
+        private void CreateMarkerPart(Transform parent, string partName, Sprite sprite, Material mat, Vector3 localPos, Vector3 scale)
+        {
+            GameObject part = new GameObject(partName, typeof(SpriteRenderer));
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPos;
+            part.transform.localScale = scale;
+            SpriteRenderer sr = part.GetComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.color = beaconColor;
+            // Layer "Default" ada paling belakang di proyek ini (di bawah Background), jadi pakai layer depan.
+            int fgLayer = SortingLayer.NameToID("ForegroundVFX");
+            if (SortingLayer.IsValid(fgLayer))
+            {
+                sr.sortingLayerID = fgLayer;
+            }
+            else
+            {
+                SpriteRenderer subRenderer = GetComponentInChildren<SpriteRenderer>();
+                if (subRenderer != null) sr.sortingLayerID = subRenderer.sortingLayerID;
+            }
+            sr.sortingOrder = 500;
+            if (mat != null) sr.sharedMaterial = mat;
+        }
+
+        // ─────────────────────── BEACON & PROMPT ───────────────────────
+        private void UpdateBeaconPulse(bool unlocked)
         {
             if (beaconLight == null) return;
 
-            bool unlocked = IsUnlocked;
             float speed = unlocked ? 3.8f : 1.7f;
             float pulse = 0.5f + (0.5f * Mathf.Sin(Time.time * speed));
             beaconLight.intensity = unlocked
@@ -139,11 +380,21 @@ namespace PayDue
                 : Mathf.Lerp(lockedMinIntensity, lockedMaxIntensity, pulse);
         }
 
-        private void RefreshPromptText()
+        private void RefreshPromptText(bool unlocked)
         {
             if (promptText == null) return;
-            promptText.text = IsUnlocked ? unlockedPromptMessage : lockedPromptMessage;
-            promptText.color = IsUnlocked ? beaconColor : new Color(0.84f, 0.93f, 0.94f, 1f);
+
+            int day = GetCurrentDay();
+            if (portalMode)
+                promptText.text = portalPromptMessage;
+            else if (unlocked)
+                promptText.text = unlockedPromptMessage;
+            else if (day == fishGateDay)
+                promptText.text = string.Format(fishGateLockedPromptFormat, GetCaughtFishCount(), GetFishTarget(day));
+            else
+                promptText.text = lockedPromptMessage;
+
+            promptText.color = portalMode ? portalColor : unlocked ? beaconColor : new Color(0.84f, 0.93f, 0.94f, 1f);
         }
 
         private void SetPromptVisible(bool visible)

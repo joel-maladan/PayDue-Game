@@ -215,6 +215,8 @@ MonoBehaviour:
   barDuration: 1.5
   requireFishInInventory: 0
   emptyInventoryMessage: Tangkap ikan di laut dulu sebelum buka toko!
+  lockedOnDay: 2
+  lockedDayMessage: Kapal selam masih menunggu di bawah...
   promptMessage: Tekan [Spasi] ke Darat
   promptRoot: {fileID: 0}
   promptText: {fileID: 0}

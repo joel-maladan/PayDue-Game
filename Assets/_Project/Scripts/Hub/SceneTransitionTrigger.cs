@@ -34,6 +34,11 @@ namespace PayDue
         [SerializeField] private bool requireFishInInventory = false;
         [SerializeField] private string emptyInventoryMessage = "Tangkap ikan di laut dulu sebelum buka toko!";
 
+        [Header("Kunci per Hari (Opsional)")]
+        [Tooltip("Jika > 0, pintu ini terkunci (hanya menampilkan pesan) pada hari tersebut. 0 = tidak pernah dikunci.")]
+        [SerializeField, Min(0)] private int lockedOnDay = 0;
+        [SerializeField] private string lockedDayMessage = "Kapal selam masih menunggu di bawah...";
+
         [Header("Teks & UI Pop-up (Opsional - otomatis dibuat jika kosong)")]
         [SerializeField] private string promptMessage = "Tekan [Spasi]";
         [SerializeField] private GameObject promptRoot;
@@ -87,7 +92,7 @@ namespace PayDue
             if (!isPlayerInside || isLoadingScene) return;
             if (bagChestUI != null && bagChestUI.IsOpen) return;
 
-            if (IsBlockedByEmptyInventory())
+            if (IsBlocked())
             {
                 RefreshPromptAppearance(true);
                 ResetProgress();
@@ -125,7 +130,7 @@ namespace PayDue
 
             isPlayerInside = true;
             ResetProgress();
-            RefreshPromptAppearance(IsBlockedByEmptyInventory());
+            RefreshPromptAppearance(IsBlocked());
             SetPromptVisible(true);
         }
 
@@ -136,6 +141,16 @@ namespace PayDue
             isPlayerInside = false;
             ResetProgress();
             SetPromptVisible(false);
+        }
+
+        private bool IsBlocked()
+        {
+            return IsLockedToday() || IsBlockedByEmptyInventory();
+        }
+
+        private bool IsLockedToday()
+        {
+            return lockedOnDay > 0 && DayManager.Instance != null && DayManager.Instance.CurrentDay == lockedOnDay;
         }
 
         private bool IsBlockedByEmptyInventory()
@@ -152,7 +167,9 @@ namespace PayDue
         {
             if (promptText != null)
             {
-                promptText.text = blocked ? emptyInventoryMessage : promptMessage;
+                promptText.text = !blocked ? promptMessage
+                    : IsLockedToday() ? lockedDayMessage
+                    : emptyInventoryMessage;
                 promptText.color = blocked ? new Color(1f, 0.80f, 0.30f, 1f) : Color.white;
             }
 

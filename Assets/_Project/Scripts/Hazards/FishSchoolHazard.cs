@@ -37,7 +37,14 @@ namespace PayDue
         [SerializeField] private float waveFrequency = 5.5f;
         [SerializeField] private bool defaultFacingRight = true;
 
+        [Header("Liuk Badan (FishSwimVisual)")]
+        [Tooltip("Pergeseran fase liuk sepanjang tinggi sprite (radian) supaya ikan di baris atas & bawah gerombolan tidak sinkron")]
+        [SerializeField] private float bodyWaveRowPhase = 4.7f;
+        [Tooltip("Pengali amplitudo liuk untuk sprite gerombolan")]
+        [SerializeField, Min(0f)] private float bodyWaveAmpScale = 0.8f;
+
         private Rigidbody2D rb;
+        private FishSwimVisual swimVisual;
         private SpriteRenderer[] spriteRenderers;
         private Vector2 startPos;
         private Vector2 endPos;
@@ -56,6 +63,15 @@ namespace PayDue
 
             spriteRenderers = GetComponentsInChildren<SpriteRenderer>();
 
+            swimVisual = GetComponent<FishSwimVisual>();
+            if (swimVisual == null) swimVisual = gameObject.AddComponent<FishSwimVisual>();
+            for (int i = 0; i < spriteRenderers.Length; i++)
+            {
+                // Hanya sprite ber-shader PixelLitSprite2D yang didaftarkan (shadow dsb. otomatis dilewati)
+                swimVisual.AddRenderer(spriteRenderers[i], defaultFacingRight, bodyWaveRowPhase, bodyWaveAmpScale);
+            }
+            swimVisual.SetMode(FishSwimVisual.SwimMode.Fast);
+
             Vector2 dir = moveDirection.sqrMagnitude > 0.001f ? moveDirection.normalized : Vector2.right;
             moveDirection = dir;
             startPos = transform.position;
@@ -69,8 +85,11 @@ namespace PayDue
             if (pauseTimer > 0f)
             {
                 pauseTimer -= Time.fixedDeltaTime;
+                if (swimVisual != null) swimVisual.SetMode(FishSwimVisual.SwimMode.Idle);
                 return;
             }
+
+            if (swimVisual != null) swimVisual.SetMode(FishSwimVisual.SwimMode.Fast);
 
             progressDistance += swimSpeed * Time.fixedDeltaTime;
 

@@ -32,6 +32,9 @@ namespace PayDue
         public InventoryData Bag => bag;
         public InventoryData Chest => chest;
 
+        /// <summary>Total ikan di Bag + Chest.</summary>
+        public int TotalFishCount => (bag != null ? bag.TotalCount : 0) + (chest != null ? chest.TotalCount : 0);
+
         private void Awake()
         {
             if (Instance == null)

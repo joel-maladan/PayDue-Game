@@ -154,6 +154,13 @@ namespace PayDue
                 shiftPressed = false;
             }
 
+            // Kunci gerak selama DialogBox tampil
+            if (DialogBox.IsAnyOpen)
+            {
+                input = Vector2.zero;
+                shiftPressed = false;
+            }
+
             // Normalisasi vektor agar gerak serong/diagonal tidak lebih cepat dari gerak lurus
             moveInput = input.sqrMagnitude > 1f ? input.normalized : input;
 

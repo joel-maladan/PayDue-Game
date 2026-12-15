@@ -102,8 +102,16 @@ namespace PayDue
 
         private void Update()
         {
-            HandleAimInput();
-            HandleFireInput();
+            if (DialogBox.IsAnyOpen)
+            {
+                // Harpoon dikunci selama dialog; batalkan bidikan (dan slow-mo) yang sedang aktif.
+                if (isAiming) ExitAimMode();
+            }
+            else
+            {
+                HandleAimInput();
+                HandleFireInput();
+            }
             UpdateSlowMoLimit();
             UpdateTimeScale();
         }

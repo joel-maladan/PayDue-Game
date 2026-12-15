@@ -188,6 +188,7 @@ GameObject:
   - component: {fileID: 7363652341357133027}
   - component: {fileID: 1665181454838904439}
   - component: {fileID: 8259604453419427814}
+  - component: {fileID: 6760082834121353850}
   m_Layer: 0
   m_Name: Fish_BadutUngu
   m_TagString: Untagged
@@ -380,3 +381,45 @@ MonoBehaviour:
   pixelsPerUnit: 32
   shadowSortingLayer: Props
   shadowSortingOrder: -8
+--- !u!114 &6760082834121353850
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7997931114304859851}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 133fd65f32870b84f939a9264affe228, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PayDue.FishSwimVisual
+  waveCount: 1
+  pixelSnap: 1
+  amplitudeMultiplier: 1
+  modeBlendSpeed: 4
+  startMode: 1
+  idle:
+    amplitude: 0.8
+    frequency: 0.7
+    tiltSharpness: 2.5
+  swim:
+    amplitude: 1.5
+    frequency: 1.6
+    tiltSharpness: 6
+  fast:
+    amplitude: 2.2
+    frequency: 3.2
+    tiltSharpness: 8
+  struggle:
+    amplitude: 2.6
+    frequency: 4.8
+    tiltSharpness: 14
+  pulled:
+    amplitude: 2
+    frequency: 4
+    tiltSharpness: 10
+  enableTilt: 1
+  maxTiltAngle: 35
+  headPivotFraction: 0.3
+  animateTurn: 1
+  turnDuration: 0.15

@@ -33,6 +33,17 @@ Shader "PayDue/2D/PixelLitSprite2D"
         _FogInfluence("Depth Fog Influence", Range(0, 1)) = 0.08
         _OverhangShadeStrength("Terrain Underside Overhang Shade", Range(0, 0.8)) = 0.0
 
+        [Header(Swim Wave  runtime by FishSwimVisual)]
+        _SwimWaveAmp("Swim Wave Amplitude (texel)", Float) = 0
+        _SwimWavePhase("Swim Wave Phase", Float) = 0
+        _SwimWaveCount("Swim Wave Count", Float) = 1
+        _SwimWaveDir("Swim Wave Direction", Float) = 1
+        _SwimWaveRowPhase("Swim Wave Row Phase", Float) = 0
+        [MaterialToggle] _SwimPixelSnap("Swim Wave Pixel Snap", Float) = 1
+        [HideInInspector] _SwimTilt("Swim Tilt (rad)", Float) = 0
+        [HideInInspector] _SwimTurnScale("Swim Turn Scale", Float) = 1
+        [HideInInspector] _SwimPivotWS("Swim Pivot WS (head xy, center zw)", Vector) = (0,0,0,0)
+
         [HideInInspector] _Color("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor("RendererColor", Color) = (1,1,1,1)
         [HideInInspector] _AlphaTex("External Alpha", 2D) = "white" {}
@@ -124,7 +135,18 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 float _IsTerrain;
                 float _FogInfluence;
                 float _OverhangShadeStrength;
+                float _SwimWaveAmp;
+                float _SwimWavePhase;
+                float _SwimWaveCount;
+                float _SwimWaveDir;
+                float _SwimWaveRowPhase;
+                float _SwimPixelSnap;
+                float _SwimTilt;
+                float _SwimTurnScale;
+                float4 _SwimPivotWS;
             CBUFFER_END
+
+            #include "Assets/_Project/Shaders/PayDueSwimDeform.hlsl"
 
             Varyings PixelLitVertex(Attributes input)
             {
@@ -136,7 +158,7 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 SetUpSpriteInstanceProperties();
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
 
-                float3 posWS = TransformObjectToWorld(input.positionOS);
+                float3 posWS = PayDueSwimDeformWS(TransformObjectToWorld(input.positionOS));
                 o.positionCS = TransformWorldToHClip(posWS);
                 o.pixelPosWS = posWS;
                 o.uv = input.uv;
@@ -148,7 +170,7 @@ Shader "PayDue/2D/PixelLitSprite2D"
                     (abs(unity_SpriteProps.y) > 0.001) ? unity_SpriteProps.y : 1.0);
                 float2 xToUv = TransformWorldToObjectDir(float3(1.0, 0.0, 0.0), false).xy * flipSafe;
                 float2 yToUv = TransformWorldToObjectDir(float3(0.0, 1.0, 0.0), false).xy * flipSafe;
-                o.worldToUvBasis = float4(xToUv, yToUv);
+                o.worldToUvBasis = PayDueSwimRotateUvBasis(xToUv, yToUv);
 
             #if defined(DEBUG_DISPLAY)
                 o.positionWS = posWS;
@@ -160,6 +182,7 @@ Shader "PayDue/2D/PixelLitSprite2D"
 
             half4 PixelLitFragment(Varyings input) : SV_Target
             {
+                input.uv = PayDueSwimWaveUV(input.uv);
                 half4 main = input.color * SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
                 half alpha = main.a;
                 if (alpha <= 0.001h)
@@ -412,7 +435,19 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 float _IsTerrain;
                 float _FogInfluence;
                 float _OverhangShadeStrength;
+                float _SwimWaveAmp;
+                float _SwimWavePhase;
+                float _SwimWaveCount;
+                float _SwimWaveDir;
+                float _SwimWaveRowPhase;
+                float _SwimPixelSnap;
+                float _SwimTilt;
+                float _SwimTurnScale;
+                float4 _SwimPivotWS;
             CBUFFER_END
+
+            float4 _MainTex_TexelSize;
+            #include "Assets/_Project/Shaders/PayDueSwimDeform.hlsl"
 
             Varyings NormalsRenderingVertex(Attributes input)
             {
@@ -421,12 +456,14 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
 
                 Varyings o = CommonNormalsVertex(input);
+                o.positionCS = TransformWorldToHClip(PayDueSwimDeformWS(TransformObjectToWorld(input.positionOS)));
                 o.color = input.color * _Color * unity_SpriteColor;
                 return o;
             }
 
             half4 NormalsRenderingFragment(Varyings input) : SV_Target
             {
+                input.uv = PayDueSwimWaveUV(input.uv);
                 return CommonNormalsFragment(input, input.color);
             }
             ENDHLSL
@@ -480,7 +517,19 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 float _IsTerrain;
                 float _FogInfluence;
                 float _OverhangShadeStrength;
+                float _SwimWaveAmp;
+                float _SwimWavePhase;
+                float _SwimWaveCount;
+                float _SwimWaveDir;
+                float _SwimWaveRowPhase;
+                float _SwimPixelSnap;
+                float _SwimTilt;
+                float _SwimTurnScale;
+                float4 _SwimPivotWS;
             CBUFFER_END
+
+            float4 _MainTex_TexelSize;
+            #include "Assets/_Project/Shaders/PayDueSwimDeform.hlsl"
 
             Varyings UnlitVertex(Attributes input)
             {
@@ -489,12 +538,14 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
 
                 Varyings o = CommonUnlitVertex(input);
+                o.positionCS = TransformWorldToHClip(PayDueSwimDeformWS(TransformObjectToWorld(input.positionOS)));
                 o.color = input.color * _Color * unity_SpriteColor;
                 return o;
             }
 
             half4 UnlitFragment(Varyings input) : SV_Target
             {
+                input.uv = PayDueSwimWaveUV(input.uv);
                 return CommonUnlitFragment(input, input.color);
             }
             ENDHLSL

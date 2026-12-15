@@ -27,6 +27,11 @@ namespace PayDue
         private ParticleSystem trailBubbles;
 
         private readonly List<MemberVisual> members = new List<MemberVisual>();
+        private FishSwimVisual swimVisual;
+
+        // Liuk badan: sprite gerombolan diberi fase berbeda per baris supaya ikan di dalamnya tidak sinkron
+        private const float ClusterWaveRowPhase = 4.7f;
+        private const float ClusterWaveAmpScale = 0.8f;
 
         private float directionX = 1f;
         private float rushSpeed = 14.5f;
@@ -112,6 +117,10 @@ namespace PayDue
             int sortingOrder)
         {
             members.Clear();
+            swimVisual = GetComponent<FishSwimVisual>();
+            if (swimVisual == null) swimVisual = gameObject.AddComponent<FishSwimVisual>();
+            swimVisual.SetMode(FishSwimVisual.SwimMode.Fast);
+
             bool flipX = directionX < 0f;
             float halfLen = convoyLength * 0.46f;
             float maxOffsetY = Mathf.Max(0.15f, (laneHeight * 0.32f));
@@ -128,7 +137,9 @@ namespace PayDue
                 Sprite chosen = schoolSprite != null ? schoolSprite : singleFishSprite;
                 if (chosen != null)
                 {
-                    CreateMember($"Cluster_{i}", chosen, new Vector3(x, y, 0f), scale, flipX, spriteMaterial, sortingOrder);
+                    bool isCluster = chosen == schoolSprite;
+                    CreateMember($"Cluster_{i}", chosen, new Vector3(x, y, 0f), scale, flipX, spriteMaterial, sortingOrder,
+                        isCluster ? ClusterWaveRowPhase : 0f, isCluster ? ClusterWaveAmpScale : 1f);
                 }
             }
 
@@ -158,7 +169,9 @@ namespace PayDue
             float uniformScale,
             bool flipX,
             Material spriteMaterial,
-            int sortingOrder)
+            int sortingOrder,
+            float waveRowPhase = 0f,
+            float waveAmpScale = 1f)
         {
             GameObject go = new GameObject(memberName);
             go.transform.SetParent(transform, false);
@@ -173,6 +186,9 @@ namespace PayDue
             {
                 sr.sharedMaterial = spriteMaterial;
             }
+
+            // Sprite hazard menghadap kanan di tekstur (flipX dipakai saat bergerak ke kiri)
+            if (swimVisual != null) swimVisual.AddRenderer(sr, true, waveRowPhase, waveAmpScale);
 
             members.Add(new MemberVisual
             {

@@ -18,6 +18,12 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/BossArena_DarkAbyss.unity
     guid: 15d045f3dfa0443498dd5b3dc12013b8
   - enabled: 1
+    path: Assets/_Project/Scenes/TheTrench.unity
+    guid: d544773841974606b555a22f7d546210
+  - enabled: 1
+    path: Assets/_Project/Scenes/Pantai.unity
+    guid: 526ba3b461d8aac4898f5adfac94d06e
+  - enabled: 1
     path: Assets/_Project/Scenes/Ending.unity
     guid: 42804cba5c08fb94485542be8056c875
   m_configObjects:

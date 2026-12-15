@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9c6329fd5e281343adacfe63718254b, type: 3}
+  m_Name: TrenchConfig
+  m_EditorClassIdentifier: PayDue.Trench.Core::PayDue.TrenchConfig
+  maxHull: 3
+  invulnerableAfterHit: 1
+  boostDuration: 0.4
+  boostCooldown: 1.5
+  sonarArrowDuration: 2
+  sonarCooldown: 4
+  sensorMineDelay: 1
+  currentForce: 6
+  strongCurrentForce: 14
+  arusRooms: 2
+  ranjauRooms: 2
+  gabunganRooms: 3
+  catchWindowDuration: 4
+  catchFishSpawnCount: 8
+  catchFishMax: 6
+  slowMoTimeScale: 0.2

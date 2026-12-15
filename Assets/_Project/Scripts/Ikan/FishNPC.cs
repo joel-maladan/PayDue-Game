@@ -94,6 +94,8 @@ namespace PayDue
 
         // ─────────────────────── INTERNAL STATE ────────────────────────
         private SpriteRenderer spriteRenderer;
+        private FishSwimVisual swimVisual;
+        private Vector2 lastHeading = Vector2.right;
         private Rigidbody2D rb;
         private Collider2D col;
 
@@ -131,6 +133,19 @@ namespace PayDue
             rb = GetComponent<Rigidbody2D>();
             col = GetComponent<Collider2D>();
 
+            // Animasi renang prosedural (liuk badan + tilt + berbalik). Ditambah otomatis kalau belum ada.
+            swimVisual = GetComponent<FishSwimVisual>();
+            if (swimVisual == null) swimVisual = gameObject.AddComponent<FishSwimVisual>();
+            if (facingMode == VisualFacingMode.FlipSpriteX)
+            {
+                swimVisual.SetMainRenderer(spriteRenderer, !defaultFacingLeft);
+            }
+            else
+            {
+                swimVisual.AddRenderer(spriteRenderer, !defaultFacingLeft);
+            }
+            lastHeading = defaultFacingLeft ? Vector2.left : Vector2.right;
+
             if (rb != null)
             {
                 rb.gravityScale = 0f;
@@ -153,10 +168,61 @@ namespace PayDue
             if (isCaught)
             {
                 HandleCaughtUpdate();
-                return;
+            }
+            else
+            {
+                HandleSwimmingUpdate();
             }
 
-            HandleSwimmingUpdate();
+            DriveSwimVisual();
+        }
+
+        /// <summary>
+        /// Kirim state renang ke FishSwimVisual: menentukan kecepatan/besar liuk dan arah tilt.
+        /// </summary>
+        private void DriveSwimVisual()
+        {
+            if (swimVisual == null) return;
+
+            FishSwimVisual.SwimMode mode;
+            Vector2 heading = lastHeading;
+
+            if (isCaught)
+            {
+                if (isStruggling)
+                {
+                    mode = FishSwimVisual.SwimMode.Struggle;
+                }
+                else
+                {
+                    // Sedang ditarik tombak: kepala menjauhi pemain, seperti melawan.
+                    mode = FishSwimVisual.SwimMode.Pulled;
+                    if (playerTransform != null)
+                    {
+                        Vector2 away = (Vector2)transform.position - (Vector2)playerTransform.position;
+                        if (away.sqrMagnitude > 0.0001f)
+                        {
+                            heading = away;
+                            if (facingMode == VisualFacingMode.FlipSpriteX) UpdateFacing(away);
+                        }
+                    }
+                }
+            }
+            else if (isEscaping || isChasing)
+            {
+                mode = FishSwimVisual.SwimMode.Fast;
+            }
+            else if (isIdle)
+            {
+                mode = FishSwimVisual.SwimMode.Idle;
+            }
+            else
+            {
+                mode = FishSwimVisual.SwimMode.Swim;
+            }
+
+            swimVisual.SetMode(mode);
+            swimVisual.SetHeading(heading);
         }
 
         // ─────────────────────── SWIMMING LOGIC ────────────────────────
@@ -246,6 +312,7 @@ namespace PayDue
         private void UpdateFacing(Vector2 direction)
         {
             if (direction.sqrMagnitude < 0.001f) return;
+            lastHeading = direction;
 
             switch (facingMode)
             {
@@ -253,7 +320,9 @@ namespace PayDue
                     if (spriteRenderer != null)
                     {
                         bool isMovingLeft = direction.x < 0f;
-                        spriteRenderer.flipX = defaultFacingLeft ? !isMovingLeft : isMovingLeft;
+                        bool flip = defaultFacingLeft ? !isMovingLeft : isMovingLeft;
+                        if (swimVisual != null) swimVisual.SetTargetFlipX(flip); // dianimasikan (berbalik badan)
+                        else spriteRenderer.flipX = flip;
                     }
                     break;
 

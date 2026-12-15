@@ -11,7 +11,7 @@ namespace PayDue
     public class SeaQuestHUD : MonoBehaviour
     {
         [Header("Pengaturan Target Rekomendasi")]
-        [Tooltip("Jumlah ikan yang disarankan sebelum naik ke permukaan & membuka Lapak")]
+        [Tooltip("Target bawaan untuk hari yang tidak punya entri di DayManager > Target Tangkapan Ikan per Hari")]
         [SerializeField, Min(1)] private int recommendedCatchCount = 5;
 
         [SerializeField] private string questHeaderTitle = "QUEST";
@@ -19,8 +19,17 @@ namespace PayDue
         [SerializeField] private string completeBodyFormat = "Tangkapan: {0}/{1} (Siap!)\nNaik ke permukaan untuk buka Lapak";
 
         [Header("Quest Day 2 (Spot Kapal Selam)")]
-        [SerializeField] private string day2QuestBody = "Temukan Kapal Selam di kedalaman (~110m)\nIkuti jejak puing besi ke bawah";
+        [Tooltip("Teks Day 2 sebelum target ikan tercapai. {0} = tangkapan, {1} = target")]
+        [SerializeField] private string day2ProgressBodyFormat = "Tangkap Ikan: {0}/{1}\nKapal selam menunggu setelahnya";
+        [Tooltip("Teks Day 2 setelah target ikan tercapai")]
+        [SerializeField] private string day2QuestBody = "Temukan Kapal Selam ~110m\nIkuti jejak puing besi ke bawah";
         [SerializeField] private Color day2AccentColor = new Color(1.0f, 0.82f, 0.40f, 1f); // #FFD166
+
+        [Header("Quest Day 3 (Portal ke Arena Boss)")]
+        [Tooltip("Mulai hari ini quest menunjuk ke portal pusaran di lokasi kapal selam")]
+        [SerializeField, Min(1)] private int portalDay = 3;
+        [SerializeField] private string portalQuestBody = "Masuki pusaran di lokasi kapal selam ~110m\nSesuatu menunggu di Dark Abyss...";
+        [SerializeField] private Color portalAccentColor = new Color(0.62f, 0.4f, 1f, 1f);
 
         [Header("Referensi UI (Opsional - otomatis dibuat jika kosong)")]
         [SerializeField] private GameObject questPanelRoot;
@@ -98,28 +107,48 @@ namespace PayDue
             lastDisplayedCount = totalCaught;
             lastDisplayedDay = currentDay;
 
+            int target = GetCatchTarget(currentDay);
+            bool isTargetMet = totalCaught >= target;
+
+            if (currentDay >= portalDay)
+            {
+                // Portal langsung aktif tanpa target ikan (Spec US-71a/71b).
+                if (questTitleText != null)
+                {
+                    questTitleText.text = $"{questHeaderTitle} - DAY {currentDay}";
+                    questTitleText.color = portalAccentColor;
+                }
+                if (questBodyText != null)
+                {
+                    questBodyText.text = portalQuestBody;
+                    questBodyText.color = new Color(0.93f, 0.88f, 1f, 1f);
+                }
+                if (questBadgeImage != null) questBadgeImage.color = portalAccentColor;
+                return;
+            }
+
             if (currentDay == 2)
             {
                 if (questTitleText != null)
                 {
                     questTitleText.text = $"{questHeaderTitle} - DAY 2";
-                    questTitleText.color = day2AccentColor;
+                    questTitleText.color = isTargetMet ? day2AccentColor : Color.white;
                 }
 
                 if (questBodyText != null)
                 {
-                    questBodyText.text = day2QuestBody;
-                    questBodyText.color = new Color(1f, 0.95f, 0.84f, 1f);
+                    questBodyText.text = isTargetMet ? day2QuestBody : string.Format(day2ProgressBodyFormat, totalCaught, target);
+                    questBodyText.color = isTargetMet
+                        ? new Color(1f, 0.95f, 0.84f, 1f)
+                        : new Color(0.9f, 0.95f, 0.98f, 1f);
                 }
 
                 if (questBadgeImage != null)
                 {
-                    questBadgeImage.color = day2AccentColor;
+                    questBadgeImage.color = isTargetMet ? day2AccentColor : progressAccentColor;
                 }
                 return;
             }
-
-            bool isTargetMet = totalCaught >= recommendedCatchCount;
 
             if (questTitleText != null)
             {
@@ -130,7 +159,7 @@ namespace PayDue
             if (questBodyText != null)
             {
                 string template = isTargetMet ? completeBodyFormat : progressBodyFormat;
-                questBodyText.text = string.Format(template, totalCaught, recommendedCatchCount);
+                questBodyText.text = string.Format(template, totalCaught, target);
                 questBodyText.color = isTargetMet
                     ? new Color(0.84f, 1f, 0.96f, 1f)
                     : new Color(0.9f, 0.95f, 0.98f, 1f);
@@ -140,6 +169,15 @@ namespace PayDue
             {
                 questBadgeImage.color = isTargetMet ? completeAccentColor : progressAccentColor;
             }
+        }
+
+        private int GetCatchTarget(int day)
+        {
+            if (DayManager.Instance != null && DayManager.Instance.TryGetCatchTarget(day, out int target))
+            {
+                return target;
+            }
+            return recommendedCatchCount;
         }
 
         private int GetCurrentTotalFishCount()

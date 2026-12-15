@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7602abfc7548b9b4cbe621450e789924, type: 3}
+  m_Name: BGFishLayer_Far
+  m_EditorClassIdentifier: Assembly-CSharp::PayDue.Atmosphere.BackgroundFishLayerSettings
+  sprites:
+  - sprite: {fileID: 21300000, guid: 94904542a940e42418d4151cff50e203, type: 3}
+    headFacesRight: 1
+    weight: 1
+    scaleMultiplier: 1
+  - sprite: {fileID: 21300000, guid: 796a6803c1ec8ab40a980c77d12da72c, type: 3}
+    headFacesRight: 1
+    weight: 1
+    scaleMultiplier: 1
+  material: {fileID: 2100000, guid: 0134d9378fa0f864284a2213265eac60, type: 2}
+  sortingLayerName: Background
+  sortingOrder: -35
+  scaleRange: {x: 0.45, y: 0.6}
+  pixelsPerUnit: 32
+  maxFish: 26
+  baseCount: 14
+  startZoneCount: 22
+  startZoneRadiusScreens: 1.5
+  spawnInterval: {x: 0.35, y: 1.1}
+  spawnMargin: 1.5
+  recycleMargin: 6
+  prewarmOnStart: 1
+  prewarmFraction: 0.6
+  fadeInDuration: 1.2
+  maxWorldY: 8.5
+  minWorldY: -60
+  cruiseSpeed: {x: 0.45, y: 0.9}
+  hoverSpeedFactor: 0.2
+  dartSpeedMultiplier: 3
+  acceleration: 2.2
+  verticalDrift: {x: -0.12, y: 0.12}
+  bobAmplitude: {x: 0.04, y: 0.12}
+  bobFrequency: {x: 0.25, y: 0.6}
+  glideDuration: {x: 2.5, y: 6}
+  hoverDuration: {x: 1.2, y: 3}
+  dartDuration: {x: 0.35, y: 0.8}
+  turnSlowDuration: 0.6
+  turnFlipDuration: 0.25
+  hoverChance: 0.3
+  turnChance: 0.2
+  dartChance: 0.06
+  waveAmplitude: {x: 0.8, y: 1.4}
+  waveFrequency: {x: 1.1, y: 1.8}
+  waveCount: 1
+  wavePixelSnap: 1
+  maxTiltDegrees: 18
+  schoolChance: 0.55
+  schoolSize: {x: 5, y: 12}
+  schoolSpread: {x: 1.6, y: 0.7}
+  memberFollowSharpness: 2.5
+  memberJitter: 0.15
+  memberTurnDelay: 0.35
+  introSchool: 1
+  introDelay: {x: 2, y: 3}
+  introSchoolSize: {x: 10, y: 12}
+  introSpeedMultiplier: 1.4

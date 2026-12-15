@@ -59,6 +59,9 @@ namespace PayDue.Editor
             UpgradeDivingPrefabs(matSprite, matBiolum, shadowBlobSprite);
             UpgradeAwalScene(matBg, matTerrain, matSprite, matBiolum, volumeProfile, shadowBlobSprite);
 
+            // Polish Sunpetall (Tahap 4) diterapkan terakhir supaya tool ini tidak menimpa balik hasilnya.
+            PayDue.AtmosphereEditor.SunpetallLightingPolish.ApplyToScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), true);
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
@@ -517,9 +520,12 @@ namespace PayDue.Editor
 
             // B. Background & Caustics & Terrain
             ConfigureSpriteRenderer("BG_OceanDepth", matBg, bgLayer, -50);
-            ConfigureTilemapRenderer("Tilemap_BgRocks", matBg, bgLayer, -20);
+            // Bebatuan memakai material warp bawah air (Tahap 3 polish Sunpetall) bila asetnya ada.
+            Material matBgRocksWarp = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Atmosphere/Mat_PixelLitBackground_Warp.mat");
+            Material matTerrainWarp = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Atmosphere/Mat_PixelLitTerrain_Warp.mat");
+            ConfigureTilemapRenderer("Tilemap_BgRocks", matBgRocksWarp != null ? matBgRocksWarp : matBg, bgLayer, -20);
             ConfigureSpriteRenderer("VFX_SurfaceCaustics", matBg, bgLayer, -5);
-            ConfigureTilemapRenderer("Tilemap_Terrain", matTerrain, terrainLayer, 0);
+            ConfigureTilemapRenderer("Tilemap_Terrain", matTerrainWarp != null ? matTerrainWarp : matTerrain, terrainLayer, 0);
 
             // C. Props (Wreckage, Flora, Chest)
             int[] allLitLayers = ResolveSortingLayerIds("Default", "Background", "Terrain", "Props", "Entities");
@@ -1144,7 +1150,9 @@ namespace PayDue.Editor
                 allGood = false;
             }
 
-            for (int i = 1; i <= 3; i++)
+            // Setelah polish Sunpetall, god ray Light2D sengaja dimatikan (diganti GodRayField dekoratif).
+            bool sunpetallPolish = PayDue.AtmosphereEditor.SunpetallLightingPolish.IsPolishApplied();
+            for (int i = 1; i <= 3 && !sunpetallPolish; i++)
             {
                 GameObject rayGo = GameObject.Find($"Light_GodRay_{i}");
                 if (rayGo == null || !rayGo.TryGetComponent(out Light2D rayL) ||

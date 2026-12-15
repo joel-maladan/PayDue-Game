@@ -386,6 +386,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3154e01e7e4b06344adf5f178d1c9576, type: 2}
   - {fileID: 11400000, guid: ddf3a0ac664368440a23cb9e2469abe0, type: 2}
   - {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
+  - {fileID: 11400000, guid: 397561d16dae8bb489a4d07f9ba5247c, type: 2}
+  - {fileID: 11400000, guid: e4c250f1913f0a3469e89a036640167c, type: 2}
+  - {fileID: 11400000, guid: adc21ac883d4f214c8b76245c360696f, type: 2}
   placeholderSprite: {fileID: 0}
 --- !u!114 &300007
 MonoBehaviour:
@@ -406,12 +409,13 @@ MonoBehaviour:
   draggableFishPrefab: {fileID: 0}
   kresekSlot: {fileID: 354004}
   submitButton: {fileID: 355004}
+  feedbackText: {fileID: 340002}
   swimmingFishSize: {x: 84, y: 84}
   maxVisibleFishPerType: 12
-  feedbackText: {fileID: 340002}
-  feedbackDuration: 2
-  matchFeedbackColor: {r: 0.25, g: 0.9, b: 0.4, a: 1}
-  mismatchFeedbackColor: {r: 0.95, g: 0.3, b: 0.3, a: 1}
+  tiePopDuration: 0.13
+  flyArcDuration: 0.26
+  flyArcHeight: 165
+  customKresekSprite: {fileID: 0}
   wrongFishPayment: 0
   fallbackFishPrice: 100
   fishDatabase:
@@ -419,7 +423,31 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3154e01e7e4b06344adf5f178d1c9576, type: 2}
   - {fileID: 11400000, guid: ddf3a0ac664368440a23cb9e2469abe0, type: 2}
   - {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
+  - {fileID: 11400000, guid: 397561d16dae8bb489a4d07f9ba5247c, type: 2}
+  - {fileID: 11400000, guid: e4c250f1913f0a3469e89a036640167c, type: 2}
+  - {fileID: 11400000, guid: adc21ac883d4f214c8b76245c360696f, type: 2}
   placeholderSprite: {fileID: 0}
+  onFishGrabbed:
+    m_PersistentCalls:
+      m_Calls: []
+  onFishDroppedInKresek:
+    m_PersistentCalls:
+      m_Calls: []
+  onKresekTiedAndThrown:
+    m_PersistentCalls:
+      m_Calls: []
+  onOrderSuccess:
+    m_PersistentCalls:
+      m_Calls: []
+  onOrderTipBonus:
+    m_PersistentCalls:
+      m_Calls: []
+  onOrderWrong:
+    m_PersistentCalls:
+      m_Calls: []
+  onCustomerExpired:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &310001
 GameObject:
   m_ObjectHideFlags: 0
@@ -531,11 +559,11 @@ MonoBehaviour:
     m_Right: 24
     m_Top: 24
     m_Bottom: 24
-  m_CellSize: {x: 96, y: 96}
-  m_Spacing: {x: 16, y: 16}
+  m_ChildAlignment: 0
   m_StartCorner: 0
   m_StartAxis: 0
-  m_ChildAlignment: 0
+  m_CellSize: {x: 96, y: 96}
+  m_Spacing: {x: 16, y: 16}
   m_Constraint: 0
   m_ConstraintCount: 2
 --- !u!114 &320003
@@ -595,184 +623,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!1 &400001
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 400004}
-  - component: {fileID: 400003}
-  - component: {fileID: 400002}
-  m_Layer: 0
-  m_Name: EventSystem
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &400002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 400001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 01614664b831546d2ae94a42149d80ac, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.UI.InputSystemUIInputModule
-  m_SendPointerHoverToParent: 1
-  m_MoveRepeatDelay: 0.5
-  m_MoveRepeatRate: 0.1
-  m_XRTrackingOrigin: {fileID: 0}
-  m_ActionsAsset: {fileID: -944628639613478452, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
-  m_PointAction: {fileID: -1654692200621890270, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
-  m_MoveAction: {fileID: -8784545083839296357, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
-  m_SubmitAction: {fileID: 392368643174621059, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
-  m_CancelAction: {fileID: 7727032971491509709, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
-  m_LeftClickAction: {fileID: 3001919216989983466, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
-  m_MiddleClickAction: {fileID: -2185481485913320682, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
-  m_RightClickAction: {fileID: -4090225696740746782, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
-  m_ScrollWheelAction: {fileID: 6240969308177333660, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
-  m_TrackedDevicePositionAction: {fileID: 6564999863303420839, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
-  m_TrackedDeviceOrientationAction: {fileID: 7970375526676320489, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
-  m_DeselectOnBackgroundClick: 1
-  m_PointerBehavior: 0
-  m_CursorLockBehavior: 0
-  m_ScrollDeltaPerTick: 6
---- !u!114 &400003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 400001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 76c392e42b5098c458856cdf6ecaaaa1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.EventSystems.EventSystem
-  m_FirstSelected: {fileID: 0}
-  m_sendNavigationEvents: 1
-  m_DragThreshold: 10
---- !u!4 &400004
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 400001}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &500001
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 500002}
-  - component: {fileID: 500003}
-  - component: {fileID: 500004}
-  m_Layer: 0
-  m_Name: CustomerManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &500002
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 500001}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 510002}
-  - {fileID: 520002}
-  - {fileID: 530002}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &500003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 500001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50006, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PayDue.CustomerManager
-  customersPerDay: 5
-  patienceDuration: 15
-  customerWalkSpeed: 3.5
-  nextCustomerDelay: 0.5
-  entryPoint: {fileID: 510002}
-  counterPoint: {fileID: 520002}
-  exitPoint: {fileID: 530002}
-  customerPrefab: {fileID: 0}
-  placeholderCustomerSprite: {fileID: 0}
-  placeholderFishSprite: {fileID: 0}
-  fishPoolsPerDay:
-  - day: 1
-    allowedFish:
-    - {fileID: 11400000, guid: 70ebbff1da1619a4dadfcc081669c3ea, type: 2}
-    - {fileID: 11400000, guid: 3154e01e7e4b06344adf5f178d1c9576, type: 2}
-    - {fileID: 11400000, guid: ddf3a0ac664368440a23cb9e2469abe0, type: 2}
-    - {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
-  - day: 2
-    allowedFish:
-    - {fileID: 11400000, guid: 70ebbff1da1619a4dadfcc081669c3ea, type: 2}
-    - {fileID: 11400000, guid: 3154e01e7e4b06344adf5f178d1c9576, type: 2}
-    - {fileID: 11400000, guid: ddf3a0ac664368440a23cb9e2469abe0, type: 2}
-    - {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
-  - day: 3
-    allowedFish:
-    - {fileID: 11400000, guid: 70ebbff1da1619a4dadfcc081669c3ea, type: 2}
-    - {fileID: 11400000, guid: 3154e01e7e4b06344adf5f178d1c9576, type: 2}
-    - {fileID: 11400000, guid: ddf3a0ac664368440a23cb9e2469abe0, type: 2}
-    - {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
-  defaultAllowedFish:
-  - {fileID: 11400000, guid: 70ebbff1da1619a4dadfcc081669c3ea, type: 2}
-  - {fileID: 11400000, guid: 3154e01e7e4b06344adf5f178d1c9576, type: 2}
-  - {fileID: 11400000, guid: ddf3a0ac664368440a23cb9e2469abe0, type: 2}
-  - {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
-  onShiftFinished:
-    m_PersistentCalls:
-      m_Calls: []
---- !u!114 &500004
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 500001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f5000d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PayDue.LapakShiftFlow
-  outsideShopSceneName: OutsideShop
-  returnDelay: 1.5
 --- !u!1 &330001
 GameObject:
   m_ObjectHideFlags: 0
@@ -1783,6 +1633,7 @@ MonoBehaviour:
   fishIconImage: {fileID: 354102}
   slotLabelText: {fileID: 354202}
   emptyLabel: Kresek (Kosong)
+  maxCapacity: 3
 --- !u!224 &354005
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2158,7 +2009,7 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!1 &600001
+--- !u!1 &400001
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2166,22 +2017,69 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 600002}
-  - component: {fileID: 600003}
+  - component: {fileID: 400004}
+  - component: {fileID: 400003}
+  - component: {fileID: 400002}
   m_Layer: 0
-  m_Name: MoneyManager
+  m_Name: EventSystem
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &600002
+--- !u!114 &400002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 400001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01614664b831546d2ae94a42149d80ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.UI.InputSystemUIInputModule
+  m_SendPointerHoverToParent: 1
+  m_MoveRepeatDelay: 0.5
+  m_MoveRepeatRate: 0.1
+  m_XRTrackingOrigin: {fileID: 0}
+  m_ActionsAsset: {fileID: -944628639613478452, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_PointAction: {fileID: -1654692200621890270, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_MoveAction: {fileID: -8784545083839296357, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_SubmitAction: {fileID: 392368643174621059, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_CancelAction: {fileID: 7727032971491509709, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_LeftClickAction: {fileID: 3001919216989983466, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_MiddleClickAction: {fileID: -2185481485913320682, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_RightClickAction: {fileID: -4090225696740746782, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_ScrollWheelAction: {fileID: 6240969308177333660, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_TrackedDevicePositionAction: {fileID: 6564999863303420839, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_TrackedDeviceOrientationAction: {fileID: 7970375526676320489, guid: ca9f5fa95ffab41fb9a615ab714db018, type: 3}
+  m_DeselectOnBackgroundClick: 1
+  m_PointerBehavior: 0
+  m_CursorLockBehavior: 0
+  m_ScrollDeltaPerTick: 6
+--- !u!114 &400003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 400001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76c392e42b5098c458856cdf6ecaaaa1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.EventSystems.EventSystem
+  m_FirstSelected: {fileID: 0}
+  m_sendNavigationEvents: 1
+  m_DragThreshold: 10
+--- !u!4 &400004
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001}
+  m_GameObject: {fileID: 400001}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -2190,22 +2088,113 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &600003
+--- !u!1 &500001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 500002}
+  - component: {fileID: 500003}
+  - component: {fileID: 500004}
+  m_Layer: 0
+  m_Name: CustomerManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &500002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 500001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 510002}
+  - {fileID: 520002}
+  - {fileID: 530002}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &500003
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001}
+  m_GameObject: {fileID: 500001}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50007, type: 3}
+  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50006, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PayDue.MoneyManager
-  currentMoney: 0
-  rentTarget: 500
-  rentProgressFill: {fileID: 331004}
-  moneyText: {fileID: 332002}
+  m_EditorClassIdentifier: Assembly-CSharp::PayDue.CustomerManager
+  patienceExpiredPenalty: 20
+  quickServePatienceThreshold: 0.5
+  quickServeTipRatio: 0.25
+  streakBonusPerStep: 10
+  customerWalkSpeed: 3.5
+  queueSpacing: 1.95
+  entryPoint: {fileID: 510002}
+  counterPoint: {fileID: 520002}
+  exitPoint: {fileID: 530002}
+  waveSettingsPerDay: []
+  populateDemoStockIfEmptyInEditor: 1
+  demoStockCountPerFish: 4
+  customerPrefab: {fileID: 0}
+  placeholderCustomerSprite: {fileID: 0}
+  placeholderFishSprite: {fileID: 0}
+  fishPoolsPerDay:
+  - day: 1
+    allowedFish:
+    - {fileID: 11400000, guid: 70ebbff1da1619a4dadfcc081669c3ea, type: 2}
+    - {fileID: 11400000, guid: 3154e01e7e4b06344adf5f178d1c9576, type: 2}
+    - {fileID: 11400000, guid: ddf3a0ac664368440a23cb9e2469abe0, type: 2}
+    - {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
+  - day: 2
+    allowedFish:
+    - {fileID: 11400000, guid: 70ebbff1da1619a4dadfcc081669c3ea, type: 2}
+    - {fileID: 11400000, guid: 3154e01e7e4b06344adf5f178d1c9576, type: 2}
+    - {fileID: 11400000, guid: ddf3a0ac664368440a23cb9e2469abe0, type: 2}
+    - {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
+  - day: 3
+    allowedFish:
+    - {fileID: 11400000, guid: 70ebbff1da1619a4dadfcc081669c3ea, type: 2}
+    - {fileID: 11400000, guid: 3154e01e7e4b06344adf5f178d1c9576, type: 2}
+    - {fileID: 11400000, guid: ddf3a0ac664368440a23cb9e2469abe0, type: 2}
+    - {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
+  defaultAllowedFish:
+  - {fileID: 11400000, guid: 70ebbff1da1619a4dadfcc081669c3ea, type: 2}
+  - {fileID: 11400000, guid: 3154e01e7e4b06344adf5f178d1c9576, type: 2}
+  - {fileID: 11400000, guid: ddf3a0ac664368440a23cb9e2469abe0, type: 2}
+  - {fileID: 11400000, guid: 779be159df7d75d45b5f9fe3c32d19c7, type: 2}
+  onShiftFinished:
+    m_PersistentCalls:
+      m_Calls: []
+  onRushHourStarted:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &500004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 500001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f5000d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PayDue.LapakShiftFlow
+  outsideShopSceneName: OutsideShop
+  summaryShowDelay: 0.55
 --- !u!1 &510001
 GameObject:
   m_ObjectHideFlags: 0
@@ -2299,6 +2288,55 @@ Transform:
   m_Children: []
   m_Father: {fileID: 500002}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &600001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 600002}
+  - component: {fileID: 600003}
+  m_Layer: 0
+  m_Name: MoneyManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &600002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &600003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f64789a0b1c2d3e4f50007, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PayDue.MoneyManager
+  currentMoney: 0
+  rentTarget: 500
+  persistAcrossScenes: 1
+  rentProgressFill: {fileID: 331004}
+  moneyText: {fileID: 332002}
 --- !u!1 &700001
 GameObject:
   m_ObjectHideFlags: 0

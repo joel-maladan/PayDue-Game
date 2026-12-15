@@ -86,6 +86,29 @@ namespace PayDue
         [SerializeField] private Color shallowColorFilter = new Color(1.00f, 1.00f, 0.99f, 1f);
         [SerializeField] private Color deepColorFilter = new Color(0.84f, 0.95f, 0.98f, 1f);
 
+        [Header("Gradasi Kedalaman via Kurva & Gradient (Sunpetall polish)")]
+        [Tooltip("Pakai kurva/gradient di bawah untuk Global Light, warna air (kamera & fog), dan vignette. Matikan untuk kembali ke nilai shallow/twilight/deep lama.")]
+        [SerializeField] private bool useDepthCurves = true;
+        [Tooltip("Intensitas Global Light 2D terhadap kedalaman (0 = permukaan, 1 = dasar).")]
+        [SerializeField] private AnimationCurve globalIntensityByDepth = new AnimationCurve(
+            new Keyframe(0f, 0.36f), new Keyframe(0.45f, 0.20f), new Keyframe(1f, 0.07f));
+        [Tooltip("Warna Global Light 2D: hijau-tosca terang di permukaan, gelap kebiruan di dasar.")]
+        [SerializeField] private Gradient globalColorByDepth = MakeGradient(
+            new Color(0.78f, 1.00f, 0.88f), new Color(0.40f, 0.80f, 0.78f), new Color(0.10f, 0.26f, 0.38f));
+        [Tooltip("Warna air (warna clear kamera + depth fog shader).")]
+        [SerializeField] private Gradient waterColorByDepth = MakeGradient(
+            new Color(0.36f, 0.90f, 0.80f), new Color(0.10f, 0.45f, 0.50f), new Color(0.02f, 0.07f, 0.13f));
+        [Tooltip("Intensitas vignette terhadap kedalaman (tipis).")]
+        [SerializeField] private AnimationCurve vignetteByDepth = AnimationCurve.EaseInOut(0f, 0.14f, 1f, 0.30f);
+
+        [Header("Caustics Lembut (khusus scene ini)")]
+        [Tooltip("Pakai caustics dua lapis noise yang lebih lembut. Flag global, direset saat scene ini ditinggalkan.")]
+        [SerializeField] private bool useSoftCaustics = true;
+        [Tooltip("Caustics hanya di zona atas: memudar dari permukaan sampai sedalam ini (unit dunia).")]
+        [SerializeField, Min(1f)] private float softCausticsZoneDepth = 22f;
+        [Tooltip("Jumlah tingkat terang caustics (bertingkat gaya pixel).")]
+        [SerializeField, Range(2f, 8f)] private float softCausticsLevels = 4f;
+
         [Header("Depth Meter HUD (Opsional - otomatis dibuat di bawah Oxygen Bar)")]
         [SerializeField] private bool showDepthHUD = true;
         [SerializeField] private Text depthLabelText;
@@ -98,10 +121,32 @@ namespace PayDue
         public float CurrentDepthMeters => smoothedDepth01 * maxDepthMeters;
         public string CurrentZoneName { get; private set; } = "SUNPETALL SHALLOWS";
 
+        private static readonly int ShaderCausticsModeId = Shader.PropertyToID("_PayDueCausticsMode");
+
         private void Awake()
         {
             if (Instance == null) Instance = this;
             else if (Instance != this) Destroy(this);
+        }
+
+        private void OnDisable()
+        {
+            // Flag caustics lembut hanya berlaku selama scene ini aktif (boss / Trench tetap caustics lama).
+            Shader.SetGlobalVector(ShaderCausticsModeId, Vector4.zero);
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        private static Gradient MakeGradient(Color shallow, Color twilight, Color deep)
+        {
+            var g = new Gradient();
+            g.SetKeys(
+                new[] { new GradientColorKey(shallow, 0f), new GradientColorKey(twilight, 0.45f), new GradientColorKey(deep, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+            return g;
         }
 
         private void Start()
@@ -224,6 +269,15 @@ namespace PayDue
                 sunStrength = Mathf.Lerp(0.55f, 0.05f, t);
             }
 
+            float vignetteIntensity = Mathf.Lerp(shallowVignette, deepVignette, d);
+            if (useDepthCurves)
+            {
+                if (globalIntensityByDepth != null && globalIntensityByDepth.length > 0) globalIntensity = globalIntensityByDepth.Evaluate(d);
+                if (globalColorByDepth != null) globalColor = globalColorByDepth.Evaluate(d);
+                if (waterColorByDepth != null) waterColor = waterColorByDepth.Evaluate(d);
+                if (vignetteByDepth != null && vignetteByDepth.length > 0) vignetteIntensity = vignetteByDepth.Evaluate(d);
+            }
+
             float rad = sunAngleDegrees * Mathf.Deg2Rad;
             Vector2 sunDir = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad)).normalized;
             CurrentSunDirection = sunDir;
@@ -265,7 +319,7 @@ namespace PayDue
             if (vignetteOverride != null)
             {
                 vignetteOverride.color.Override(vignetteDeepTealColor);
-                vignetteOverride.intensity.Override(Mathf.Lerp(shallowVignette, deepVignette, d));
+                vignetteOverride.intensity.Override(vignetteIntensity);
             }
 
             if (colorAdjustmentsOverride != null)
@@ -298,6 +352,9 @@ namespace PayDue
             Shader.SetGlobalColor(ShaderFogColorId, waterColor);
             Shader.SetGlobalVector(ShaderFogParamsId, new Vector4(globalFogMultiplier, surfaceY, abyssY, Mathf.SmoothStep(0.15f, 1.0f, flashlightRimWeight)));
             Shader.SetGlobalVector(ShaderFlashlightPosId, new Vector4(flashPos.x, flashPos.y, flashRadius, flashIntensity));
+            Shader.SetGlobalVector(ShaderCausticsModeId, useSoftCaustics
+                ? new Vector4(1f, surfaceY, surfaceY - softCausticsZoneDepth, softCausticsLevels)
+                : Vector4.zero);
         }
 
         private void UpdateDepthHUD(float d)

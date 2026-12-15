@@ -24,9 +24,11 @@ namespace PayDue
         [SerializeField] private float shallowKeyIntensity = 1.08f;
         [SerializeField] private float twilightKeyIntensity = 0.52f;
         [SerializeField] private float deepKeyIntensity = 0.06f;
-        [SerializeField] private Color shallowKeyColor = new Color(1.00f, 0.97f, 0.89f, 1f);
-        [SerializeField] private Color twilightKeyColor = new Color(0.55f, 0.92f, 0.94f, 1f);
-        [SerializeField] private Color deepKeyColor = new Color(0.18f, 0.45f, 0.55f, 1f);
+        [SerializeField] private Color shallowKeyColor = new Color(0.82f, 1.00f, 0.90f, 1f);
+        [SerializeField] private Color twilightKeyColor = new Color(0.45f, 0.88f, 0.85f, 1f);
+        [SerializeField] private Color deepKeyColor = new Color(0.16f, 0.42f, 0.55f, 1f);
+        [Tooltip("Snap posisi sun spot & SunRim ke grid 1/PPU supaya tepi band cahaya tidak merayap sub-piksel. 0 = mati.")]
+        [SerializeField, Min(0f)] private float lightPixelSnapPPU = 32f;
 
         [Header("Volumetric God-Ray Spotlights (Parallax + Sway)")]
         [SerializeField] private float godRayHeightAboveCam = 9.5f;
@@ -88,6 +90,11 @@ namespace PayDue
 
             float keyOffsetX = keyHeightAboveCam * tanAngle;
             Vector3 keyPos = new Vector3(camPos.x + keyOffsetX, camPos.y + keyHeightAboveCam, 0f);
+            if (lightPixelSnapPPU > 0f)
+            {
+                keyPos.x = Mathf.Round(keyPos.x * lightPixelSnapPPU) / lightPixelSnapPPU;
+                keyPos.y = Mathf.Round(keyPos.y * lightPixelSnapPPU) / lightPixelSnapPPU;
+            }
 
             if (overheadKeySpot != null)
             {

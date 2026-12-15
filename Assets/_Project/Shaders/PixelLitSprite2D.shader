@@ -44,6 +44,16 @@ Shader "PayDue/2D/PixelLitSprite2D"
         [HideInInspector] _SwimTurnScale("Swim Turn Scale", Float) = 1
         [HideInInspector] _SwimPivotWS("Swim Pivot WS (head xy, center zw)", Vector) = (0,0,0,0)
 
+        [Header(Underwater UV Warp  Sunpetall bebatuan)]
+        [Toggle(_UNDERWATER_WARP)] _UnderwaterWarp("Enable Underwater Warp", Float) = 0
+        _WarpAmplitude("Warp Amplitude (piksel kamera)", Range(0, 2)) = 1
+        _WarpNoiseScale("Warp Noise Scale (rad/unit)", Range(0.05, 4)) = 0.9
+        _WarpSpeed("Warp Speed (rad/detik)", Range(0, 4)) = 1.2
+        _WarpDirection("Warp Arah Dominan (xy)", Vector) = (1, 0, 0, 0)
+        _WarpSecondary("Warp Lapis Kedua (proporsi)", Range(0, 1)) = 0.5
+        _WarpGridPPU("Warp Grid PPU (kamera)", Float) = 32
+        _WarpCellTexels("Warp Clamp Sel Atlas (texel, 0 = mati)", Float) = 16
+
         [HideInInspector] _Color("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor("RendererColor", Color) = (1,1,1,1)
         [HideInInspector] _AlphaTex("External Alpha", 2D) = "white" {}
@@ -73,6 +83,7 @@ Shader "PayDue/2D/PixelLitSprite2D"
             #pragma multi_compile_instancing
             #pragma multi_compile _ DEBUG_DISPLAY
             #pragma multi_compile _ SKINNED_SPRITE
+            #pragma shader_feature_local_fragment _ _UNDERWATER_WARP
 
             struct Attributes
             {
@@ -114,6 +125,7 @@ Shader "PayDue/2D/PixelLitSprite2D"
             half4 _PayDueFogColor;
             float4 _PayDueFogParams;
             float4 _PayDueFlashlightPos;
+            float4 _PayDueCausticsMode; // Sunpetall: (aktif, Y permukaan, Y bawah zona, tingkat)
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
@@ -144,9 +156,20 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 float _SwimTilt;
                 float _SwimTurnScale;
                 float4 _SwimPivotWS;
+                float _WarpAmplitude;
+                float _WarpNoiseScale;
+                float _WarpSpeed;
+                float4 _WarpDirection;
+                float _WarpSecondary;
+                float _WarpGridPPU;
+                float _WarpCellTexels;
             CBUFFER_END
 
             #include "Assets/_Project/Shaders/PayDueSwimDeform.hlsl"
+            #if defined(_UNDERWATER_WARP)
+            #include "Assets/_Project/Shaders/Atmosphere/UnderwaterWarp.hlsl"
+            #endif
+            #include "Assets/_Project/Shaders/Atmosphere/UnderwaterCaustics.hlsl"
 
             Varyings PixelLitVertex(Attributes input)
             {
@@ -183,6 +206,9 @@ Shader "PayDue/2D/PixelLitSprite2D"
             half4 PixelLitFragment(Varyings input) : SV_Target
             {
                 input.uv = PayDueSwimWaveUV(input.uv);
+            #if defined(_UNDERWATER_WARP)
+                input.uv = PayDue_UnderwaterWarpUV(input.uv, input.pixelPosWS.xy);
+            #endif
                 half4 main = input.color * SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
                 half alpha = main.a;
                 if (alpha <= 0.001h)
@@ -329,7 +355,9 @@ Shader "PayDue/2D/PixelLitSprite2D"
                         litRGB *= (half)formFactor;
                     }
 
-                    half causticsPattern = (half)PayDue_PixelCaustics(snappedPosWS.xy, _Time.y, causticsScale, causticsSpeed, sunDirWS);
+                    half causticsPattern = (_PayDueCausticsMode.x > 0.5)
+                        ? (half)PayDue_SoftCaustics(snappedPosWS.xy, _Time.y, causticsScale, causticsSpeed, _PayDueCausticsMode)
+                        : (half)PayDue_PixelCaustics(snappedPosWS.xy, _Time.y, causticsScale, causticsSpeed, sunDirWS);
                     half effRimStrength = (_EnableSpriteShading > 0.5) ? (half)(_RimStrength * max(sunStrength, flashFactor * 0.95)) : 0.0h;
                     half effBottomShade = (_EnableSpriteShading > 0.5) ? (half)_BottomShadeStrength : 0.0h;
                     half effCausticsStrength = (half)(_CausticsStrength * causticsGlobal);
@@ -444,6 +472,13 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 float _SwimTilt;
                 float _SwimTurnScale;
                 float4 _SwimPivotWS;
+                float _WarpAmplitude;
+                float _WarpNoiseScale;
+                float _WarpSpeed;
+                float4 _WarpDirection;
+                float _WarpSecondary;
+                float _WarpGridPPU;
+                float _WarpCellTexels;
             CBUFFER_END
 
             float4 _MainTex_TexelSize;
@@ -526,6 +561,13 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 float _SwimTilt;
                 float _SwimTurnScale;
                 float4 _SwimPivotWS;
+                float _WarpAmplitude;
+                float _WarpNoiseScale;
+                float _WarpSpeed;
+                float4 _WarpDirection;
+                float _WarpSecondary;
+                float _WarpGridPPU;
+                float _WarpCellTexels;
             CBUFFER_END
 
             float4 _MainTex_TexelSize;

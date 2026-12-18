@@ -758,7 +758,12 @@ namespace PayDue
                 tm.color = new Color(1f, 0.28f, 0.28f, 1f);
 
                 MeshRenderer mr = alertIndicatorObj.GetComponent<MeshRenderer>();
-                if (mr != null) mr.sortingOrder = 15;
+                if (mr != null)
+                {
+                    // Ikut layer ikan; tanpa ini TextMesh jatuh ke layer Default (di belakang latar).
+                    if (spriteRenderer != null) mr.sortingLayerID = spriteRenderer.sortingLayerID;
+                    mr.sortingOrder = (spriteRenderer != null ? spriteRenderer.sortingOrder : 0) + 15;
+                }
             }
 
             if (!alertIndicatorObj.activeSelf)

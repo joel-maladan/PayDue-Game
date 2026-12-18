@@ -61,6 +61,8 @@ namespace PayDue
         [SerializeField] private Material fishSpriteMaterial;
         [SerializeField] private Material bubbleParticleMaterial;
         [SerializeField] private int fishSortingOrder = 4;
+        [Tooltip("Sorting layer ikan konvoi dan jalur peringatan. Harus di depan layer Background.")]
+        [SerializeField] private string fishSortingLayer = "Entities";
 
         [Header("Events (untuk SFX / Efek Tambahan)")]
         public UnityEvent onWarningStarted;
@@ -235,6 +237,7 @@ namespace PayDue
             rushObj.AddComponent<SeaHazard>();
             FishSchoolRush rush = rushObj.AddComponent<FishSchoolRush>();
 
+            rush.SortingLayerName = fishSortingLayer;
             rush.Initialize(
                 dirX,
                 rushSpeed,
@@ -271,6 +274,7 @@ namespace PayDue
                 fillObj.transform.SetParent(laneRoot.transform, false);
                 laneFillRenderer = fillObj.AddComponent<SpriteRenderer>();
                 laneFillRenderer.sprite = whitePixelSprite;
+                laneFillRenderer.sortingLayerName = fishSortingLayer;
                 laneFillRenderer.sortingOrder = 15;
                 if (unlitMat != null) laneFillRenderer.sharedMaterial = unlitMat;
 
@@ -278,6 +282,7 @@ namespace PayDue
                 topObj.transform.SetParent(laneRoot.transform, false);
                 laneTopBorder = topObj.AddComponent<SpriteRenderer>();
                 laneTopBorder.sprite = whitePixelSprite;
+                laneTopBorder.sortingLayerName = fishSortingLayer;
                 laneTopBorder.sortingOrder = 16;
                 if (unlitMat != null) laneTopBorder.sharedMaterial = unlitMat;
 
@@ -285,6 +290,7 @@ namespace PayDue
                 botObj.transform.SetParent(laneRoot.transform, false);
                 laneBottomBorder = botObj.AddComponent<SpriteRenderer>();
                 laneBottomBorder.sprite = whitePixelSprite;
+                laneBottomBorder.sortingLayerName = fishSortingLayer;
                 laneBottomBorder.sortingOrder = 16;
                 if (unlitMat != null) laneBottomBorder.sharedMaterial = unlitMat;
             }

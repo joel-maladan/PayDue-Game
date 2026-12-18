@@ -12,6 +12,9 @@ namespace PayDue
     [RequireComponent(typeof(BoxCollider2D))]
     public class FishSchoolRush : MonoBehaviour
     {
+        /// <summary>Sorting layer untuk ikan konvoi dan gelembungnya. Tanpa ini renderer jatuh ke layer Default (paling belakang, di belakang latar laut).</summary>
+        public string SortingLayerName = "Entities";
+
         private struct MemberVisual
         {
             public Transform transform;
@@ -181,6 +184,7 @@ namespace PayDue
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
             sr.flipX = flipX;
+            sr.sortingLayerName = SortingLayerName;
             sr.sortingOrder = sortingOrder;
             if (spriteMaterial != null)
             {
@@ -226,6 +230,7 @@ namespace PayDue
             shape.scale = new Vector3(convoyLength * 0.7f, laneHeight * 0.65f, 0.1f);
 
             var renderer = vfxObj.GetComponent<ParticleSystemRenderer>();
+            renderer.sortingLayerName = SortingLayerName;
             renderer.sortingOrder = sortingOrder;
             if (bubbleMaterial != null)
             {

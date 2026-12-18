@@ -4,23 +4,24 @@ namespace PayDue.Editor
 {
     /// <summary>
     /// Satu sumber angka tata letak OutsideShop (world unit, 32 PPU), dipakai tool area & tool pencahayaan.
-    /// Dunia x -15..15 (1,5 layar). Kamera Pixel Perfect 640x360 -> lebar pandang 20 unit, jadi kamera x -5..5.
+    /// Dunia x -15..15. Kamera Pixel Perfect 768x432 (seragam semua scene, revisi 18 Des) -> pandang 24x13.5 unit, jadi kamera x -3..3.
     /// Toko di x -10 (kiri), dermaga di kanan mulai ujung daratan x 5 sampai lewat tepi kanan, Acep mulai di tengah.
     /// Semua tepi kelipatan 1/32 supaya greybox & shader jatuh di grid piksel.
     /// </summary>
     public static class OutsideShopLayout
     {
         public const float PPU = 32f;
-        public const int RefResolutionX = 640;
-        public const int RefResolutionY = 360;
+        public const int RefResolutionX = 768;
+        public const int RefResolutionY = 432;
 
         public const float WorldMinX = -15f;
         public const float WorldMaxX = 15f;
-        public const float ViewHalfWidth = RefResolutionX / PPU * 0.5f;   // 10
-        public const float ViewHalfHeight = RefResolutionY / PPU * 0.5f;  // 5.625
-        public const float CameraMinX = WorldMinX + ViewHalfWidth;        // -5
-        public const float CameraMaxX = WorldMaxX - ViewHalfWidth;        // 5
-        public const float CameraFixedY = 1f;                             // horizon sedikit di bawah tengah layar
+        public const float ViewHalfWidth = RefResolutionX / PPU * 0.5f;   // 12
+        public const float ViewHalfHeight = RefResolutionY / PPU * 0.5f;  // 6.75
+        public const float CameraMinX = WorldMinX + ViewHalfWidth;        // -3
+        public const float CameraMaxX = WorldMaxX - ViewHalfWidth;        // 3
+        // Pandang 13.5 unit tinggi pas dengan art y -6 (dasar tanah) .. 7.5 (atas langit), jadi kamera Y tetap di tengahnya.
+        public const float CameraFixedY = 0.75f;
 
         public const float GroundTopY = -1f;
         public const float PlayerStartX = 0f;
@@ -33,7 +34,8 @@ namespace PayDue.Editor
         public const float LandEndX = 5f;
 
         public const float HorizonY = 0.75f;
-        public static readonly Vector2 ParallaxReference = new Vector2(0f, CameraFixedY);
+        // Posisi kamera saat lapisan parallax disusun (sebelum revisi kamera); dipertahankan supaya susunan lama tidak bergeser.
+        public static readonly Vector2 ParallaxReference = new Vector2(0f, 1f);
 
         // Persegi (x, y, lebar, tinggi) saat kamera di ParallaxReference.
         public static readonly Rect SkyRect = new Rect(-13f, HorizonY, 26f, 6.75f);

@@ -5543,7 +5543,7 @@ Camera:
   far clip plane: 1000
   field of view: 34
   orthographic: 1
-  orthographic size: 5.625
+  orthographic size: 6.75
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -5568,7 +5568,7 @@ Transform:
   m_GameObject: {fileID: 519420028}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: -10}
+  m_LocalPosition: {x: 0, y: 0.75, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -5590,10 +5590,10 @@ MonoBehaviour:
   target: {fileID: 27561125}
   smoothTime: 0.25
   offset: {x: 0, y: 0, z: -10}
-  minCameraX: -5
-  maxCameraX: 5
+  minCameraX: -3
+  maxCameraX: 3
   lockFixedY: 1
-  fixedY: 1
+  fixedY: 0.75
   snapToPixelGrid: 1
   pixelsPerUnit: 32
 --- !u!114 &519420034
@@ -5610,10 +5610,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.PixelPerfectCamera
   m_ComponentVersion: 1
   m_AssetsPPU: 32
-  m_RefResolutionX: 640
-  m_RefResolutionY: 360
+  m_RefResolutionX: 768
+  m_RefResolutionY: 432
   m_CropFrame: 3
-  m_GridSnapping: 1
+  m_GridSnapping: 2
   m_FilterMode: 0
   m_UpscaleRT: 0
   m_PixelSnapping: 0

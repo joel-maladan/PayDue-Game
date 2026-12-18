@@ -62,6 +62,7 @@ namespace PayDue
         private readonly List<BossProjectile> pool = new List<BossProjectile>();
         private readonly List<SpriteRenderer> blastCircles = new List<SpriteRenderer>();
         private LineRenderer laserLine;
+        private readonly LineRenderer[] sweepArrows = new LineRenderer[2];
         private Coroutine running;
         private int attackToken;
 
@@ -80,6 +81,11 @@ namespace PayDue
         {
             BuildPool();
             laserLine = CreateLine("Laser");
+            for (int i = 0; i < sweepArrows.Length; i++)
+            {
+                sweepArrows[i] = CreateLine("LaserSweepArrow" + i);
+                sweepArrows[i].positionCount = 3;
+            }
             if (mouthTelegraph != null) mouthTelegraph.enabled = false;
 
             Brain.AttackStarted += OnAttackStarted;
@@ -204,19 +210,21 @@ namespace PayDue
             holdStillCount++;
             Transform originT = LaserOrigin(source);
             Vector2 origin = originT.position;
-            Vector2 toPlayer = Player != null ? (Vector2)Player.position - origin : Vector2.down;
-            float playerAngle = Mathf.Atan2(toPlayer.y, toPlayer.x) * Mathf.Rad2Deg;
+            Vector2 playerPos = Player != null ? (Vector2)Player.position : origin + Vector2.down;
 
-            // Arah putar dipilih supaya sapuan melewati posisi Acep.
-            float sign = Random.value < 0.5f ? 1f : -1f;
-            float startAngle = playerAngle - sign * phase.laserSweepAngle * 0.5f;
+            // Sapuan melewati posisi Acep, berputar ke arah ruang kosong terluas supaya selalu ada jalan kabur.
+            SweepPlan plan = BossSweepPlanner.Plan(origin, playerPos, ArenaRect(0f), phase.laserSweepAngle);
+            float sign = plan.Direction;
+            float startAngle = plan.StartAngle;
 
-            // Telegraph: garis merah tipis ke arah awal.
+            // Telegraph: garis merah tipis ke arah awal + panah berkedip yang menunjuk arah putar.
             for (float t = 0f; t < telegraph; t += BossTime.Delta)
             {
-                DrawLaser(originT.position, startAngle, laserTelegraphWidth, laserTelegraphColor, out _);
+                float length = DrawLaser(originT.position, startAngle, laserTelegraphWidth, laserTelegraphColor, out _);
+                DrawSweepArrows(originT.position, startAngle, length, plan.Direction, t);
                 yield return null;
             }
+            HideSweepArrows();
 
             float duration = Mathf.Max(0.05f, phase.laserSweepDuration);
             var coralsHit = new HashSet<ArenaCoral>(); // satu sapuan = satu hit per karang
@@ -245,6 +253,37 @@ namespace PayDue
 
             laserLine.enabled = false;
             holdStillCount = Mathf.Max(0, holdStillCount - 1);
+        }
+
+        /// <summary>Dua chevron di sepanjang garis telegraph, menunjuk arah sinar akan berputar.</summary>
+        private void DrawSweepArrows(Vector2 origin, float angleDeg, float length, int direction, float time)
+        {
+            Vector2 dir = AngleToDir(angleDeg);
+            Vector2 side = new Vector2(-dir.y, dir.x) * direction; // arah gerak sinar
+            bool on = Mathf.Repeat(time, 0.3f) < 0.2f;              // kedip, tetap di bawah 3x/detik untuk kilat besar
+            Color c = laserTelegraphColor;
+            c.a = 1f;
+            for (int i = 0; i < sweepArrows.Length; i++)
+            {
+                LineRenderer lr = sweepArrows[i];
+                if (lr == null) continue;
+                lr.enabled = on;
+                if (!on) continue;
+                Vector2 p = origin + dir * (length * (0.45f + 0.25f * i)) + side * 0.35f;
+                lr.startWidth = lr.endWidth = laserTelegraphWidth * 1.5f;
+                lr.startColor = lr.endColor = c;
+                lr.SetPosition(0, p - side * 0.25f + dir * 0.3f);
+                lr.SetPosition(1, p + side * 0.2f);
+                lr.SetPosition(2, p - side * 0.25f - dir * 0.3f);
+            }
+        }
+
+        private void HideSweepArrows()
+        {
+            foreach (LineRenderer lr in sweepArrows)
+            {
+                if (lr != null) lr.enabled = false;
+            }
         }
 
         private Transform LaserOrigin(LaserSource source)
@@ -384,6 +423,7 @@ namespace PayDue
             foreach (var p in pool) p.Despawn();
             foreach (var c in blastCircles) c.enabled = false;
             if (laserLine != null) laserLine.enabled = false;
+            HideSweepArrows();
             if (mouthTelegraph != null) mouthTelegraph.enabled = false;
         }
 

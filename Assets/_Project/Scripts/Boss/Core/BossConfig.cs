@@ -35,7 +35,7 @@ namespace PayDue
         public BossCycle[] cycles = Array.Empty<BossCycle>();
 
         [Tooltip("Lama telegraph sebelum tiap serangan (detik).")]
-        public float telegraphDuration = 0.8f;
+        public float telegraphDuration = 1.2f;
 
         [Header("Bola Kipas")]
         public int fanBallCount = 5;

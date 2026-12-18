@@ -16,7 +16,7 @@ MonoBehaviour:
   - introCycleAttacks: 2
     cycles:
     - attacks: 0100000001000000
-    telegraphDuration: 0.8
+    telegraphDuration: 1.2
     fanBallCount: 5
     fanAngle: 60
     fanBallSpeed: 4
@@ -34,7 +34,7 @@ MonoBehaviour:
     cycles:
     - attacks: 0300000001000000
     - attacks: 020000000100000002000000
-    telegraphDuration: 0.8
+    telegraphDuration: 1.2
     fanBallCount: 6
     fanAngle: 70
     fanBallSpeed: 5
@@ -52,7 +52,7 @@ MonoBehaviour:
     cycles:
     - attacks: 050000000200000003000000
     - attacks: 010000000400000002000000
-    telegraphDuration: 0.8
+    telegraphDuration: 1.2
     fanBallCount: 7
     fanAngle: 80
     fanBallSpeed: 6

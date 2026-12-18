@@ -5950,7 +5950,7 @@ MonoBehaviour:
     CustomLookAtTarget: 0
   Lens:
     FieldOfView: 40
-    OrthographicSize: 5.625
+    OrthographicSize: 6.75
     NearClipPlane: 0.3
     FarClipPlane: 100
     Dutch: 0
@@ -5993,7 +5993,7 @@ MonoBehaviour:
       Offset: {x: 0, y: 0}
   CenterOnActivate: 1
   TargetOffset: {x: 0, y: 0, z: 0}
-  Damping: {x: 0.5, y: 0.5, z: 0}
+  Damping: {x: 1.2, y: 1, z: 0}
   Lookahead:
     Enabled: 0
     Time: 0
@@ -6329,7 +6329,7 @@ Camera:
   far clip plane: 100
   field of view: 60
   orthographic: 1
-  orthographic size: 5.625
+  orthographic size: 6.75
   m_Depth: 0
   m_CullingMask:
     serializedVersion: 2
@@ -6374,8 +6374,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.2D.Runtime::UnityEngine.Rendering.Universal.PixelPerfectCamera
   m_ComponentVersion: 1
   m_AssetsPPU: 32
-  m_RefResolutionX: 640
-  m_RefResolutionY: 360
+  m_RefResolutionX: 768
+  m_RefResolutionY: 432
   m_CropFrame: 3
   m_GridSnapping: 2
   m_FilterMode: 0

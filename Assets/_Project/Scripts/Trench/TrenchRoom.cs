@@ -39,7 +39,7 @@ namespace PayDue
         [Header("Kamera")]
         [Tooltip("Batas kamera ruangan ini (PolygonCollider2D trigger, dipakai CinemachineConfiner2D).")]
         [SerializeField] private PolygonCollider2D cameraBounds;
-        [SerializeField, Min(1f)] private float orthographicSize = 5.625f;
+        [SerializeField, Min(1f)] private float orthographicSize = 6.75f;
 
         [Header("Titik")]
         [Tooltip("Titik muncul saat respawn (ruang start) atau cadangan kalau slot pintu tidak ada.")]

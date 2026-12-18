@@ -9886,7 +9886,7 @@ MonoBehaviour:
   theme: 2
   tier: 3
   cameraBounds: {fileID: 3587406421340548307}
-  orthographicSize: 5.625
+  orthographicSize: 6.75
   spawnPoint: {fileID: 3586226987248433006}
   rewardPoint: {fileID: 3680835737385705510}
   slots:

@@ -45,7 +45,7 @@ namespace PayDue.EditorTools
         private const float WallThickness = 2f;
         private const float DoorGap = 4f;
         private const float ArrivalInset = 3.5f; // dari pusat slot ke dalam ruangan
-        private const float RoomOrtho = 5.625f;
+        private const float RoomOrtho = 6.75f;
 
         private static readonly Color BgColor = new Color(0.05f, 0.09f, 0.12f, 1f);
         private static readonly Color BossBgColor = new Color(0.08f, 0.05f, 0.1f, 1f);
@@ -857,7 +857,7 @@ namespace PayDue.EditorTools
             camGo.transform.position = new Vector3(0f, 0f, -10f);
             Camera cam = camGo.AddComponent<Camera>();
             cam.orthographic = true;
-            cam.orthographicSize = 5.625f;
+            cam.orthographicSize = 6.75f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.55f, 0.8f, 0.95f, 1f);
             camGo.AddComponent<AudioListener>();

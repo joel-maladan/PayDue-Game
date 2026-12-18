@@ -44,13 +44,14 @@ namespace PayDue
 
         private void Start()
         {
-            // Kamera Pixel Perfect 640x360 @32 PPU = ortho 5.625 (y -5.625..5.625, x -10..10).
+            // Kamera Pixel Perfect 768x432 @32 PPU = ortho 6.75 (y -6.75..6.75, x -12..12).
             // Dinding sampai atas layar; lantai diperpanjang ke bawah sampai tertutup UI meja kerja.
             const float floorTopOffset = 0.225f;
             const float floorHeight = 1.45f;
             float floorTop = floorY + floorTopOffset;
-            CreatePart("PlaceholderWall", new Vector3(0f, 2.9f, 0f), new Vector3(22f, 6.0f, 1f), wallColor, -10);
-            CreatePart("PlaceholderFloor", new Vector3(0f, floorTop - floorHeight * 0.5f, 0f), new Vector3(22f, floorHeight, 1f), floorColor, -5);
+            // Dinding y -0.4..7.2 (lewat atas layar), lebar 26 (lewat tepi kiri/kanan).
+            CreatePart("PlaceholderWall", new Vector3(0f, 3.4f, 0f), new Vector3(26f, 7.6f, 1f), wallColor, -10);
+            CreatePart("PlaceholderFloor", new Vector3(0f, floorTop - floorHeight * 0.5f, 0f), new Vector3(26f, floorHeight, 1f), floorColor, -5);
             CreatePart("PlaceholderCounter", new Vector3(counterPosition.x, counterPosition.y, 0f), new Vector3(counterSize.x, counterSize.y, 1f), counterColor, -1);
 
             if (spawnWindowAndDoor)

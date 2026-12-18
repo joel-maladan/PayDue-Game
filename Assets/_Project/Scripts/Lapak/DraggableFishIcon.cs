@@ -11,7 +11,7 @@ namespace PayDue
     /// </summary>
     public class DraggableFishIcon : MonoBehaviour,
         IBeginDragHandler, IDragHandler, IEndDragHandler,
-        IPointerEnterHandler, IPointerExitHandler
+        IPointerEnterHandler, IPointerExitHandler, ICanvasRaycastFilter
     {
         [Header("Komponen Visual")]
         [SerializeField] private UnityEngine.UI.Image iconImage;
@@ -35,6 +35,10 @@ namespace PayDue
         [SerializeField, Min(0f)] private float evadeAcceleration = 180f;
         [SerializeField, Min(30f)] private float maxEvadeSpeed = 148f;
 
+        [Header("Skala Hover/Drag")]
+        [SerializeField, Min(1f)] private float hoverScale = 1.13f;
+        [SerializeField, Min(1f)] private float dragScale = 1.18f;
+
         private RectTransform rectTransform;
         private CanvasGroup canvasGroup;
         private Canvas rootCanvas;
@@ -54,6 +58,11 @@ namespace PayDue
         private bool isHovered;
         private bool wasDroppedOnSlot;
         private float currentScale = 1f;
+
+        private LapakTuning tuning;
+        private UISwimFishVisual swimVisual;
+        private Vector2 hitEllipse = new Vector2(0.82f, 0.5f);
+        private float fastSpeedRatio = 1.3f;
 
         public string FishId { get; private set; }
         public string DisplayName { get; private set; }
@@ -76,11 +85,20 @@ namespace PayDue
         private void Update()
         {
             // Transisi skala hover/drag yang snappy
-            float targetScale = isDragging ? 1.18f : (isHovered ? 1.13f : 1f);
+            float targetScale = isDragging ? dragScale : (isHovered ? hoverScale : 1f);
             currentScale = Mathf.Lerp(currentScale, targetScale, Time.unscaledDeltaTime * 16f);
             if (rectTransform != null)
             {
                 rectTransform.localScale = new Vector3(currentScale, currentScale, 1f);
+            }
+
+            if (swimVisual != null)
+            {
+                swimVisual.SetOutline(isHovered || isDragging);
+                FishSwimVisual.SwimMode wanted = isDragging
+                    ? FishSwimVisual.SwimMode.Struggle
+                    : (swimVelocity.magnitude > baseSwimSpeed * fastSpeedRatio ? FishSwimVisual.SwimMode.Fast : FishSwimVisual.SwimMode.Swim);
+                swimVisual.SetMode(wanted);
             }
 
             if (isDragging)
@@ -102,6 +120,34 @@ namespace PayDue
         {
             iconImage = icon;
             countText = count;
+        }
+
+        /// <summary>
+        /// Salin angka gerak renang, menghindar kursor, dan skala dari LapakTuning.
+        /// Panggil sebelum EnableSwimming.
+        /// </summary>
+        public void ApplyTuning(LapakTuning tuning)
+        {
+            if (tuning == null) return;
+
+            this.tuning = tuning;
+            hitEllipse = tuning.fishHitEllipse;
+            fastSpeedRatio = tuning.fastSwimSpeedRatio;
+            minSwimSpeed = tuning.minSwimSpeed;
+            maxSwimSpeed = Mathf.Max(tuning.minSwimSpeed, tuning.maxSwimSpeed);
+            minTurnInterval = tuning.minTurnInterval;
+            maxTurnInterval = Mathf.Max(tuning.minTurnInterval, tuning.maxTurnInterval);
+            bobAmplitude = tuning.bobAmplitude;
+            bobFrequency = tuning.bobFrequency;
+            wobbleAngle = tuning.wobbleAngle;
+            wobbleFrequency = tuning.wobbleFrequency;
+            edgePadding = tuning.edgePadding;
+            evadeCursor = tuning.evadeCursor;
+            evadeRadius = tuning.evadeRadius;
+            evadeAcceleration = tuning.evadeAcceleration;
+            maxEvadeSpeed = tuning.maxEvadeSpeed;
+            hoverScale = tuning.hoverScale;
+            dragScale = tuning.dragScale;
         }
 
         public void Setup(string fishId, int displayCount, Sprite sprite, Canvas canvas, string displayName = null, int sellPrice = 0)
@@ -146,6 +192,32 @@ namespace PayDue
 
             PickNewSwimVelocity();
             ApplyFacingAndWobble(0f);
+
+            if (swimVisual == null && iconImage != null)
+            {
+                swimVisual = gameObject.AddComponent<UISwimFishVisual>();
+                swimVisual.Init(iconImage, tuning, !defaultFacingLeft, FishSwimVisual.SwimMode.Swim);
+            }
+        }
+
+        /// <summary>
+        /// Area klik berbentuk elips di tengah ikon, supaya sudut transparan ikon besar
+        /// tidak "mencuri" klik dari ikan lain yang terlihat di bawahnya.
+        /// Di antara ikan yang tumpang tindih, uGUI otomatis memilih yang paling atas.
+        /// </summary>
+        public bool IsRaycastLocationValid(Vector2 screenPoint, Camera eventCamera)
+        {
+            if (isDragging || rectTransform == null) return true;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rectTransform, screenPoint, eventCamera, out Vector2 local))
+            {
+                return false;
+            }
+
+            Rect r = rectTransform.rect;
+            float rx = Mathf.Max(1f, r.width * 0.5f * hitEllipse.x);
+            float ry = Mathf.Max(1f, r.height * 0.5f * hitEllipse.y);
+            Vector2 d = local - r.center;
+            return (d.x * d.x) / (rx * rx) + (d.y * d.y) / (ry * ry) <= 1f;
         }
 
         public void MarkDropped()

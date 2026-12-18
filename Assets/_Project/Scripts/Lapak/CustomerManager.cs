@@ -24,26 +24,24 @@ namespace PayDue
     {
         public static CustomerManager Instance { get; private set; }
 
-        [Header("Pengaturan Dasar & Ekonomi")]
-        [Tooltip("Denda uang kecil saat kesabaran pelanggan habis (minimal uang tetap Rp0)")]
-        [SerializeField, Min(0)] private int patienceExpiredPenalty = 20;
-        [Tooltip("Rasio kesabaran minimum untuk mendapat Bonus Tip Cepat (0.5 = sisa >50%)")]
-        [SerializeField, Range(0.1f, 0.9f)] private float quickServePatienceThreshold = 0.5f;
-        [Tooltip("Persentase Bonus Tip Cepat dari total harga pesanan")]
-        [SerializeField, Range(0f, 1f)] private float quickServeTipRatio = 0.25f;
-        [Tooltip("Bonus tambahan per streak (mulai streak >= 2)")]
-        [SerializeField, Min(0)] private int streakBonusPerStep = 10;
+        [Header("Tuning (semua angka ada di aset LapakTuning)")]
+        [Tooltip("Kosong = pakai Resources/Lapak/LapakTuning")]
+        [SerializeField] private LapakTuning tuning;
 
-        [Header("Pengaturan Antrean & Gerak 2D")]
-        [SerializeField, Min(0.5f)] private float customerWalkSpeed = 3.8f;
-        [Tooltip("Jarak horizontal antar pelanggan dalam antrean 1 jalur")]
-        [SerializeField, Min(0.8f)] private float queueSpacing = 1.95f;
+        [Header("Titik Antrean 2D")]
         [SerializeField] private Transform entryPoint;
         [SerializeField] private Transform counterPoint;
         [SerializeField] private Transform exitPoint;
 
-        [Header("Eskalasi Harian (Day 1-3: Selo vs Jam Ramai)")]
-        [SerializeField] private List<DayWaveSettings> waveSettingsPerDay = new List<DayWaveSettings>();
+        private LapakTuning Tuning => LapakTuning.Resolve(tuning);
+
+        private float quickServePatienceThreshold => Tuning.quickServePatienceThreshold;
+        private float quickServeTipRatio => Tuning.quickServeTipRatio;
+        private int streakBonusPerStep => Tuning.streakBonusPerStep;
+        private float customerWalkSpeed => Tuning.customerWalkSpeed;
+        private float queueSpacing => Tuning.queueSpacing;
+        private float counterSlotSpacing => Tuning.counterSlotSpacing;
+        private float queueGap => Tuning.queueGap;
 
         [Header("Pengujian Standalone di Editor")]
         [Tooltip("Jika scene Lapak dibuka langsung tanpa stok dari laut, isi ikan contoh agar bisa langsung diuji")]
@@ -61,7 +59,12 @@ namespace PayDue
         [SerializeField] private UnityEvent onShiftFinished;
         [SerializeField] private UnityEvent onRushHourStarted;
 
+        // activeQueue = semua pelanggan aktif (kursi konter dulu, lalu antrean belakang)
         private readonly List<Customer> activeQueue = new List<Customer>();
+        // Kursi konter tetap: pelanggan yang sudah duduk tidak bergeser
+        private Customer[] counterSeats = new Customer[1];
+        // Antrean di belakang konter (urutan maju)
+        private readonly List<Customer> waitingLine = new List<Customer>();
         private readonly List<Customer> leavingCustomers = new List<Customer>();
         private readonly Dictionary<string, FishData> fishLookup = new Dictionary<string, FishData>(StringComparer.OrdinalIgnoreCase);
 
@@ -75,6 +78,7 @@ namespace PayDue
         private float spawnCooldown;
         private int totalCustomersSpawned;
         private int fishHeldInKresekCount;
+        private readonly Dictionary<string, int> heldFish = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         private static readonly Color[] CustomerTints =
         {
@@ -93,12 +97,30 @@ namespace PayDue
         public float QuickServeThreshold => quickServePatienceThreshold;
         public float QuickServeTipRatio => quickServeTipRatio;
         public int StreakBonusPerStep => streakBonusPerStep;
-        public int PatienceExpiredPenalty => patienceExpiredPenalty;
+        public int PatienceExpiredPenalty => activeDaySettings != null ? activeDaySettings.expiredPenalty : 0;
+        public int WrongPenalty => activeDaySettings != null ? activeDaySettings.wrongPenalty : 0;
+        public int CounterSeatCount => counterSeats.Length;
+        public int WaitingLineCount => waitingLine.Count;
+
+        /// <summary>Jumlah pelanggan yang sedang menunggu dilayani di konter.</summary>
+        public int CustomersWaitingAtCounter
+        {
+            get
+            {
+                int n = 0;
+                for (int i = 0; i < counterSeats.Length; i++)
+                {
+                    if (counterSeats[i] != null && counterSeats[i].IsWaitingAtCounter) n++;
+                }
+                return n;
+            }
+        }
 
         public event Action<Customer> OnCustomerClicked;
         public event Action<Customer> OnFrontCustomerChanged;
         public event Action<Customer, int> OnCustomerExpiredPenalty;
         public event Action<bool> OnRushStateChanged;
+        public event Action<Customer> OnCustomerArrivedAtCounter;
         public event Action<ShiftStats> OnStatsChanged;
         public event Action OnShiftFinished;
 
@@ -164,6 +186,28 @@ namespace PayDue
         }
 
         /// <summary>
+        /// Ikan yang sedang dipegang pemain (di baskom/kresek) tetap dihitung sebagai stok,
+        /// supaya pesanan pelanggan lain di konter tidak ikut diganti saat ikannya sedang dikemas.
+        /// </summary>
+        public void SetHeldFish(IReadOnlyList<string> fishIds)
+        {
+            heldFish.Clear();
+            int count = 0;
+            if (fishIds != null)
+            {
+                for (int i = 0; i < fishIds.Count; i++)
+                {
+                    string id = fishIds[i];
+                    if (string.IsNullOrWhiteSpace(id)) continue;
+                    heldFish.TryGetValue(id, out int existing);
+                    heldFish[id] = existing + 1;
+                    count++;
+                }
+            }
+            SetKresekHeldCount(count);
+        }
+
+        /// <summary>
         /// Memulai shift Lapak hari ini.
         /// </summary>
         public void StartShift()
@@ -172,6 +216,8 @@ namespace PayDue
 
             int currentDay = DayManager.Instance != null ? DayManager.Instance.CurrentDay : 1;
             activeDaySettings = GetWaveSettingsForDay(currentDay);
+            counterSeats = new Customer[Mathf.Clamp(activeDaySettings.counterSlots, 1, 3)];
+            waitingLine.Clear();
 
             int startMoney = MoneyManager.Instance != null ? MoneyManager.Instance.CurrentMoney : 0;
             shiftStats.Reset(startMoney);
@@ -204,8 +250,12 @@ namespace PayDue
         /// <summary>
         /// Mencatat hasil penyerahan kresek dari workstation dan memperbarui statistik/streak.
         /// </summary>
-        public void RecordHandoverResult(bool isMatch, int basePayment, int tipBonus)
+        /// <returns>Denda yang benar-benar dipotong (salah kresek), 0 jika cocok.</returns>
+        public int RecordHandoverResult(bool isMatch, int basePayment, int tipBonus, IReadOnlyList<string> deliveredFishIds = null)
         {
+            RecordDeliveredFish(isMatch, basePayment, deliveredFishIds);
+
+            int actualPenalty = 0;
             if (isMatch)
             {
                 shiftStats.customersServed++;
@@ -221,9 +271,43 @@ namespace PayDue
             {
                 shiftStats.customersWrong++;
                 shiftStats.currentStreak = 0;
+
+                if (WrongPenalty > 0 && MoneyManager.Instance != null)
+                {
+                    actualPenalty = MoneyManager.Instance.DeductMoney(WrongPenalty);
+                }
+                shiftStats.penaltyTotal += actualPenalty;
             }
 
             OnStatsChanged?.Invoke(shiftStats);
+            return actualPenalty;
+        }
+
+        /// <summary>
+        /// Rincian per jenis ikan untuk Recap Penjualan. Pendapatan dibagi per ekor sesuai harga jual,
+        /// sisa pembulatan (mis. harga cadangan) masuk ke ekor terakhir agar jumlahnya = basePayment.
+        /// </summary>
+        private void RecordDeliveredFish(bool isMatch, int basePayment, IReadOnlyList<string> fishIds)
+        {
+            if (fishIds == null || fishIds.Count == 0) return;
+
+            int remaining = isMatch ? Mathf.Max(0, basePayment) : 0;
+            for (int i = 0; i < fishIds.Count; i++)
+            {
+                string id = fishIds[i];
+                if (string.IsNullOrWhiteSpace(id)) continue;
+
+                FishData data = LookupFishData(id);
+                int earned = 0;
+                if (isMatch)
+                {
+                    bool isLast = i == fishIds.Count - 1;
+                    earned = isLast ? remaining : Mathf.Min(remaining, data != null ? Mathf.Max(0, data.sellPrice) : 0);
+                    remaining -= earned;
+                }
+
+                shiftStats.RecordFish(id, data, isMatch, earned);
+            }
         }
 
         /// <summary>
@@ -234,7 +318,7 @@ namespace PayDue
         {
             if (customer == null) return;
 
-            if (activeQueue.Remove(customer))
+            if (RemoveFromQueue(customer))
             {
                 leavingCustomers.Add(customer);
                 customer.CompleteOrder(satisfied);
@@ -275,8 +359,10 @@ namespace PayDue
         {
             if (activeDaySettings == null || AquariumManager.Instance == null) return;
 
-            int desiredMaxQueue = isRushHour ? activeDaySettings.rushMaxQueue : activeDaySettings.calmMaxQueue;
-            if (activeQueue.Count >= desiredMaxQueue) return;
+            // Ada kursi konter kosong, atau antrean belakang masih di bawah batas Selo/Ramai
+            int desiredMaxLine = isRushHour ? activeDaySettings.rushMaxQueue : activeDaySettings.calmMaxQueue;
+            bool hasRoom = FindFreeSeat() >= 0 || waitingLine.Count < desiredMaxLine;
+            if (!hasRoom) return;
 
             spawnCooldown -= Time.deltaTime;
             if (spawnCooldown > 0f) return;
@@ -294,9 +380,11 @@ namespace PayDue
             CustomerOrder order = BuildOrderFromStock(availableStock);
             if (order == null || order.TotalFishCount <= 0) return;
 
-            int slotIndex = activeQueue.Count;
+            int seat = FindFreeSeat();
+            bool atCounter = seat >= 0;
+            int slotIndex = atCounter ? seat : waitingLine.Count;
             Vector3 startPos = entryPoint != null ? entryPoint.position : new Vector3(-9.5f, 1.35f, 0f);
-            Vector3 slotPos = GetQueueSlotPosition(slotIndex);
+            Vector3 slotPos = atCounter ? GetCounterSeatPosition(seat) : GetLinePosition(slotIndex);
             Vector3 leavePos = exitPoint != null ? exitPoint.position : startPos;
 
             Customer customer;
@@ -324,7 +412,7 @@ namespace PayDue
 
             customer.InitializeOrder(
                 order,
-                activeDaySettings.patienceDuration,
+                activeDaySettings.GetPatienceFor(order.TotalFishCount),
                 activeDaySettings.queuedPatienceRate,
                 slotIndex,
                 slotPos,
@@ -335,11 +423,18 @@ namespace PayDue
                 tint
             );
 
-            activeQueue.Add(customer);
-            if (slotIndex == 0)
+            customer.SetSeatAssignment(atCounter);
+
+            if (atCounter)
             {
-                OnFrontCustomerChanged?.Invoke(customer);
+                counterSeats[seat] = customer;
             }
+            else
+            {
+                waitingLine.Add(customer);
+            }
+            RebuildActiveQueue();
+            OnFrontCustomerChanged?.Invoke(CurrentCustomer);
         }
 
         private CustomerOrder BuildOrderFromStock(Dictionary<string, int> availableStock)
@@ -384,26 +479,25 @@ namespace PayDue
 
         private void HandleCustomerArrivedAtCounter(Customer customer)
         {
-            if (activeQueue.Count > 0 && activeQueue[0] == customer)
-            {
-                OnFrontCustomerChanged?.Invoke(customer);
-            }
+            OnCustomerArrivedAtCounter?.Invoke(customer);
+            OnFrontCustomerChanged?.Invoke(customer);
         }
 
         private void HandleCustomerPatienceExpired(Customer customer)
         {
             if (customer == null) return;
 
-            if (activeQueue.Remove(customer))
+            if (RemoveFromQueue(customer))
             {
                 leavingCustomers.Add(customer);
                 AdvanceRemainingQueue();
             }
 
             int actualPenalty = 0;
-            if (patienceExpiredPenalty > 0 && MoneyManager.Instance != null)
+            int penalty = PatienceExpiredPenalty;
+            if (penalty > 0 && MoneyManager.Instance != null)
             {
-                actualPenalty = MoneyManager.Instance.DeductMoney(patienceExpiredPenalty);
+                actualPenalty = MoneyManager.Instance.DeductMoney(penalty);
             }
 
             shiftStats.customersExpired++;
@@ -418,21 +512,75 @@ namespace PayDue
         {
             if (customer == null) return;
 
-            activeQueue.Remove(customer);
+            RemoveFromQueue(customer);
             leavingCustomers.Remove(customer);
             CleanupCustomer(customer);
 
             CheckSoldOutCondition();
         }
 
+        /// <summary>
+        /// Kursi konter yang kosong diisi pelanggan terdepan di antrean belakang,
+        /// lalu sisa antrean maju. Pelanggan yang sudah duduk di konter tidak bergeser.
+        /// </summary>
         private void AdvanceRemainingQueue()
         {
-            for (int i = 0; i < activeQueue.Count; i++)
+            int seat;
+            while (waitingLine.Count > 0 && (seat = FindFreeSeat()) >= 0)
             {
-                activeQueue[i].AdvanceToSlot(i, GetQueueSlotPosition(i));
+                Customer next = waitingLine[0];
+                waitingLine.RemoveAt(0);
+                counterSeats[seat] = next;
+                next.SetSeatAssignment(true);
+                next.AdvanceToSlot(seat, GetCounterSeatPosition(seat));
             }
 
+            for (int i = 0; i < waitingLine.Count; i++)
+            {
+                if (waitingLine[i].QueueSlotIndex != i)
+                {
+                    waitingLine[i].AdvanceToSlot(i, GetLinePosition(i));
+                }
+            }
+
+            RebuildActiveQueue();
             OnFrontCustomerChanged?.Invoke(CurrentCustomer);
+        }
+
+        private int FindFreeSeat()
+        {
+            for (int i = 0; i < counterSeats.Length; i++)
+            {
+                if (counterSeats[i] == null) return i;
+            }
+            return -1;
+        }
+
+        private bool RemoveFromQueue(Customer customer)
+        {
+            if (customer == null) return false;
+            bool removed = false;
+            for (int i = 0; i < counterSeats.Length; i++)
+            {
+                if (counterSeats[i] == customer)
+                {
+                    counterSeats[i] = null;
+                    removed = true;
+                }
+            }
+            removed |= waitingLine.Remove(customer);
+            if (removed) RebuildActiveQueue();
+            return removed;
+        }
+
+        private void RebuildActiveQueue()
+        {
+            activeQueue.Clear();
+            for (int i = 0; i < counterSeats.Length; i++)
+            {
+                if (counterSeats[i] != null) activeQueue.Add(counterSeats[i]);
+            }
+            activeQueue.AddRange(waitingLine);
         }
 
         /// <summary>
@@ -467,7 +615,7 @@ namespace PayDue
                     else
                     {
                         // Tidak ada ikan tersisa untuk pelanggan ini -> pulang sopan
-                        activeQueue.RemoveAt(i);
+                        RemoveFromQueue(c);
                         i--;
                         leavingCustomers.Add(c);
                         c.CompleteOrder(true);
@@ -498,10 +646,19 @@ namespace PayDue
             onShiftFinished?.Invoke();
         }
 
-        private Vector3 GetQueueSlotPosition(int slotIndex)
+        private Vector3 CounterBasePosition => counterPoint != null ? counterPoint.position : new Vector3(1.5f, 1.35f, 0f);
+
+        /// <summary>Kursi 0 paling dekat Acep (kanan), kursi berikutnya ke kiri.</summary>
+        private Vector3 GetCounterSeatPosition(int seatIndex)
         {
-            Vector3 counterPos = counterPoint != null ? counterPoint.position : new Vector3(1.5f, 1.35f, 0f);
-            return counterPos + new Vector3(-slotIndex * queueSpacing, 0f, 0f);
+            return CounterBasePosition + new Vector3(-seatIndex * counterSlotSpacing, 0f, 0f);
+        }
+
+        /// <summary>Posisi antrean di belakang kursi konter terakhir.</summary>
+        private Vector3 GetLinePosition(int lineIndex)
+        {
+            float lastSeatX = -(counterSeats.Length - 1) * counterSlotSpacing;
+            return CounterBasePosition + new Vector3(lastSeatX - queueGap - (lineIndex + 1) * queueSpacing, 0f, 0f);
         }
 
         private Dictionary<string, int> GetCurrentAquariumStockMap()
@@ -523,6 +680,12 @@ namespace PayDue
                 {
                     map[stack.idIkan] = stack.jumlah;
                 }
+            }
+
+            foreach (KeyValuePair<string, int> kv in heldFish)
+            {
+                map.TryGetValue(kv.Key, out int existing);
+                map[kv.Key] = existing + kv.Value;
             }
 
             return map;
@@ -579,14 +742,7 @@ namespace PayDue
 
         private DayWaveSettings GetWaveSettingsForDay(int dayNumber)
         {
-            for (int i = 0; i < waveSettingsPerDay.Count; i++)
-            {
-                if (waveSettingsPerDay[i] != null && waveSettingsPerDay[i].day == dayNumber)
-                {
-                    return waveSettingsPerDay[i];
-                }
-            }
-            return DayWaveSettings.CreateDefaultForDay(dayNumber);
+            return Tuning.GetDay(dayNumber);
         }
 
         private void BuildFishLookup()
@@ -657,6 +813,8 @@ namespace PayDue
                 CleanupCustomer(activeQueue[i]);
             }
             activeQueue.Clear();
+            waitingLine.Clear();
+            for (int i = 0; i < counterSeats.Length; i++) counterSeats[i] = null;
 
             for (int i = 0; i < leavingCustomers.Count; i++)
             {

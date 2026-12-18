@@ -22,23 +22,46 @@ namespace PayDue
         [SerializeField] private UnityEngine.UI.Text requestedFishNameText;
         [SerializeField] private Transform aquariumGridContainer;
         [SerializeField] private DraggableFishIcon draggableFishPrefab;
-        [SerializeField] private KresekDropSlot kresekSlot;
         [SerializeField] private UnityEngine.UI.Button submitButton;
         [SerializeField] private UnityEngine.UI.Text feedbackText;
 
-        [Header("Pengaturan Akuarium Berenang")]
-        [SerializeField] private Vector2 swimmingFishSize = new Vector2(88f, 88f);
-        [SerializeField, Min(1)] private int maxVisibleFishPerType = 12;
+        [Header("Tuning (semua angka ada di aset LapakTuning)")]
+        [Tooltip("Kosong = pakai Resources/Lapak/LapakTuning")]
+        [SerializeField] private LapakTuning tuning;
 
         [Header("Animasi Kresek & Score Pop (Ala Balatro)")]
-        [SerializeField, Min(0.05f)] private float tiePopDuration = 0.13f;
-        [SerializeField, Min(0.10f)] private float flyArcDuration = 0.26f;
-        [SerializeField, Min(20f)] private float flyArcHeight = 165f;
         [SerializeField] private Sprite customKresekSprite;
 
-        [Header("Pengaturan Pembayaran")]
-        [SerializeField, Min(0)] private int wrongFishPayment = 0;
-        [SerializeField, Min(0)] private int fallbackFishPrice = 100;
+        [Header("Aset UI Lapak (Art/UI/Lapak)")]
+        [Tooltip("ui_lapak_frame_akuarium: bingkai akuarium, tengahnya transparan")]
+        [SerializeField] private Sprite aquariumFrameSprite;
+        [Tooltip("ui_lapak_button_blank: tombol aksi tanpa tulisan (teks dari Unity) untuk IKAT")]
+        [SerializeField] private Sprite actionButtonSprite;
+        [Tooltip("ui_lapak_button_blank_lepas: versi warna untuk LEPAS. Kosong = pakai sprite IKAT")]
+        [SerializeField] private Sprite releaseButtonSprite;
+        [Tooltip("Sprite baskom final dari tim art. Kosong = placeholder runtime")]
+        [SerializeField] private Sprite baskomSprite;
+
+        // Koordinat ternormalisasi di dalam Frame_akuarium_toko (1807x672, origin kiri-bawah).
+        // Jendela kaca: x 37..1639, y-dari-atas 45..587. Plat kanan-bawah (area isi): x ~830..1730, y-dari-atas ~560..650.
+        private const float FrameAspectFallback = 1807f / 672f;
+        private static readonly Vector2 FrameWindowMin = new Vector2(0.018f, 0.12f);
+        private static readonly Vector2 FrameWindowMax = new Vector2(0.910f, 0.937f);
+        private static readonly Vector2 FramePlateMin = new Vector2(0.462f, 0.035f);
+        private static readonly Vector2 FramePlateMax = new Vector2(0.955f, 0.165f);
+        private const float ActionButtonAspectFallback = 549f / 217f;
+        private static readonly Color ActionButtonTextShadow = new Color(0.216f, 0.471f, 0.451f, 1f); // #377873 dari aset
+        private static readonly Color ReleaseButtonTextShadow = new Color(0.47f, 0.30f, 0.20f, 1f);
+        private static readonly Color ActionButtonDisabledTint = new Color(0.62f, 0.66f, 0.68f, 1f);
+
+        private LapakTuning Tuning => LapakTuning.Resolve(tuning);
+        private Vector2 swimmingFishSize => Tuning.swimmingFishSize;
+        private int maxVisibleFish => Tuning.maxVisibleFish;
+        private float tiePopDuration => Tuning.tiePopDuration;
+        private float flyArcDuration => Tuning.flyArcDuration;
+        private float flyArcHeight => Tuning.flyArcHeight;
+        private int wrongFishPayment => Tuning.wrongFishPayment;
+        private int fallbackFishPrice => Tuning.fallbackFishPrice;
 
         [Header("Database & Placeholder Visual")]
         [SerializeField] private List<FishData> fishDatabase = new List<FishData>();
@@ -54,7 +77,9 @@ namespace PayDue
         [SerializeField] private UnityEvent onCustomerExpired;
 
         private readonly List<DraggableFishIcon> spawnedIcons = new List<DraggableFishIcon>();
-        private readonly List<KresekDropSlot.PackedFishEntry> packedFish = new List<KresekDropSlot.PackedFishEntry>();
+        // Isi baskom (belum diikat) dan isi kresek terikat yang menunggu diserahkan
+        private readonly List<PackedFishEntry> packedFish = new List<PackedFishEntry>();
+        private readonly List<PackedFishEntry> kresekFish = new List<PackedFishEntry>();
         private readonly Dictionary<string, FishData> fishLookup = new Dictionary<string, FishData>(StringComparer.OrdinalIgnoreCase);
 
         private Canvas parentCanvas;
@@ -80,16 +105,24 @@ namespace PayDue
         private UnityEngine.UI.Text tooltipText;
 
         private UnityEngine.UI.Text frontOrderHeaderText;
-        private KresekDropSlot activeKresekSlot;
+        private BaskomStation activeBaskom;
+        private RectTransform kresekHomeRect;
+        private KresekItem activeKresek;
+        private Customer highlightedCustomer;
+        private LapakJuice juice;
+        private float lastRentPunchTime;
+        private int lastHintKey = int.MinValue;
         private UnityEngine.UI.Button activeSubmitButton;
         private UnityEngine.UI.Image activeSubmitBg;
         private UnityEngine.UI.Text activeSubmitLabel;
+        private UnityEngine.UI.Shadow labelShadow;
+        private UnityEngine.UI.Outline labelOutline;
         private RectTransform fxOverlayRoot;
 
         private Sprite runtimeFallbackSprite;
         private Sprite runtimeKresekSprite;
+        private Sprite runtimeBaskomSprite;
         private DraggableFishIcon hoveredFish;
-        private bool isHandoverAnimating;
         private bool isRushActive;
         private float rushPulseTimer;
 
@@ -120,6 +153,7 @@ namespace PayDue
                 CustomerManager.Instance.OnRushStateChanged += HandleRushStateChanged;
                 CustomerManager.Instance.OnStatsChanged += HandleStatsChanged;
                 CustomerManager.Instance.OnCustomerExpiredPenalty += HandleCustomerExpiredPenalty;
+                CustomerManager.Instance.OnCustomerArrivedAtCounter += HandleCustomerArrivedAtCounter;
             }
 
             if (AquariumManager.Instance != null)
@@ -163,6 +197,7 @@ namespace PayDue
                 CustomerManager.Instance.OnRushStateChanged -= HandleRushStateChanged;
                 CustomerManager.Instance.OnStatsChanged -= HandleStatsChanged;
                 CustomerManager.Instance.OnCustomerExpiredPenalty -= HandleCustomerExpiredPenalty;
+                CustomerManager.Instance.OnCustomerArrivedAtCounter -= HandleCustomerArrivedAtCounter;
             }
 
             if (AquariumManager.Instance != null)
@@ -170,19 +205,24 @@ namespace PayDue
                 AquariumManager.Instance.OnAquariumChanged -= HandleAquariumChanged;
             }
 
-            if (activeKresekSlot != null)
+            if (activeBaskom != null)
             {
-                activeKresekSlot.OnFishDropped -= HandleFishDroppedToKresek;
-                activeKresekSlot.OnSlotReturnRequested -= HandleSlotReturnRequested;
+                activeBaskom.OnFishDropped -= HandleFishDroppedToBaskom;
+                activeBaskom.OnPileFishDraggedOut -= HandlePileFishDraggedOut;
+                activeBaskom.OnDropRejected -= HandleBaskomDropRejected;
             }
+
+            DetachKresekEvents(activeKresek);
+            ClearCustomerHighlight();
 
             if (activeSubmitButton != null)
             {
-                activeSubmitButton.onClick.RemoveListener(HandleSubmitClicked);
+                activeSubmitButton.onClick.RemoveListener(HandleActionButtonClicked);
             }
 
             DestroyRuntimeSprite(runtimeFallbackSprite);
             DestroyRuntimeSprite(runtimeKresekSprite);
+            DestroyRuntimeSprite(runtimeBaskomSprite);
         }
 
         /// <summary>
@@ -235,6 +275,11 @@ namespace PayDue
             fxObj.transform.SetParent(parentCanvas.transform, false);
             fxOverlayRoot = fxObj.GetComponent<RectTransform>();
             StretchFull(fxOverlayRoot);
+
+            // Juice: getar UI root (Overlay tidak ikut kamera), kilat, koin; audio dengan bunyi sintetis sementara
+            juice = gameObject.AddComponent<LapakJuice>();
+            juice.Initialize(Tuning, rootRect, fxOverlayRoot);
+            LapakAudio.Ensure(gameObject);
         }
 
         private void BuildTopHudBar(RectTransform parent)
@@ -266,6 +311,12 @@ namespace PayDue
             // Kiri: Hari & Sisa Ikan
             dayBadgeText = CreateHudPill(hudBarRect, "DayBadge", new Vector2(0.015f, 0.16f), new Vector2(0.125f, 0.84f), LapakStyle.HudPill, "HARI 1 / 3", 22, LapakStyle.TextPrimary);
             remainingFishText = CreateHudPill(hudBarRect, "StockCountBadge", new Vector2(0.135f, 0.16f), new Vector2(0.285f, 0.84f), LapakStyle.HudPill, "Sisa Ikan: 0", 22, LapakStyle.SuccessMint);
+
+            // Opsi kenyamanan: Kurangi Getar / Kurangi Kilat (disimpan di PlayerPrefs)
+            CreateComfortToggle(hudBarRect, "ShakeToggle", new Vector2(0.292f, 0.53f), new Vector2(0.362f, 0.90f),
+                () => LapakJuice.ReduceShake, v => LapakJuice.ReduceShake = v, "GETAR");
+            CreateComfortToggle(hudBarRect, "FlashToggle", new Vector2(0.292f, 0.10f), new Vector2(0.362f, 0.47f),
+                () => LapakJuice.ReduceFlash, v => LapakJuice.ReduceFlash = v, "KILAT");
 
             // Tengah: Status Selo / JAM RAMAI! + Streak
             GameObject waveObj = new GameObject("WaveStatusBadge", typeof(RectTransform), typeof(UnityEngine.UI.Image));
@@ -339,6 +390,41 @@ namespace PayDue
             AddSoftShadow(rentMoneyText.gameObject);
         }
 
+        /// <summary>Tombol kecil di HUD: "GETAR: NORMAL" / "GETAR: KURANG".</summary>
+        private void CreateComfortToggle(RectTransform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
+            Func<bool> getReduced, Action<bool> setReduced, string label)
+        {
+            GameObject obj = new GameObject(name, typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Button));
+            obj.transform.SetParent(parent, false);
+            RectTransform r = obj.GetComponent<RectTransform>();
+            r.anchorMin = anchorMin;
+            r.anchorMax = anchorMax;
+            r.offsetMin = Vector2.zero;
+            r.offsetMax = Vector2.zero;
+
+            UnityEngine.UI.Image bg = obj.GetComponent<UnityEngine.UI.Image>();
+            bg.color = LapakStyle.HudPill;
+
+            UnityEngine.UI.Text txt = CreateLabel(r, "Label", string.Empty, 14, FontStyle.Bold, LapakStyle.TextSecondary, TextAnchor.MiddleCenter);
+
+            Action refresh = () =>
+            {
+                bool reduced = getReduced();
+                txt.text = reduced ? $"{label}: KURANG" : $"{label}: NORMAL";
+                txt.color = reduced ? LapakStyle.GoldAccent : LapakStyle.TextSecondary;
+            };
+            refresh();
+
+            UnityEngine.UI.Button btn = obj.GetComponent<UnityEngine.UI.Button>();
+            btn.targetGraphic = bg;
+            btn.onClick.AddListener(() =>
+            {
+                setReduced(!getReduced());
+                refresh();
+                LapakAudio.Play(LapakSfx.KresekReturn, 0.6f);
+            });
+        }
+
         private void BuildBottomCounterWorkstation(RectTransform parent)
         {
             // Meja kerja bawah (44% layar)
@@ -366,46 +452,30 @@ namespace PayDue
             lipImg.color = new Color(0.64f, 0.44f, 0.24f, 1f);
             lipImg.raycastTarget = false;
 
-            // === KIRI (70%): AKUARIUM BERENANG ===
-            GameObject aqPanel = new GameObject("AquariumSection", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            // === KIRI (70%): AKUARIUM BERENANG di dalam Frame_akuarium_toko ===
+            GameObject aqPanel = new GameObject("AquariumSection", typeof(RectTransform));
             aqPanel.transform.SetParent(bottomRect, false);
             RectTransform aqRect = aqPanel.GetComponent<RectTransform>();
             aqRect.anchorMin = new Vector2(0.012f, 0.03f);
             aqRect.anchorMax = new Vector2(0.692f, 0.955f);
             aqRect.offsetMin = Vector2.zero;
             aqRect.offsetMax = Vector2.zero;
-            UnityEngine.UI.Image aqFrameImg = aqPanel.GetComponent<UnityEngine.UI.Image>();
-            aqFrameImg.color = LapakStyle.CounterInner;
-            aqFrameImg.raycastTarget = false;
 
-            // Strip ringkas sisa stok per jenis ikan di tepi atas tangki
-            GameObject stripObj = new GameObject("StockStrip", typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.HorizontalLayoutGroup));
-            stripObj.transform.SetParent(aqRect, false);
-            stockStripContainer = stripObj.GetComponent<RectTransform>();
-            stockStripContainer.anchorMin = new Vector2(0.008f, 0.855f);
-            stockStripContainer.anchorMax = new Vector2(0.992f, 0.985f);
-            stockStripContainer.offsetMin = Vector2.zero;
-            stockStripContainer.offsetMax = Vector2.zero;
+            // Root yang menjaga rasio frame agar jendela & plat selalu pas dengan gambar
+            GameObject frameRootObj = new GameObject("AquariumFrameRoot", typeof(RectTransform), typeof(UnityEngine.UI.AspectRatioFitter));
+            frameRootObj.transform.SetParent(aqRect, false);
+            RectTransform frameRoot = frameRootObj.GetComponent<RectTransform>();
+            StretchFull(frameRoot);
+            UnityEngine.UI.AspectRatioFitter frameFitter = frameRootObj.GetComponent<UnityEngine.UI.AspectRatioFitter>();
+            frameFitter.aspectMode = UnityEngine.UI.AspectRatioFitter.AspectMode.FitInParent;
+            frameFitter.aspectRatio = GetSpriteAspect(aquariumFrameSprite, FrameAspectFallback);
 
-            UnityEngine.UI.Image stripBg = stripObj.GetComponent<UnityEngine.UI.Image>();
-            stripBg.color = LapakStyle.StockStripBg;
-            stripBg.raycastTarget = false;
-
-            UnityEngine.UI.HorizontalLayoutGroup stripLayout = stripObj.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            stripLayout.padding = new RectOffset(14, 14, 4, 4);
-            stripLayout.spacing = 14f;
-            stripLayout.childAlignment = TextAnchor.MiddleLeft;
-            stripLayout.childControlWidth = false;
-            stripLayout.childControlHeight = true;
-            stripLayout.childForceExpandWidth = false;
-            stripLayout.childForceExpandHeight = true;
-
-            // Tangki Air Berenang
+            // Tangki Air Berenang (di belakang frame, mengisi jendela kaca)
             GameObject tankObj = new GameObject("SwimmingTank", typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.RectMask2D));
-            tankObj.transform.SetParent(aqRect, false);
+            tankObj.transform.SetParent(frameRoot, false);
             swimmingTankRect = tankObj.GetComponent<RectTransform>();
-            swimmingTankRect.anchorMin = new Vector2(0.008f, 0.02f);
-            swimmingTankRect.anchorMax = new Vector2(0.992f, 0.845f);
+            swimmingTankRect.anchorMin = FrameWindowMin;
+            swimmingTankRect.anchorMax = FrameWindowMax;
             swimmingTankRect.offsetMin = Vector2.zero;
             swimmingTankRect.offsetMax = Vector2.zero;
 
@@ -437,9 +507,50 @@ namespace PayDue
             sandImg.color = LapakStyle.TankSand;
             sandImg.raycastTarget = false;
 
+            // Gelembung ambient (di belakang ikan: ikan ditambahkan sesudahnya sebagai sibling)
+            GameObject bubblesObj = new GameObject("TankBubbles", typeof(RectTransform));
+            bubblesObj.transform.SetParent(swimmingTankRect, false);
+            StretchFull(bubblesObj.GetComponent<RectTransform>());
+            bubblesObj.AddComponent<AquariumBubblesUI>().Initialize(Tuning, Tuning.tankBubbleSprite);
+
             // Teks saat akuarium kosong
             emptyTankText = CreateLabel(swimmingTankRect, "EmptyTankText", "Semua ikan sudah terjual!", 26, FontStyle.Bold, new Color(0.85f, 0.94f, 1f, 0.85f), TextAnchor.MiddleCenter);
             emptyTankText.gameObject.SetActive(false);
+
+            // Bingkai akuarium di atas tangki (aset Frame_akuarium_toko)
+            GameObject frameObj = new GameObject("AquariumFrame", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            frameObj.transform.SetParent(frameRoot, false);
+            StretchFull(frameObj.GetComponent<RectTransform>());
+            UnityEngine.UI.Image frameImg = frameObj.GetComponent<UnityEngine.UI.Image>();
+            frameImg.raycastTarget = false;
+            if (aquariumFrameSprite != null)
+            {
+                frameImg.sprite = aquariumFrameSprite;
+                frameImg.type = UnityEngine.UI.Image.Type.Simple;
+            }
+            else
+            {
+                Debug.LogWarning("[OrderPopupUI] aquariumFrameSprite belum diisi, frame akuarium tidak tampil.");
+                frameImg.enabled = false;
+            }
+
+            // Strip ringkas sisa stok per jenis ikan, di plat kanan-bawah frame
+            GameObject stripObj = new GameObject("StockStrip", typeof(RectTransform), typeof(UnityEngine.UI.HorizontalLayoutGroup));
+            stripObj.transform.SetParent(frameRoot, false);
+            stockStripContainer = stripObj.GetComponent<RectTransform>();
+            stockStripContainer.anchorMin = FramePlateMin;
+            stockStripContainer.anchorMax = FramePlateMax;
+            stockStripContainer.offsetMin = Vector2.zero;
+            stockStripContainer.offsetMax = Vector2.zero;
+
+            UnityEngine.UI.HorizontalLayoutGroup stripLayout = stripObj.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            stripLayout.padding = new RectOffset(6, 6, 3, 3);
+            stripLayout.spacing = 8f;
+            stripLayout.childAlignment = TextAnchor.MiddleCenter;
+            stripLayout.childControlWidth = false;
+            stripLayout.childControlHeight = true;
+            stripLayout.childForceExpandWidth = false;
+            stripLayout.childForceExpandHeight = true;
 
             // === KANAN (30%): STASIUN KRESEK ===
             GameObject kresekStation = new GameObject("KresekStationSection", typeof(RectTransform), typeof(UnityEngine.UI.Image));
@@ -458,7 +569,7 @@ namespace PayDue
             GameObject headerObj = new GameObject("StationHeader", typeof(RectTransform), typeof(UnityEngine.UI.Image));
             headerObj.transform.SetParent(ksRect, false);
             RectTransform headerRect = headerObj.GetComponent<RectTransform>();
-            headerRect.anchorMin = new Vector2(0.03f, 0.83f);
+            headerRect.anchorMin = new Vector2(0.03f, 0.855f);
             headerRect.anchorMax = new Vector2(0.97f, 0.975f);
             headerRect.offsetMin = Vector2.zero;
             headerRect.offsetMax = Vector2.zero;
@@ -468,12 +579,12 @@ namespace PayDue
 
             frontOrderHeaderText = CreateLabel(headerRect, "FrontOrderHeader", "Menunggu pelanggan...", 20, FontStyle.Bold, LapakStyle.TextPrimary, TextAnchor.MiddleCenter);
 
-            // Zona Drop Kresek (3 slot)
-            GameObject dropZoneObj = new GameObject("KresekDropZone", typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Outline), typeof(KresekDropSlot));
+            // Zona Baskom (drop ikan dari akuarium)
+            GameObject dropZoneObj = new GameObject("BaskomDropZone", typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Outline), typeof(BaskomStation));
             dropZoneObj.transform.SetParent(ksRect, false);
             RectTransform dropRect = dropZoneObj.GetComponent<RectTransform>();
-            dropRect.anchorMin = new Vector2(0.03f, 0.25f);
-            dropRect.anchorMax = new Vector2(0.97f, 0.81f);
+            dropRect.anchorMin = new Vector2(0.03f, 0.33f);
+            dropRect.anchorMax = new Vector2(0.97f, 0.84f);
             dropRect.offsetMin = Vector2.zero;
             dropRect.offsetMax = Vector2.zero;
 
@@ -485,29 +596,44 @@ namespace PayDue
             dropOutline.effectColor = new Color(0.32f, 0.56f, 0.72f, 0.5f);
             dropOutline.effectDistance = new Vector2(3f, -3f);
 
-            // Baris 3 slot ikan di dalam Kresek
-            GameObject slotsRow = new GameObject("KresekSlotsRow", typeof(RectTransform), typeof(UnityEngine.UI.HorizontalLayoutGroup));
-            slotsRow.transform.SetParent(dropRect, false);
-            RectTransform rowRect = slotsRow.GetComponent<RectTransform>();
-            rowRect.anchorMin = new Vector2(0.03f, 0.22f);
-            rowRect.anchorMax = new Vector2(0.97f, 0.93f);
-            rowRect.offsetMin = Vector2.zero;
-            rowRect.offsetMax = Vector2.zero;
+            // Baskom (placeholder runtime sampai tim art mengirim sprite final)
+            GameObject baskomObj = new GameObject("Baskom", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            baskomObj.transform.SetParent(dropRect, false);
+            RectTransform baskomRect = baskomObj.GetComponent<RectTransform>();
+            baskomRect.anchorMin = new Vector2(0.06f, 0.18f);
+            baskomRect.anchorMax = new Vector2(0.94f, 0.97f);
+            baskomRect.offsetMin = Vector2.zero;
+            baskomRect.offsetMax = Vector2.zero;
+            UnityEngine.UI.Image baskomImg = baskomObj.GetComponent<UnityEngine.UI.Image>();
+            baskomImg.sprite = baskomSprite != null ? baskomSprite : GetRuntimeBaskomSprite();
+            baskomImg.preserveAspect = true;
+            baskomImg.raycastTarget = false;
 
-            UnityEngine.UI.HorizontalLayoutGroup rowLayout = slotsRow.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            rowLayout.spacing = 10f;
-            rowLayout.childAlignment = TextAnchor.MiddleCenter;
-            rowLayout.childControlWidth = true;
-            rowLayout.childControlHeight = true;
-            rowLayout.childForceExpandWidth = true;
-            rowLayout.childForceExpandHeight = true;
+            // Area tumpukan ikan di mulut baskom (ikan ditumpuk di sini)
+            GameObject pileObj = new GameObject("BaskomPile", typeof(RectTransform));
+            pileObj.transform.SetParent(dropRect, false);
+            RectTransform pileRect = pileObj.GetComponent<RectTransform>();
+            pileRect.anchorMin = new Vector2(0.14f, 0.36f);
+            pileRect.anchorMax = new Vector2(0.86f, 0.98f);
+            pileRect.offsetMin = Vector2.zero;
+            pileRect.offsetMax = Vector2.zero;
+
+            // Titik tunggu kresek terikat (di tengah baskom)
+            GameObject kresekHomeObj = new GameObject("KresekHome", typeof(RectTransform));
+            kresekHomeObj.transform.SetParent(dropRect, false);
+            kresekHomeRect = kresekHomeObj.GetComponent<RectTransform>();
+            kresekHomeRect.anchorMin = new Vector2(0.2f, 0.3f);
+            kresekHomeRect.anchorMax = new Vector2(0.8f, 0.95f);
+            kresekHomeRect.pivot = new Vector2(0.5f, 0.5f);
+            kresekHomeRect.offsetMin = Vector2.zero;
+            kresekHomeRect.offsetMax = Vector2.zero;
 
             // Hint bawah kresek
             GameObject hintObj = new GameObject("KresekHint", typeof(RectTransform), typeof(UnityEngine.UI.Text));
             hintObj.transform.SetParent(dropRect, false);
             RectTransform hintRect = hintObj.GetComponent<RectTransform>();
-            hintRect.anchorMin = new Vector2(0.03f, 0.03f);
-            hintRect.anchorMax = new Vector2(0.97f, 0.21f);
+            hintRect.anchorMin = new Vector2(0.03f, 0.02f);
+            hintRect.anchorMax = new Vector2(0.97f, 0.17f);
             hintRect.offsetMin = Vector2.zero;
             hintRect.offsetMax = Vector2.zero;
 
@@ -519,35 +645,52 @@ namespace PayDue
             hintText.color = LapakStyle.TextSecondary;
             hintText.raycastTarget = false;
 
-            activeKresekSlot = dropZoneObj.GetComponent<KresekDropSlot>();
-            activeKresekSlot.InitializeMultiSlotVisuals(dropBg, dropOutline, hintText, rowRect, uiFont);
-            activeKresekSlot.OnFishDropped += HandleFishDroppedToKresek;
-            activeKresekSlot.OnSlotReturnRequested += HandleSlotReturnRequested;
+            activeBaskom = dropZoneObj.GetComponent<BaskomStation>();
+            activeBaskom.Initialize(dropBg, dropOutline, pileRect, hintText, parentCanvas);
+            activeBaskom.SetCapacity(Tuning.baskomCapacity);
+            activeBaskom.OnFishDropped += HandleFishDroppedToBaskom;
+            activeBaskom.OnPileFishDraggedOut += HandlePileFishDraggedOut;
+            activeBaskom.OnDropRejected += HandleBaskomDropRejected;
 
-            // Tombol "IKAT & SERAHKAN"
-            GameObject btnObj = new GameObject("TieAndServeButton", typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Button));
-            btnObj.transform.SetParent(ksRect, false);
+            // Tombol aksi IKAT / LEPAS (aset Button_serahkan versi kosong; label dari Unity).
+            GameObject btnAreaObj = new GameObject("ActionButtonArea", typeof(RectTransform));
+            btnAreaObj.transform.SetParent(ksRect, false);
+            RectTransform btnAreaRect = btnAreaObj.GetComponent<RectTransform>();
+            btnAreaRect.anchorMin = new Vector2(0.06f, 0.025f);
+            btnAreaRect.anchorMax = new Vector2(0.94f, 0.31f);
+            btnAreaRect.offsetMin = Vector2.zero;
+            btnAreaRect.offsetMax = Vector2.zero;
+
+            GameObject btnObj = new GameObject("TieAndServeButton", typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Button), typeof(UnityEngine.UI.AspectRatioFitter));
+            btnObj.transform.SetParent(btnAreaRect, false);
             RectTransform btnRect = btnObj.GetComponent<RectTransform>();
-            btnRect.anchorMin = new Vector2(0.03f, 0.035f);
-            btnRect.anchorMax = new Vector2(0.97f, 0.22f);
-            btnRect.offsetMin = Vector2.zero;
-            btnRect.offsetMax = Vector2.zero;
+            StretchFull(btnRect);
+            UnityEngine.UI.AspectRatioFitter btnFitter = btnObj.GetComponent<UnityEngine.UI.AspectRatioFitter>();
+            btnFitter.aspectMode = UnityEngine.UI.AspectRatioFitter.AspectMode.FitInParent;
+            btnFitter.aspectRatio = GetSpriteAspect(actionButtonSprite, ActionButtonAspectFallback);
 
             activeSubmitBg = btnObj.GetComponent<UnityEngine.UI.Image>();
-            activeSubmitBg.color = LapakStyle.ActionDisabled;
+            activeSubmitBg.sprite = actionButtonSprite;
+            activeSubmitBg.color = actionButtonSprite != null ? ActionButtonDisabledTint : LapakStyle.ActionDisabled;
 
             activeSubmitButton = btnObj.GetComponent<UnityEngine.UI.Button>();
             UnityEngine.UI.ColorBlock cb = activeSubmitButton.colors;
             cb.normalColor = Color.white;
             cb.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1f);
             cb.pressedColor = new Color(0.86f, 0.86f, 0.86f, 1f);
-            cb.disabledColor = new Color(0.7f, 0.7f, 0.7f, 0.75f);
+            // Dengan sprite, warna disabled diatur lewat tint Image (lihat RefreshSubmitButtonInteractable)
+            cb.disabledColor = actionButtonSprite != null ? Color.white : new Color(0.7f, 0.7f, 0.7f, 0.75f);
             activeSubmitButton.colors = cb;
-            activeSubmitButton.onClick.AddListener(HandleSubmitClicked);
+            activeSubmitButton.onClick.AddListener(HandleActionButtonClicked);
             activeSubmitButton.interactable = false;
 
-            activeSubmitLabel = CreateLabel(btnRect, "SubmitLabel", "IKAT & SERAHKAN", 23, FontStyle.Bold, LapakStyle.TextPrimary, TextAnchor.MiddleCenter);
-            AddSoftShadow(activeSubmitLabel.gameObject);
+            activeSubmitLabel = CreateLabel(btnRect, "SubmitLabel", "IKAT", 34, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            labelShadow = activeSubmitLabel.gameObject.AddComponent<UnityEngine.UI.Shadow>();
+            labelShadow.effectColor = ActionButtonTextShadow;
+            labelShadow.effectDistance = new Vector2(3f, -3f);
+            labelOutline = activeSubmitLabel.gameObject.AddComponent<UnityEngine.UI.Outline>();
+            labelOutline.effectColor = ActionButtonTextShadow;
+            labelOutline.effectDistance = new Vector2(1.5f, -1.5f);
         }
 
         private void BuildTooltip(RectTransform parent)
@@ -598,6 +741,8 @@ namespace PayDue
             if (isRush && waveBadgeBg != null)
             {
                 StartCoroutine(PunchScaleRoutine(waveBadgeBg.rectTransform, 1.24f, 0.28f));
+                juice?.Play(Tuning.juiceRush);
+                LapakAudio.Play(LapakSfx.RushStart);
             }
         }
 
@@ -617,6 +762,8 @@ namespace PayDue
         private void HandleCustomerExpiredPenalty(Customer expiredCustomer, int penaltyAmount)
         {
             onCustomerExpired?.Invoke();
+            LapakAudio.Play(LapakSfx.Expired);
+            if (juice != null) juice.Play(Tuning.juiceExpired, Tuning.wrongFlashColor);
 
             Vector2 screenPos = expiredCustomer != null
                 ? WorldToCanvasPosition(expiredCustomer.BubbleWorldPosition)
@@ -654,18 +801,22 @@ namespace PayDue
             if (isDragging)
             {
                 onFishGrabbed?.Invoke();
+                juice?.Play(Tuning.juiceGrab);
+                LapakAudio.Play(LapakSfx.FishGrab, 1f, UnityEngine.Random.Range(0.94f, 1.08f));
             }
 
-            if (activeKresekSlot != null)
+            if (activeBaskom != null)
             {
-                activeKresekSlot.SetDragHighlightActive(isDragging);
+                activeBaskom.SetFishDragActive(isDragging);
             }
         }
 
-        private void HandleFishDroppedToKresek(DraggableFishIcon draggedIcon)
+        // === BASKOM: IKAN MASUK / KELUAR ===
+
+        private void HandleFishDroppedToBaskom(DraggableFishIcon draggedIcon)
         {
-            if (AquariumManager.Instance == null || draggedIcon == null || activeKresekSlot == null) return;
-            if (packedFish.Count >= activeKresekSlot.MaxCapacity) return;
+            if (AquariumManager.Instance == null || draggedIcon == null || activeBaskom == null) return;
+            if (activeKresek != null || packedFish.Count >= activeBaskom.Capacity) return;
 
             string fishId = draggedIcon.FishId;
             if (string.IsNullOrEmpty(fishId)) return;
@@ -676,32 +827,42 @@ namespace PayDue
             }
 
             FishData data = GetFishData(fishId);
-            packedFish.Add(new KresekDropSlot.PackedFishEntry
+            float tiltRange = Tuning.pileTiltRange;
+            packedFish.Add(new PackedFishEntry
             {
                 fishId = fishId,
                 displayName = GetDisplayName(fishId, data),
-                sprite = GetFishSprite(data)
+                sprite = GetFishSprite(data),
+                tilt = UnityEngine.Random.Range(-tiltRange, tiltRange)
             });
 
             RemoveSpawnedIcon(draggedIcon);
-            activeKresekSlot.SetPackedFish(packedFish);
-            CustomerManager.Instance?.SetKresekHeldCount(packedFish.Count);
+            activeBaskom.SetPile(packedFish);
+            UpdateHeldFishCount();
 
             onFishDroppedInKresek?.Invoke();
-            StartCoroutine(PunchScaleRoutine(activeKresekSlot.RectTransform, 1.07f, 0.16f));
+            StartCoroutine(PunchScaleRoutine(activeBaskom.RectTransform, 1.07f, 0.16f));
+            if (juice != null)
+            {
+                juice.Play(Tuning.juiceBaskom);
+                juice.Splash(juice.CenterInFx(activeBaskom.RectTransform) + new Vector2(0f, 30f), new Color(0.62f, 0.90f, 1f, 0.9f));
+            }
+            // Nada naik tiap ikan tambahan di baskom (1 -> 3)
+            LapakAudio.Play(LapakSfx.FishSplash, 1f, 0.92f + 0.08f * packedFish.Count);
             RefreshHeaderAndButtons();
         }
 
-        private void HandleSlotReturnRequested(int slotIndex)
+        private void HandlePileFishDraggedOut(int pileIndex)
         {
-            if (slotIndex < 0 || slotIndex >= packedFish.Count || AquariumManager.Instance == null) return;
+            if (pileIndex < 0 || pileIndex >= packedFish.Count || AquariumManager.Instance == null) return;
 
-            KresekDropSlot.PackedFishEntry entry = packedFish[slotIndex];
-            packedFish.RemoveAt(slotIndex);
+            PackedFishEntry entry = packedFish[pileIndex];
+            packedFish.RemoveAt(pileIndex);
 
             AquariumManager.Instance.AddFish(entry.fishId, 1);
-            activeKresekSlot?.SetPackedFish(packedFish);
-            CustomerManager.Instance?.SetKresekHeldCount(packedFish.Count);
+            LapakAudio.Play(LapakSfx.FishSplash, 0.6f, 1.15f);
+            activeBaskom?.SetPile(packedFish);
+            UpdateHeldFishCount();
             RefreshHeaderAndButtons();
         }
 
@@ -713,30 +874,256 @@ namespace PayDue
                 {
                     AquariumManager.Instance.AddFish(packedFish[i].fishId, 1);
                 }
+                for (int i = 0; i < kresekFish.Count; i++)
+                {
+                    AquariumManager.Instance.AddFish(kresekFish[i].fishId, 1);
+                }
             }
 
             packedFish.Clear();
-            activeKresekSlot?.ClearVisual();
-            CustomerManager.Instance?.SetKresekHeldCount(0);
+            kresekFish.Clear();
+            DestroyActiveKresek();
+            activeBaskom?.SetPile(packedFish);
+            activeBaskom?.SetLocked(false);
+            UpdateHeldFishCount();
             RefreshHeaderAndButtons();
         }
 
-        private void HandleSubmitClicked()
+        private void UpdateHeldFishCount()
         {
-            if (isHandoverAnimating || packedFish.Count == 0 || CustomerManager.Instance == null) return;
+            if (CustomerManager.Instance == null) return;
+            List<string> held = new List<string>(packedFish.Count + kresekFish.Count);
+            for (int i = 0; i < packedFish.Count; i++) held.Add(packedFish[i].fishId);
+            for (int i = 0; i < kresekFish.Count; i++) held.Add(kresekFish[i].fishId);
+            CustomerManager.Instance.SetHeldFish(held);
+        }
 
-            Customer targetCustomer = CustomerManager.Instance.CurrentCustomer;
-            if (targetCustomer == null || !targetCustomer.IsWaitingAtCounter) return;
+        // === TOMBOL IKAT / LEPAS ===
 
-            // Bekukan timer pelanggan seketika agar pemain tidak pernah rugi waktu saat animasi meluncur
+        private void HandleActionButtonClicked()
+        {
+            if (activeKresek == null)
+            {
+                TieBaskomIntoKresek();
+            }
+            else if (!activeKresek.IsDragging)
+            {
+                ReleaseKresekToAquarium();
+            }
+        }
+
+        /// <summary>
+        /// IKAT: semua ikan di baskom dipindah ke satu kresek bening yang menunggu di baskom.
+        /// </summary>
+        private void TieBaskomIntoKresek()
+        {
+            if (packedFish.Count == 0 || activeBaskom == null || kresekHomeRect == null) return;
+
+            kresekFish.Clear();
+            kresekFish.AddRange(packedFish);
+            packedFish.Clear();
+            activeBaskom.SetPile(packedFish);
+            activeBaskom.SetLocked(true);
+
+            GameObject kresekObj = new GameObject("KresekTerikat", typeof(RectTransform));
+            activeKresek = kresekObj.AddComponent<KresekItem>();
+            activeKresek.Build(
+                kresekHomeRect,
+                parentCanvas,
+                customKresekSprite != null ? customKresekSprite : GetRuntimeKresekSprite(),
+                kresekFish,
+                Tuning.kresekSize);
+            activeKresek.OnDragStarted += HandleKresekDragStarted;
+            activeKresek.OnDragMoved += HandleKresekDragMoved;
+            activeKresek.OnReleased += HandleKresekReleased;
+
+            onKresekTiedAndThrown?.Invoke();
+            StartCoroutine(TiePopRoutine(activeKresek.RectTransform));
+            juice?.Play(Tuning.juiceTie);
+            LapakAudio.Play(LapakSfx.Tie);
+
+            // Acep packing lalu kewalahan; makin banyak ikan / Jam Ramai makin heboh (tidak memblokir input)
+            if (AcepCounterAnimator.Instance != null)
+            {
+                int acepIntensity = (kresekFish.Count - 1) + (isRushActive ? 1 : 0);
+                AcepCounterAnimator.Instance.PlayPackAndStruggle(acepIntensity);
+            }
+
+            UpdateHeldFishCount();
+            RefreshHeaderAndButtons();
+        }
+
+        /// <summary>
+        /// LEPAS: kresek dibuka, ikannya kembali ke akuarium, baskom bisa diisi lagi.
+        /// </summary>
+        private void ReleaseKresekToAquarium()
+        {
+            if (AquariumManager.Instance != null)
+            {
+                for (int i = 0; i < kresekFish.Count; i++)
+                {
+                    AquariumManager.Instance.AddFish(kresekFish[i].fishId, 1);
+                }
+            }
+
+            kresekFish.Clear();
+            DestroyActiveKresek();
+            activeBaskom?.SetLocked(false);
+            UpdateHeldFishCount();
+            RefreshHeaderAndButtons();
+
+            juice?.Play(Tuning.juiceRelease);
+            LapakAudio.Play(LapakSfx.Release);
+            AcepCounterAnimator.Instance?.PlayNgomel();
+        }
+
+        private IEnumerator TiePopRoutine(RectTransform bag)
+        {
+            float elapsed = 0f;
+            float duration = tiePopDuration;
+            while (elapsed < duration && bag != null)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float sx = t < 0.5f ? Mathf.Lerp(1f, 1.28f, t * 2f) : Mathf.Lerp(1.28f, 0.86f, (t - 0.5f) * 2f);
+                float sy = t < 0.5f ? Mathf.Lerp(1f, 0.76f, t * 2f) : Mathf.Lerp(0.76f, 1.20f, (t - 0.5f) * 2f);
+                float rot = Mathf.Sin(t * Mathf.PI * 3f) * 14f;
+                bag.localScale = new Vector3(sx, sy, 1f);
+                bag.localRotation = Quaternion.Euler(0f, 0f, rot);
+                yield return null;
+            }
+
+            if (bag != null)
+            {
+                bag.localScale = Vector3.one;
+                bag.localRotation = Quaternion.identity;
+            }
+        }
+
+        private void DestroyActiveKresek()
+        {
+            if (activeKresek == null) return;
+            DetachKresekEvents(activeKresek);
+            ClearCustomerHighlight();
+            Destroy(activeKresek.gameObject);
+            activeKresek = null;
+        }
+
+        private void DetachKresekEvents(KresekItem kresek)
+        {
+            if (kresek == null) return;
+            kresek.OnDragStarted -= HandleKresekDragStarted;
+            kresek.OnDragMoved -= HandleKresekDragMoved;
+            kresek.OnReleased -= HandleKresekReleased;
+        }
+
+        // === KRESEK DISERET KE PELANGGAN ===
+
+        private void HandleKresekDragStarted(KresekItem kresek)
+        {
+            LapakAudio.Play(LapakSfx.KresekPickup, 1f, UnityEngine.Random.Range(0.95f, 1.06f));
+            RefreshSubmitButtonInteractable();
+        }
+
+        private void HandleBaskomDropRejected()
+        {
+            if (activeBaskom == null) return;
+            LapakAudio.Play(LapakSfx.BaskomReject);
+            StartCoroutine(ShakeRectRoutine(activeBaskom.RectTransform, 9f, 0.22f));
+        }
+
+        private void HandleCustomerArrivedAtCounter(Customer customer)
+        {
+            LapakAudio.Play(LapakSfx.CustomerArrive, 0.55f, UnityEngine.Random.Range(0.95f, 1.08f));
+        }
+
+        /// <summary>Goyang horizontal singkat (tanda "tidak bisa"), kembali tepat ke posisi semula.</summary>
+        private IEnumerator ShakeRectRoutine(RectTransform rect, float amplitude, float duration)
+        {
+            if (rect == null) yield break;
+            Vector2 rest = rect.anchoredPosition;
+            float t = 0f;
+            while (t < duration && rect != null)
+            {
+                t += Time.unscaledDeltaTime;
+                float k = 1f - Mathf.Clamp01(t / duration);
+                rect.anchoredPosition = rest + new Vector2(Mathf.Sin(t * 70f) * amplitude * k, 0f);
+                yield return null;
+            }
+            if (rect != null) rect.anchoredPosition = rest;
+        }
+
+        private void HandleKresekDragMoved(KresekItem kresek, Vector2 screenPos)
+        {
+            Customer target = FindReceivingCustomerAt(screenPos);
+            if (target == highlightedCustomer) return;
+
+            ClearCustomerHighlight();
+            highlightedCustomer = target;
+            if (highlightedCustomer != null)
+            {
+                highlightedCustomer.SetHandoverHighlight(true);
+            }
+        }
+
+        private void HandleKresekReleased(KresekItem kresek, Vector2 screenPos)
+        {
+            Customer target = FindReceivingCustomerAt(screenPos);
+            ClearCustomerHighlight();
+
+            if (target == null)
+            {
+                kresek.ReturnHome(Tuning.kresekReturnDuration);
+                LapakAudio.Play(LapakSfx.KresekReturn);
+                RefreshSubmitButtonInteractable();
+                return;
+            }
+
+            DeliverKresekTo(target, kresek);
+        }
+
+        private Customer FindReceivingCustomerAt(Vector2 screenPos)
+        {
+            if (CustomerManager.Instance == null) return null;
+
+            IReadOnlyList<Customer> queue = CustomerManager.Instance.ActiveQueue;
+            for (int i = 0; i < queue.Count; i++)
+            {
+                Customer c = queue[i];
+                if (c != null && c.CanReceiveKresek && c.ContainsScreenPoint(screenPos))
+                {
+                    return c;
+                }
+            }
+            return null;
+        }
+
+        private void ClearCustomerHighlight()
+        {
+            if (highlightedCustomer != null)
+            {
+                highlightedCustomer.SetHandoverHighlight(false);
+            }
+            highlightedCustomer = null;
+        }
+
+        /// <summary>
+        /// Kresek dilepas di pelanggan: nilai cocok/salah, baskom langsung kosong & terbuka lagi,
+        /// lalu animasi lempar + pembayaran.
+        /// </summary>
+        private void DeliverKresekTo(Customer targetCustomer, KresekItem kresek)
+        {
+            if (targetCustomer == null || kresek == null || CustomerManager.Instance == null) return;
+
+            // Bekukan kesabaran pelanggan seketika agar pemain tidak rugi waktu saat animasi
             targetCustomer.FreezeForHandover();
 
-            List<string> submittedIds = new List<string>(packedFish.Count);
-            List<Sprite> submittedSprites = new List<Sprite>(packedFish.Count);
-            for (int i = 0; i < packedFish.Count; i++)
+            List<string> submittedIds = new List<string>(kresekFish.Count);
+            List<Sprite> submittedSprites = new List<Sprite>(kresekFish.Count);
+            for (int i = 0; i < kresekFish.Count; i++)
             {
-                submittedIds.Add(packedFish[i].fishId);
-                submittedSprites.Add(packedFish[i].sprite);
+                submittedIds.Add(kresekFish[i].fishId);
+                submittedSprites.Add(kresekFish[i].sprite);
             }
 
             bool isMatch = targetCustomer.Order != null && targetCustomer.Order.Matches(submittedIds);
@@ -752,7 +1139,7 @@ namespace PayDue
                 basePayment = targetCustomer.Order.CalculateTotalBasePrice(GetFishData, fallbackFishPrice);
                 if (patienceRatio >= CustomerManager.Instance.QuickServeThreshold)
                 {
-                    quickTip = Mathf.Max(10, Mathf.RoundToInt(basePayment * CustomerManager.Instance.QuickServeTipRatio));
+                    quickTip = Mathf.Max(Tuning.quickServeTipMinimum, Mathf.RoundToInt(basePayment * CustomerManager.Instance.QuickServeTipRatio));
                 }
 
                 predictedStreak = CustomerManager.Instance.Stats.currentStreak + 1;
@@ -766,16 +1153,21 @@ namespace PayDue
                 basePayment = wrongFishPayment;
             }
 
-            // Kosongkan kresek langsung (ikan sudah terpakai, baik benar maupun salah)
-            packedFish.Clear();
-            activeKresekSlot?.ClearVisual();
-            CustomerManager.Instance?.SetKresekHeldCount(0);
+            Vector2 startPos = ScreenToOverlayPosition(kresek.GetScreenPosition());
+
+            // Kresek sudah terpakai (benar maupun salah); baskom langsung bisa diisi lagi
+            kresekFish.Clear();
+            DestroyActiveKresek();
+            activeBaskom?.SetLocked(false);
+            UpdateHeldFishCount();
             RefreshHeaderAndButtons();
 
-            onKresekTiedAndThrown?.Invoke();
+            LapakAudio.Play(LapakSfx.Throw);
             StartCoroutine(PlayBalatroHandoverRoutine(
                 targetCustomer,
                 submittedSprites,
+                submittedIds,
+                startPos,
                 isMatch,
                 basePayment,
                 quickTip,
@@ -783,41 +1175,34 @@ namespace PayDue
                 predictedStreak));
         }
 
-        // === ANIMASI BALATRO: IKAT -> LUNCUR BUSUR -> IMPACT & SCORE POP ===
+        private Vector2 ScreenToOverlayPosition(Vector2 screenPos)
+        {
+            if (fxOverlayRoot == null) return screenPos;
+            Camera cam = parentCanvas != null && parentCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? parentCanvas.worldCamera : null;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(fxOverlayRoot, screenPos, cam, out Vector2 local);
+            return local;
+        }
+
+        // === ANIMASI BALATRO: LUNCUR BUSUR -> IMPACT & SCORE POP ===
 
         private IEnumerator PlayBalatroHandoverRoutine(
             Customer targetCustomer,
             List<Sprite> packedSprites,
+            List<string> deliveredFishIds,
+            Vector2 startPos,
             bool isMatch,
             int basePayment,
             int quickTip,
             int streakBonus,
             int predictedStreak)
         {
-            isHandoverAnimating = true;
-            RefreshSubmitButtonInteractable();
 
-            Vector2 startPos = GetRectCenterInOverlay(activeKresekSlot != null ? activeKresekSlot.RectTransform : null);
             Vector2 endPos = targetCustomer != null
                 ? WorldToCanvasPosition(targetCustomer.HandoverTargetWorldPosition)
                 : new Vector2(180f, 130f);
 
             RectTransform flyingBag = CreateFlyingKresekVisual(startPos, packedSprites);
-
-            // Beat 1: Ikat Pop (squash & stretch cepat + goyang rotasi kencang)
-            float elapsed = 0f;
-            while (elapsed < tiePopDuration)
-            {
-                elapsed += Time.deltaTime;
-                float t = Mathf.Clamp01(elapsed / tiePopDuration);
-                float sx = t < 0.5f ? Mathf.Lerp(1f, 1.28f, t * 2f) : Mathf.Lerp(1.28f, 0.86f, (t - 0.5f) * 2f);
-                float sy = t < 0.5f ? Mathf.Lerp(1f, 0.76f, t * 2f) : Mathf.Lerp(0.76f, 1.20f, (t - 0.5f) * 2f);
-                float rot = Mathf.Sin(t * Mathf.PI * 3f) * 14f;
-
-                flyingBag.localScale = new Vector3(sx, sy, 1f);
-                flyingBag.localRotation = Quaternion.Euler(0f, 0f, rot);
-                yield return null;
-            }
+            float elapsed;
 
             // Beat 2: Luncur dalam kurva busur (parabolic arc) menuju pelanggan
             elapsed = 0f;
@@ -856,9 +1241,10 @@ namespace PayDue
                 MoneyManager.Instance.AddMoney(totalEarned);
             }
 
+            int wrongPenalty = 0;
             if (CustomerManager.Instance != null)
             {
-                CustomerManager.Instance.RecordHandoverResult(isMatch, basePayment, totalTip);
+                wrongPenalty = CustomerManager.Instance.RecordHandoverResult(isMatch, basePayment, totalTip, deliveredFishIds);
                 CustomerManager.Instance.NotifyCustomerServed(targetCustomer, isMatch);
             }
 
@@ -871,25 +1257,70 @@ namespace PayDue
                 onOrderSuccess?.Invoke();
                 SpawnBalatroFloatingBadge(popAnchor, $"+Rp{basePayment:N0}", LapakStyle.SuccessMint, 34, -6f, false);
 
+                LapakAudio.Play(LapakSfx.Correct);
+                AcepCounterAnimator.Instance?.PlayLega();
+                if (juice != null)
+                {
+                    LapakTuning tn = Tuning;
+                    juice.Play(tn.juiceCorrect, tn.correctFlashColor);
+                    juice.CoinBurst(popAnchor, rentBarContainer, juice.CoinCountFor(totalEarned), tn.juiceCorrect.hitStop, HandleCoinArrived);
+                }
+
                 if (quickTip > 0)
                 {
                     onOrderTipBonus?.Invoke();
+                    LapakAudio.Play(LapakSfx.QuickTip, 0.9f);
                     StartCoroutine(DelayedFloatingBadge(0.09f, popAnchor + new Vector2(56f, 44f), $"CEPAT! +Rp{quickTip:N0}", LapakStyle.GoldAccent, 26, 7f));
                 }
 
                 if (streakBonus > 0)
                 {
+                    LapakAudio.Play(LapakSfx.Streak, 0.9f, 1f + Mathf.Min(0.3f, 0.05f * (predictedStreak - 2)));
                     StartCoroutine(DelayedFloatingBadge(0.17f, popAnchor + new Vector2(-42f, 82f), $"x{predictedStreak} STREAK! +Rp{streakBonus:N0}", new Color(1f, 0.70f, 0.22f, 1f), 23, -4f));
                 }
             }
             else
             {
                 onOrderWrong?.Invoke();
-                SpawnBalatroFloatingBadge(popAnchor, "SALAH! Rp0", LapakStyle.DangerRed, 32, 6f, true);
+                LapakAudio.Play(LapakSfx.Wrong);
+                if (juice != null) juice.Play(Tuning.juiceWrong, Tuning.wrongFlashColor);
+                if (targetCustomer != null) StartCoroutine(ShakeCustomerRoutine(targetCustomer.transform, 0.12f, 0.3f));
+                string wrongText = wrongPenalty > 0 ? $"SALAH! -Rp{wrongPenalty:N0}" : "SALAH! Rp0";
+                SpawnBalatroFloatingBadge(popAnchor, wrongText, LapakStyle.DangerRed, 32, 6f, true);
             }
 
-            isHandoverAnimating = false;
             RefreshHeaderAndButtons();
+        }
+
+        private void HandleCoinArrived(int index, int total)
+        {
+            // Bunyi koin naik bertahap supaya rentetan terasa "mengisi"
+            float pitch = 1f + 0.5f * (index / (float)Mathf.Max(1, total));
+            LapakAudio.Play(LapakSfx.CoinTick, 0.6f, pitch);
+
+            if (rentBarContainer != null && Time.unscaledTime - lastRentPunchTime > 0.06f)
+            {
+                lastRentPunchTime = Time.unscaledTime;
+                StartCoroutine(PunchScaleRoutine(rentBarContainer, 1.06f, 0.1f));
+            }
+        }
+
+        /// <summary>Pelanggan yang menerima kresek salah bergidik (posisi visual kembali tepat).</summary>
+        private IEnumerator ShakeCustomerRoutine(Transform target, float amplitude, float duration)
+        {
+            if (target == null) yield break;
+            float t = 0f;
+            Vector3 lastOffset = Vector3.zero;
+            while (t < duration && target != null)
+            {
+                t += Time.unscaledDeltaTime;
+                float k = 1f - Mathf.Clamp01(t / duration);
+                Vector3 offset = new Vector3(Mathf.Sin(t * 60f) * amplitude * k, 0f, 0f);
+                target.position += offset - lastOffset;
+                lastOffset = offset;
+                yield return null;
+            }
+            if (target != null) target.position -= lastOffset;
         }
 
         private RectTransform CreateFlyingKresekVisual(Vector2 startPos, List<Sprite> packedSprites)
@@ -1021,15 +1452,7 @@ namespace PayDue
         {
             if (AquariumManager.Instance == null || swimmingTankRect == null) return;
 
-            IReadOnlyList<FishStack> items = AquariumManager.Instance.Items;
-            Dictionary<string, int> targetVisible = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-            for (int i = 0; i < items.Count; i++)
-            {
-                FishStack stack = items[i];
-                if (stack == null || stack.jumlah <= 0) continue;
-                targetVisible[stack.idIkan] = Mathf.Min(stack.jumlah, maxVisibleFishPerType);
-            }
+            Dictionary<string, int> targetVisible = BuildVisibleFishTargets(out _);
 
             // Hapus kelebihan ikan visual (tanpa mereset ikan lain yang sedang berenang mulus!)
             for (int i = spawnedIcons.Count - 1; i >= 0; i--)
@@ -1060,8 +1483,59 @@ namespace PayDue
 
             if (emptyTankText != null)
             {
-                emptyTankText.gameObject.SetActive(AquariumManager.Instance.TotalFishCount == 0 && packedFish.Count == 0);
+                emptyTankText.gameObject.SetActive(AquariumManager.Instance.TotalFishCount == 0 && packedFish.Count + kresekFish.Count == 0);
             }
+        }
+
+        /// <summary>
+        /// Bagi jatah ikan yang tampil (maxVisibleFish) bergiliran antar jenis, supaya tiap jenis
+        /// tetap terlihat. hiddenCount = ikan di stok yang tidak ditampilkan (ditulis +N).
+        /// </summary>
+        private Dictionary<string, int> BuildVisibleFishTargets(out int hiddenCount)
+        {
+            Dictionary<string, int> visible = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, int> stock = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            List<string> order = new List<string>();
+            hiddenCount = 0;
+            if (AquariumManager.Instance == null) return visible;
+
+            IReadOnlyList<FishStack> items = AquariumManager.Instance.Items;
+            int total = 0;
+            for (int i = 0; i < items.Count; i++)
+            {
+                FishStack stack = items[i];
+                if (stack == null || stack.jumlah <= 0) continue;
+                if (!stock.ContainsKey(stack.idIkan))
+                {
+                    stock[stack.idIkan] = 0;
+                    visible[stack.idIkan] = 0;
+                    order.Add(stack.idIkan);
+                }
+                stock[stack.idIkan] += stack.jumlah;
+                total += stack.jumlah;
+            }
+
+            int budget = Mathf.Max(1, maxVisibleFish);
+            bool added = true;
+            while (budget > 0 && added)
+            {
+                added = false;
+                for (int i = 0; i < order.Count && budget > 0; i++)
+                {
+                    string id = order[i];
+                    if (visible[id] < stock[id])
+                    {
+                        visible[id]++;
+                        budget--;
+                        added = true;
+                    }
+                }
+            }
+
+            int shown = 0;
+            foreach (KeyValuePair<string, int> kv in visible) shown += kv.Value;
+            hiddenCount = Mathf.Max(0, total - shown);
+            return visible;
         }
 
         private void SpawnSwimmingFish(string fishId)
@@ -1074,6 +1548,7 @@ namespace PayDue
             int price = data != null ? data.sellPrice : fallbackFishPrice;
 
             icon.Setup(fishId, 1, GetFishSprite(data), parentCanvas, displayName, price);
+            icon.ApplyTuning(Tuning);
             icon.EnableSwimming(swimmingTankRect, true);
             icon.OnHoverChanged += HandleFishHovered;
             icon.OnDragStateChanged += HandleFishDragStateChanged;
@@ -1084,7 +1559,9 @@ namespace PayDue
         {
             if (draggableFishPrefab != null)
             {
-                return Instantiate(draggableFishPrefab, swimmingTankRect);
+                DraggableFishIcon fromPrefab = Instantiate(draggableFishPrefab, swimmingTankRect);
+                ((RectTransform)fromPrefab.transform).sizeDelta = swimmingFishSize;
+                return fromPrefab;
             }
 
             GameObject root = new GameObject("SwimmingFish", typeof(RectTransform), typeof(CanvasGroup));
@@ -1147,7 +1624,7 @@ namespace PayDue
             int totalInTank = AquariumManager.Instance.TotalFishCount;
             if (remainingFishText != null)
             {
-                int totalRemaining = totalInTank + packedFish.Count;
+                int totalRemaining = totalInTank + packedFish.Count + kresekFish.Count;
                 remainingFishText.text = $"Sisa Ikan: {totalRemaining}";
                 remainingFishText.color = totalRemaining > 0 ? LapakStyle.SuccessMint : LapakStyle.GoldAccent;
             }
@@ -1162,6 +1639,22 @@ namespace PayDue
                 FishData data = GetFishData(stack.idIkan);
                 CreateStockChip(stockStripContainer, GetDisplayName(stack.idIkan, data), stack.jumlah, GetFishSprite(data));
                 shown++;
+            }
+
+            BuildVisibleFishTargets(out int hiddenFish);
+            if (hiddenFish > 0)
+            {
+                GameObject moreChip = new GameObject("HiddenFishChip", typeof(RectTransform), typeof(UnityEngine.UI.Text));
+                moreChip.transform.SetParent(stockStripContainer, false);
+                moreChip.GetComponent<RectTransform>().sizeDelta = new Vector2(70f, 32f);
+                UnityEngine.UI.Text more = moreChip.GetComponent<UnityEngine.UI.Text>();
+                more.font = uiFont;
+                more.fontSize = 20;
+                more.fontStyle = FontStyle.Bold;
+                more.alignment = TextAnchor.MiddleCenter;
+                more.color = LapakStyle.GoldAccent;
+                more.text = $"+{hiddenFish}";
+                more.raycastTarget = false;
             }
 
             if (shown == 0)
@@ -1189,7 +1682,8 @@ namespace PayDue
             chipRect.sizeDelta = new Vector2(180f, 34f);
 
             UnityEngine.UI.Image bg = chip.GetComponent<UnityEngine.UI.Image>();
-            bg.color = LapakStyle.HudPill;
+            // Chip gelap transparan supaya menyatu dengan plat logam frame akuarium
+            bg.color = new Color(0.10f, 0.15f, 0.18f, 0.55f);
             bg.raycastTarget = false;
 
             UnityEngine.UI.HorizontalLayoutGroup layout = chip.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>();
@@ -1224,14 +1718,17 @@ namespace PayDue
         {
             if (frontOrderHeaderText != null)
             {
-                Customer front = CustomerManager.Instance != null ? CustomerManager.Instance.CurrentCustomer : null;
-                if (front != null && front.IsWaitingAtCounter && front.Order != null)
+                CustomerManager cm = CustomerManager.Instance;
+                int waitingAtCounter = cm != null ? cm.CustomersWaitingAtCounter : 0;
+                int seats = cm != null ? cm.CounterSeatCount : 1;
+                int inLine = cm != null ? cm.WaitingLineCount : 0;
+                if (waitingAtCounter > 0)
                 {
-                    int qty = front.Order.TotalFishCount;
-                    frontOrderHeaderText.text = $"Pelanggan Depan · Pesan {qty} Ikan";
+                    string lineText = inLine > 0 ? $"  ·  Antre {inLine}" : string.Empty;
+                    frontOrderHeaderText.text = $"Di Konter {waitingAtCounter}/{seats}{lineText}";
                     frontOrderHeaderText.color = LapakStyle.GoldAccent;
                 }
-                else if (front != null)
+                else if (cm != null && cm.ActiveQueue.Count > 0)
                 {
                     frontOrderHeaderText.text = "Pelanggan sedang menuju kasir...";
                     frontOrderHeaderText.color = LapakStyle.TextSecondary;
@@ -1245,7 +1742,7 @@ namespace PayDue
 
             if (remainingFishText != null && AquariumManager.Instance != null)
             {
-                int totalRemaining = AquariumManager.Instance.TotalFishCount + packedFish.Count;
+                int totalRemaining = AquariumManager.Instance.TotalFishCount + packedFish.Count + kresekFish.Count;
                 remainingFishText.text = $"Sisa Ikan: {totalRemaining}";
             }
 
@@ -1256,16 +1753,54 @@ namespace PayDue
         {
             if (activeSubmitButton == null) return;
 
-            Customer front = CustomerManager.Instance != null ? CustomerManager.Instance.CurrentCustomer : null;
-            bool canSubmit = !isHandoverAnimating &&
-                             packedFish.Count > 0 &&
-                             front != null &&
-                             front.IsWaitingAtCounter;
+            // IKAT saat belum ada kresek (butuh >=1 ikan di baskom); LEPAS saat kresek menunggu di baskom
+            bool hasKresek = activeKresek != null;
+            bool canAct = hasKresek ? !activeKresek.IsDragging : packedFish.Count > 0;
 
-            activeSubmitButton.interactable = canSubmit;
+            activeSubmitButton.interactable = canAct;
+
+            string label = hasKresek ? "LEPAS" : "IKAT";
+            if (activeSubmitLabel != null && activeSubmitLabel.text != label)
+            {
+                activeSubmitLabel.text = label;
+            }
+
+            Color shadowColor = hasKresek ? ReleaseButtonTextShadow : ActionButtonTextShadow;
+            if (labelShadow != null && labelShadow.effectColor != shadowColor) labelShadow.effectColor = shadowColor;
+            if (labelOutline != null && labelOutline.effectColor != shadowColor) labelOutline.effectColor = shadowColor;
+
             if (activeSubmitBg != null)
             {
-                activeSubmitBg.color = canSubmit ? LapakStyle.ActionGreen : LapakStyle.ActionDisabled;
+                if (actionButtonSprite != null)
+                {
+                    Sprite wanted = hasKresek && releaseButtonSprite != null ? releaseButtonSprite : actionButtonSprite;
+                    if (activeSubmitBg.sprite != wanted) activeSubmitBg.sprite = wanted;
+                    activeSubmitBg.color = canAct ? Color.white : ActionButtonDisabledTint;
+                }
+                else
+                {
+                    activeSubmitBg.color = canAct
+                        ? (hasKresek ? LapakStyle.DangerRed : LapakStyle.ActionGreen)
+                        : LapakStyle.ActionDisabled;
+                }
+            }
+
+            int hintKey = hasKresek ? -1 : packedFish.Count;
+            if (activeBaskom != null && hintKey != lastHintKey)
+            {
+                lastHintKey = hintKey;
+                if (hasKresek)
+                {
+                    activeBaskom.SetHint("Seret kresek ke pelanggan  ·  LEPAS = batal", LapakStyle.GoldAccent);
+                }
+                else if (packedFish.Count == 0)
+                {
+                    activeBaskom.SetHint($"Seret ikan ke baskom (maks {activeBaskom.Capacity})", LapakStyle.TextSecondary);
+                }
+                else
+                {
+                    activeBaskom.SetHint($"Baskom {packedFish.Count}/{activeBaskom.Capacity}  ·  tekan IKAT", LapakStyle.TextPrimary);
+                }
             }
         }
 
@@ -1407,6 +1942,63 @@ namespace PayDue
             }
 
             return runtimeFallbackSprite;
+        }
+
+        private static float GetSpriteAspect(Sprite sprite, float fallback)
+        {
+            if (sprite == null || sprite.rect.height <= 0f) return fallback;
+            return sprite.rect.width / sprite.rect.height;
+        }
+
+        /// <summary>
+        /// PLACEHOLDER baskom plastik (tampak samping, mulut lebar) sampai tim art mengirim sprite final.
+        /// </summary>
+        private Sprite GetRuntimeBaskomSprite()
+        {
+            if (runtimeBaskomSprite != null) return runtimeBaskomSprite;
+
+            const int w = 48;
+            const int h = 28;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            Color[] pixels = new Color[w * h];
+
+            Color outline = new Color(0.08f, 0.20f, 0.36f, 1f);
+            Color body = new Color(0.22f, 0.52f, 0.86f, 1f);
+            Color bodyShade = new Color(0.16f, 0.40f, 0.70f, 1f);
+            Color rim = new Color(0.45f, 0.72f, 0.98f, 1f);
+            Color inside = new Color(0.10f, 0.28f, 0.50f, 1f);
+
+            for (int y = 0; y < h; y++)
+            {
+                // Badan meruncing ke bawah: lebar penuh di atas (y=h-1), lebih sempit di dasar (y=0)
+                float t = y / (float)(h - 1);
+                float halfW = Mathf.Lerp(17f, 23.5f, t);
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = Mathf.Abs(x - (w - 1) * 0.5f);
+                    Color c = Color.clear;
+                    if (dx <= halfW)
+                    {
+                        bool edge = dx > halfW - 1.2f || y == 0;
+                        if (y >= h - 6)
+                        {
+                            // Bibir baskom + bagian dalam yang terlihat
+                            c = (y >= h - 3) ? rim : inside;
+                            if (y == h - 1 || dx > halfW - 1.2f) c = outline;
+                        }
+                        else
+                        {
+                            c = edge ? outline : (dx > halfW * 0.6f ? bodyShade : body);
+                        }
+                    }
+                    pixels[y * w + x] = c;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            runtimeBaskomSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 32f);
+            return runtimeBaskomSprite;
         }
 
         /// <summary>

@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27c2e31d19c55d043871d1eb7c8a2556, type: 3}
+  m_Name: LapakUISkin
+  m_EditorClassIdentifier: Assembly-CSharp::PayDue.LapakUISkin
+  fontRegular: {fileID: 11400000, guid: 95660e0d85b7e7241a37b0a528a0f286, type: 2}
+  fontBold: {fileID: 11400000, guid: 819ae97e500480644930ec572a26e8b5, type: 2}
+  fontExtraBold: {fileID: 11400000, guid: 4c8c9de4f2a888c4c9225d0c683bb6e8, type: 2}
+  bubbleBody: {fileID: 21300000, guid: ca3db538739ee604085489f99397fc9c, type: 3}
+  bubbleTail: {fileID: 21300000, guid: bbd13574948510142b4689626184a8cd, type: 3}
+  bubbleTailOverlapPx: 43
+  bubbleDisplayHeight: 96
+  bubbleSlotSize: {x: 66, y: 44}
+  bubbleSlotGap: 6
+  bubbleSlotPaddingX: 6
+  bubbleAnchorWorldOffset: {x: 0, y: 0.9}
+  bubbleHighlightScale: 1.15
+  patienceFrame: {fileID: 21300000, guid: d07674a7e314092478f65da8a1306b26, type: 3}
+  patienceTrackInsetPx: {x: 65, y: 65, z: 65, w: 64}
+  patienceGapPx: 42
+  patienceTrackColor: {r: 1, g: 1, b: 1, a: 1}
+  patienceHigh: {r: 0.24, g: 0.8, b: 0.4, a: 1}
+  patienceMid: {r: 0.98, g: 0.76, b: 0.18, a: 1}
+  patienceLow: {r: 0.64, g: 0, b: 0.01, a: 1}
+  patienceWarningRatio: 0.28
+  recapFrame: {fileID: 21300000, guid: 7a1a7a547f0d369479931229f2cee255, type: 3}
+  buttonBlank: {fileID: 21300000, guid: f015a7136dc66d94c833d253c2039e69, type: 3}
+  coin: {fileID: 21300000, guid: 14850b716954ed441a03e89039ca79a0, type: 3}
+  recapScale: 0.75
+  recapMaxScreenFraction: 0.92
+  recapMockupWidth: 605
+  recapRowHeight: 102
+  recapMinRowHeight: 56
+  textDark: {r: 0.23921569, g: 0.28235295, b: 0.32941177, a: 1}
+  textMuted: {r: 0.4392157, g: 0.47058824, b: 0.50980395, a: 1}
+  amountGold: {r: 0.9098039, g: 0.6901961, b: 0.1882353, a: 1}
+  amountRed: {r: 0.8509804, g: 0.2784314, b: 0.24705882, a: 1}
+  lineColor: {r: 0.54901963, g: 0.5803922, b: 0.61960787, a: 1}
+  titleOutline: {r: 0.20392157, g: 0.22745098, b: 0.2509804, a: 1}
+  buttonTextOutline: {r: 0.21568628, g: 0.47058824, b: 0.4509804, a: 1}
+  rentFill: {r: 0.36862746, g: 0.91764706, b: 0.83137256, a: 1}
+  rentTrack: {r: 0.73333335, g: 0.7647059, b: 0.79607844, a: 1}

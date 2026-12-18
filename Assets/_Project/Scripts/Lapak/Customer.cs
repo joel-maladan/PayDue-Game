@@ -25,10 +25,6 @@ namespace PayDue
 
         [Header("Visual (Opsional - otomatis dibuat jika kosong)")]
         [SerializeField] private SpriteRenderer bodyRenderer;
-        [SerializeField] private SpriteRenderer bubbleRenderer;
-        [SerializeField] private Transform patienceBarRoot;
-        [SerializeField] private Transform patienceFillTransform;
-        [SerializeField] private SpriteRenderer patienceFillRenderer;
 
         [Header("Pengaturan Gerak 2D Side-View")]
         [SerializeField, Min(0.5f)] private float walkSpeed = 3.8f;
@@ -36,10 +32,9 @@ namespace PayDue
         [SerializeField, Min(0f)] private float walkBobFrequency = 10f;
         [SerializeField] private bool defaultFacingLeft = false;
 
-        [Header("Pengaturan Visual Placeholder")]
+        [Header("Bubble Pesanan (UI di Canvas, lihat LapakUISkin)")]
+        [Tooltip("Perkiraan titik tengah bubble di dunia, dipakai untuk posisi efek pop skor.")]
         [SerializeField] private Vector3 bubbleOffset = new Vector3(0f, 1.55f, 0f);
-        [SerializeField] private Vector3 patienceBarOffset = new Vector3(0f, 0.94f, 0f);
-        [SerializeField] private float patienceBarWidth = 1.25f;
 
         private CustomerOrder currentOrder;
         private float maxPatience = 16f;
@@ -48,24 +43,20 @@ namespace PayDue
         private CustomerState state = CustomerState.WalkingToSlot;
 
         private int queueSlotIndex;
+        private bool assignedToCounter;
         private Vector3 targetSlotPosition;
         private Vector3 exitPosition;
         private float baseY;
         private float walkTimer;
-        private float pulseTimer;
         private bool isPatienceFrozen;
+        private bool isHandoverHighlighted;
         private Color baseBodyColor = Color.white;
 
         private Camera mainCamera;
         private Collider2D hitCollider;
-        private Transform bubbleRoot;
-        private Transform orderIconsContainer;
-        private readonly List<SpriteRenderer> orderIconRenderers = new List<SpriteRenderer>();
+        private OrderBubbleUI orderBubble;
 
         private Sprite runtimeBodySprite;
-        private Sprite runtimeBubbleSprite;
-        private Sprite runtimeFishPlaceholder;
-        private Sprite runtimeBarSprite;
         private Sprite fallbackFishSpriteRef;
         private Coroutine reactionCoroutine;
 
@@ -77,6 +68,10 @@ namespace PayDue
         public float PatienceRatio => maxPatience > 0f ? Mathf.Clamp01(remainingPatience / maxPatience) : 0f;
         public int QueueSlotIndex => queueSlotIndex;
         public bool IsWaitingAtCounter => state == CustomerState.WaitingAtCounter;
+        public bool IsAssignedToCounter => assignedToCounter;
+
+        /// <summary>Dipanggil CustomerManager: true = kursi konter (dilayani), false = antre di belakang.</summary>
+        public void SetSeatAssignment(bool atCounter) { assignedToCounter = atCounter; }
         public bool IsLeaving => state == CustomerState.WalkingOut;
         public bool IsBeingServed => state == CustomerState.BeingServed;
         public Vector3 BubbleWorldPosition => transform.position + bubbleOffset;
@@ -124,9 +119,11 @@ namespace PayDue
         private void OnDestroy()
         {
             DestroyRuntimeSprite(runtimeBodySprite);
-            DestroyRuntimeSprite(runtimeBubbleSprite);
-            DestroyRuntimeSprite(runtimeFishPlaceholder);
-            DestroyRuntimeSprite(runtimeBarSprite);
+            if (orderBubble != null)
+            {
+                Destroy(orderBubble.gameObject);
+                orderBubble = null;
+            }
         }
 
         /// <summary>
@@ -149,12 +146,12 @@ namespace PayDue
             remainingPatience = maxPatience;
             queuedPatienceRate = Mathf.Clamp(queuedDrainMultiplier, 0.05f, 1f);
             queueSlotIndex = Mathf.Max(0, initialSlotIndex);
+            assignedToCounter = queueSlotIndex == 0;
             targetSlotPosition = slotPos;
             exitPosition = exitPos;
             walkSpeed = Mathf.Max(0.5f, moveSpeed);
             baseY = transform.position.y;
             walkTimer = 0f;
-            pulseTimer = 0f;
             isPatienceFrozen = false;
             fallbackFishSpriteRef = fallbackFishSprite;
             state = CustomerState.WalkingToSlot;
@@ -212,13 +209,52 @@ namespace PayDue
         }
 
         /// <summary>
-        /// Membekukan kesabaran begitu pemain menekan tombol "Ikat & Serahkan".
+        /// Membekukan kesabaran begitu kresek dilepas ke pelanggan ini.
         /// </summary>
         public void FreezeForHandover()
         {
             if (state != CustomerState.WaitingAtCounter) return;
+            SetHandoverHighlight(false);
             isPatienceFrozen = true;
             state = CustomerState.BeingServed;
+        }
+
+        /// <summary>Pelanggan sedang menunggu di konter dan bisa menerima kresek.</summary>
+        public bool CanReceiveKresek => state == CustomerState.WaitingAtCounter;
+
+        /// <summary>
+        /// Apakah titik layar berada di atas badan pelanggan atau bubble pesanannya.
+        /// </summary>
+        public bool ContainsScreenPoint(Vector2 screenPos)
+        {
+            if (mainCamera == null) mainCamera = Camera.main;
+            if (mainCamera == null) return false;
+
+            Vector3 world = mainCamera.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, -mainCamera.transform.position.z));
+            if (hitCollider != null && hitCollider.OverlapPoint(world)) return true;
+
+            return orderBubble != null && orderBubble.ContainsScreenPoint(screenPos);
+        }
+
+        /// <summary>
+        /// Highlight saat kresek diseret di atas pelanggan: badan lebih terang, bubble membesar.
+        /// Tidak membocorkan cocok/salah.
+        /// </summary>
+        public void SetHandoverHighlight(bool on)
+        {
+            if (isHandoverHighlighted == on) return;
+            if (on && state != CustomerState.WaitingAtCounter) return;
+            isHandoverHighlighted = on;
+
+            if (bodyRenderer != null)
+            {
+                bodyRenderer.color = on ? Color.Lerp(baseBodyColor, Color.white, 0.45f) : baseBodyColor;
+            }
+
+            if (orderBubble != null)
+            {
+                orderBubble.SetHighlight(on);
+            }
         }
 
         /// <summary>
@@ -229,6 +265,7 @@ namespace PayDue
             if (state == CustomerState.WalkingOut) return;
 
             OnOrderCompleted?.Invoke(this);
+            SetHandoverHighlight(false);
             SetBubbleVisible(false);
             SetPatienceVisible(false);
 
@@ -316,39 +353,16 @@ namespace PayDue
             UpdateFacing(1f); // Menghadap kanan ke arah kasir
             SetPatienceVisible(true);
 
-            if (queueSlotIndex == 0)
+            if (assignedToCounter)
             {
                 state = CustomerState.WaitingAtCounter;
-                SetBubbleVisible(true);
-                StartCoroutine(PopBubbleInRoutine());
+                if (orderBubble != null) orderBubble.PopIn();
                 OnArrivedAtCounter?.Invoke(this);
             }
             else
             {
                 state = CustomerState.Queued;
                 SetBubbleVisible(false);
-            }
-        }
-
-        private IEnumerator PopBubbleInRoutine()
-        {
-            Transform bubbleTr = bubbleRoot != null ? bubbleRoot : (bubbleRenderer != null ? bubbleRenderer.transform : null);
-            if (bubbleTr == null) yield break;
-
-            float elapsed = 0f;
-            float duration = 0.22f;
-
-            while (elapsed < duration && bubbleTr != null)
-            {
-                elapsed += Time.deltaTime;
-                float s = LapakStyle.EaseOutBack(elapsed / duration, 1.9f);
-                bubbleTr.localScale = new Vector3(s, s, 1f);
-                yield return null;
-            }
-
-            if (bubbleTr != null)
-            {
-                bubbleTr.localScale = Vector3.one;
             }
         }
 
@@ -371,20 +385,8 @@ namespace PayDue
             if (isPatienceFrozen) return;
 
             remainingPatience -= Time.deltaTime * drainMultiplier;
-            float ratio = PatienceRatio;
-            UpdatePatienceBarVisual(ratio);
-
-            // Efek warning halus saat kesabaran < 28%
-            if (ratio < 0.28f && patienceBarRoot != null)
-            {
-                pulseTimer += Time.deltaTime * 16f;
-                float shakeX = Mathf.Sin(pulseTimer) * 0.04f;
-                patienceBarRoot.localPosition = patienceBarOffset + new Vector3(shakeX, 0f, 0f);
-            }
-            else if (patienceBarRoot != null)
-            {
-                patienceBarRoot.localPosition = patienceBarOffset;
-            }
+            // Getar saat kesabaran tipis ditangani OrderBubbleUI
+            UpdatePatienceBarVisual(PatienceRatio);
 
             if (remainingPatience <= 0f)
             {
@@ -420,22 +422,12 @@ namespace PayDue
 
         private void SetBubbleVisible(bool visible)
         {
-            if (bubbleRoot != null)
-            {
-                bubbleRoot.gameObject.SetActive(visible);
-            }
-            else if (bubbleRenderer != null)
-            {
-                bubbleRenderer.gameObject.SetActive(visible);
-            }
+            if (orderBubble != null) orderBubble.SetBubbleVisible(visible);
         }
 
         private void SetPatienceVisible(bool visible)
         {
-            if (patienceBarRoot != null)
-            {
-                patienceBarRoot.gameObject.SetActive(visible);
-            }
+            if (orderBubble != null) orderBubble.SetBarVisible(visible);
         }
 
         private void EnsureCollider()
@@ -478,152 +470,26 @@ namespace PayDue
             bodyRenderer.color = baseBodyColor;
             bodyRenderer.sortingOrder = 2;
 
-            // Gelembung pesanan (root terpisah agar background bisa melebar tanpa merenggangkan ikon ikan)
-            if (bubbleRenderer == null)
+            // Bubble pesanan + bar kesabaran (UI Canvas, aset desain di LapakUISkin)
+            if (orderBubble == null)
             {
-                GameObject rootObj = new GameObject("OrderBubbleRoot");
-                rootObj.transform.SetParent(transform, false);
-                rootObj.transform.localPosition = bubbleOffset;
-                bubbleRoot = rootObj.transform;
-
-                GameObject bubbleBgObj = new GameObject("BubbleBg");
-                bubbleBgObj.transform.SetParent(bubbleRoot, false);
-                bubbleBgObj.transform.localPosition = Vector3.zero;
-                bubbleRenderer = bubbleBgObj.AddComponent<SpriteRenderer>();
-                bubbleRenderer.sortingOrder = bodyRenderer.sortingOrder + 4;
-                runtimeBubbleSprite = CreateRoundedBoxSprite(48, 28, new Color(0.98f, 0.99f, 1f, 0.96f), new Color(0.14f, 0.22f, 0.32f, 1f), 28f);
-                bubbleRenderer.sprite = runtimeBubbleSprite;
-
-                GameObject iconGroup = new GameObject("OrderIcons");
-                iconGroup.transform.SetParent(bubbleRoot, false);
-                iconGroup.transform.localPosition = Vector3.zero;
-                orderIconsContainer = iconGroup.transform;
-            }
-            else if (bubbleRoot == null)
-            {
-                bubbleRoot = bubbleRenderer.transform;
-            }
-
-            if (fallbackFishSprite == null && runtimeFishPlaceholder == null)
-            {
-                runtimeFishPlaceholder = CreateSolidSprite(16, 16, new Color(0.35f, 0.75f, 0.95f, 1f), 16f);
-            }
-
-            // Bar kesabaran
-            if (patienceFillTransform == null)
-            {
-                runtimeBarSprite = CreateSolidSprite(16, 4, Color.white, 16f);
-
-                GameObject barBg = new GameObject("PatienceBarBg");
-                barBg.transform.SetParent(transform, false);
-                barBg.transform.localPosition = patienceBarOffset;
-                barBg.transform.localScale = new Vector3(patienceBarWidth, 0.65f, 1f);
-                patienceBarRoot = barBg.transform;
-
-                SpriteRenderer bgRenderer = barBg.AddComponent<SpriteRenderer>();
-                bgRenderer.sprite = runtimeBarSprite;
-                bgRenderer.color = new Color(0.10f, 0.14f, 0.20f, 0.92f);
-                bgRenderer.sortingOrder = bodyRenderer.sortingOrder + 4;
-
-                GameObject barFill = new GameObject("PatienceBarFill");
-                barFill.transform.SetParent(barBg.transform, false);
-                barFill.transform.localPosition = Vector3.zero;
-                patienceFillTransform = barFill.transform;
-
-                patienceFillRenderer = barFill.AddComponent<SpriteRenderer>();
-                patienceFillRenderer.sprite = runtimeBarSprite;
-                patienceFillRenderer.sortingOrder = bgRenderer.sortingOrder + 1;
+                orderBubble = OrderBubbleUI.Create(transform);
             }
         }
 
         private void RebuildOrderBubbleIcons()
         {
-            if (bubbleRenderer == null) return;
-
-            if (orderIconsContainer == null)
+            if (orderBubble != null)
             {
-                GameObject iconGroup = new GameObject("OrderIcons");
-                iconGroup.transform.SetParent(bubbleRenderer.transform, false);
-                iconGroup.transform.localPosition = Vector3.zero;
-                orderIconsContainer = iconGroup.transform;
-            }
-
-            for (int i = 0; i < orderIconRenderers.Count; i++)
-            {
-                if (orderIconRenderers[i] != null)
-                {
-                    Destroy(orderIconRenderers[i].gameObject);
-                }
-            }
-            orderIconRenderers.Clear();
-
-            if (currentOrder == null || currentOrder.TotalFishCount == 0) return;
-
-            List<Sprite> sprites = new List<Sprite>();
-            for (int i = 0; i < currentOrder.items.Count; i++)
-            {
-                FishOrderItem item = currentOrder.items[i];
-                if (item == null) continue;
-
-                Sprite s = (item.fishData != null && item.fishData.icon != null)
-                    ? item.fishData.icon
-                    : (fallbackFishSpriteRef != null ? fallbackFishSpriteRef : runtimeFishPlaceholder);
-
-                for (int q = 0; q < item.quantity; q++)
-                {
-                    sprites.Add(s);
-                }
-            }
-
-            int count = Mathf.Clamp(sprites.Count, 1, 3);
-            float spacing = count == 1 ? 0f : (count == 2 ? 0.64f : 0.58f);
-            float bubbleWidthScale = count == 1 ? 0.72f : (count == 2 ? 1.12f : 1.48f);
-            if (bubbleRenderer.transform != bubbleRoot)
-            {
-                bubbleRenderer.transform.localScale = new Vector3(bubbleWidthScale, 1f, 1f);
-            }
-
-            // Skala ikon ikan tetap proporsional 1:1
-            float iconScale = count == 3 ? 0.50f : 0.56f;
-            float startX = -spacing * (count - 1) * 0.5f;
-
-            for (int i = 0; i < count; i++)
-            {
-                GameObject iconObj = new GameObject($"OrderFish_{i + 1}");
-                iconObj.transform.SetParent(orderIconsContainer, false);
-                iconObj.transform.localPosition = new Vector3(startX + i * spacing, 0f, 0f);
-                iconObj.transform.localScale = new Vector3(iconScale, iconScale, 1f);
-
-                SpriteRenderer sr = iconObj.AddComponent<SpriteRenderer>();
-                sr.sprite = sprites[i];
-                sr.sortingOrder = bubbleRenderer.sortingOrder + 2;
-                orderIconRenderers.Add(sr);
+                orderBubble.SetOrder(currentOrder, fallbackFishSpriteRef);
             }
         }
 
         private void UpdatePatienceBarVisual(float ratio)
         {
-            if (patienceFillTransform != null)
+            if (orderBubble != null)
             {
-                Vector3 scale = patienceFillTransform.localScale;
-                scale.x = ratio;
-                patienceFillTransform.localScale = scale;
-
-                // Jaga rata kiri saat bar menyusut
-                Vector3 localPos = patienceFillTransform.localPosition;
-                localPos.x = -(1f - ratio) * 0.5f;
-                patienceFillTransform.localPosition = localPos;
-            }
-
-            if (patienceFillRenderer != null)
-            {
-                Color lowColor = new Color(0.95f, 0.25f, 0.25f, 1f);
-                Color midColor = new Color(0.98f, 0.78f, 0.22f, 1f);
-                Color highColor = new Color(0.24f, 0.88f, 0.44f, 1f);
-
-                patienceFillRenderer.color = ratio >= 0.5f
-                    ? Color.Lerp(midColor, highColor, (ratio - 0.5f) * 2f)
-                    : Color.Lerp(lowColor, midColor, ratio * 2f);
+                orderBubble.SetPatience(ratio);
             }
         }
 
@@ -638,42 +504,6 @@ namespace PayDue
             for (int i = 0; i < pixels.Length; i++)
             {
                 pixels[i] = color;
-            }
-
-            tex.SetPixels(pixels);
-            tex.Apply();
-
-            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), pixelsPerUnit);
-        }
-
-        private static Sprite CreateRoundedBoxSprite(int width, int height, Color fill, Color border, float pixelsPerUnit)
-        {
-            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false)
-            {
-                filterMode = FilterMode.Point
-            };
-
-            Color[] pixels = new Color[width * height];
-            int corner = 3;
-            for (int y = 0; y < height; y++)
-            {
-                for (int x = 0; x < width; x++)
-                {
-                    bool inCornerCut =
-                        (x < corner && y < corner && (x + y < corner)) ||
-                        (x >= width - corner && y < corner && ((width - 1 - x) + y < corner)) ||
-                        (x < corner && y >= height - corner && (x + (height - 1 - y) < corner)) ||
-                        (x >= width - corner && y >= height - corner && ((width - 1 - x) + (height - 1 - y) < corner));
-
-                    if (inCornerCut)
-                    {
-                        pixels[y * width + x] = Color.clear;
-                        continue;
-                    }
-
-                    bool isBorder = x <= 1 || x >= width - 2 || y <= 1 || y >= height - 2;
-                    pixels[y * width + x] = isBorder ? border : fill;
-                }
             }
 
             tex.SetPixels(pixels);

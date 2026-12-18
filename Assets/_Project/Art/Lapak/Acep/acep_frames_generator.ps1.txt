@@ -1,0 +1,254 @@
+param([string]$Src, [string]$OutDir)
+# Generator frame Acep di belakang konter: pixel edit dari spr_player_acep.png (64x64).
+# Bagian: kepala (y5-28), badan (y29-46), lengan kiri/kanan (sarung tangan hijau, digeser per frame).
+Add-Type -AssemblyName System.Drawing
+
+$W = 64; $H = 64
+$CounterCropY = 46   # baris di bawah ini disembunyikan (tertutup konter)
+
+$bmp = New-Object System.Drawing.Bitmap $Src
+$base = New-Object 'int[]' ($W*$H)
+for ($y=0; $y -lt $H; $y++) { for ($x=0; $x -lt $W; $x++) { $base[$y*$W+$x] = $bmp.GetPixel($x,$y).ToArgb() } }
+$bmp.Dispose()
+
+function C([string]$hex) { return [int]([Convert]::ToUInt32("FF$hex",16) -bor 0) }
+$SKIN = [System.Drawing.Color]::FromArgb(255,0xEE,0xC3,0x9A).ToArgb()
+$BLACK = [System.Drawing.Color]::FromArgb(255,0,0,0).ToArgb()
+$WHITE = [System.Drawing.Color]::FromArgb(255,255,255,255).ToArgb()
+$MOUTH = [System.Drawing.Color]::FromArgb(255,0xD9,0x91,0x6B).ToArgb()
+$DARKM = [System.Drawing.Color]::FromArgb(255,0x66,0x39,0x31).ToArgb()
+$BLUSH = [System.Drawing.Color]::FromArgb(255,0xE8,0xA0,0x86).ToArgb()
+
+# warna lengan (sarung tangan + pergelangan) untuk memisahkan lengan dari badan
+$armColors = @{}
+foreach ($c in @(
+    [System.Drawing.Color]::FromArgb(255,0x2C,0x48,0x3D), # outline sarung tangan
+    [System.Drawing.Color]::FromArgb(255,0x47,0x98,0x78), # bayangan sarung tangan
+    [System.Drawing.Color]::FromArgb(255,0x4A,0xD5,0x9F), # sarung tangan
+    [System.Drawing.Color]::FromArgb(255,0xEE,0xC3,0x9A), # kulit
+    [System.Drawing.Color]::FromArgb(255,0xA7,0x8B,0x70)  # outline kulit
+)) { $armColors[$c.ToArgb()] = $true }
+
+function In-Rect($x,$y,$x0,$y0,$x1,$y1) { return ($x -ge $x0 -and $x -le $x1 -and $y -ge $y0 -and $y -le $y1) }
+function Is-LArm($x,$y,$c) { return (In-Rect $x $y 16 33 22 41) -and $armColors.ContainsKey($c) }
+function Is-RArm($x,$y,$c) { return (In-Rect $x $y 41 33 46 41) -and $armColors.ContainsKey($c) }
+
+function Put($buf,$x,$y,$c) { if ($x -ge 0 -and $x -lt $W -and $y -ge 0 -and $y -lt $H) { $buf[$y*$W+$x] = $c } }
+
+# ikan kecil yang dipegang/terbang (oranye, menghadap kanan)
+$fishRows = @(
+  "..ZZZ..Z",
+  ".ZbbbZZb",
+  "ZbWbbbbZ",
+  ".ZcccZZc",
+  "..ZZZ..Z"
+)
+$fishPal = @{
+  'Z' = [System.Drawing.Color]::FromArgb(255,0x66,0x39,0x31).ToArgb();
+  'b' = [System.Drawing.Color]::FromArgb(255,0xDF,0x71,0x26).ToArgb();
+  'c' = [System.Drawing.Color]::FromArgb(255,0xD9,0xA0,0x66).ToArgb();
+  'W' = [System.Drawing.Color]::FromArgb(255,0xFF,0xFF,0xFF).ToArgb()
+}
+function Draw-Sprite($buf, $rows, $pal, $ox, $oy, [bool]$flipX, [bool]$flipY) {
+  $sh = $rows.Count; $sw = $rows[0].Length
+  for ($j=0; $j -lt $sh; $j++) { for ($i=0; $i -lt $sw; $i++) {
+    $sx = if ($flipX) { $sw-1-$i } else { $i }
+    $sy = if ($flipY) { $sh-1-$j } else { $j }
+    $ch = [string]$rows[$sy][$sx]
+    if ($pal.ContainsKey($ch)) { Put $buf ($ox+$i) ($oy+$j) $pal[$ch] }
+  } }
+}
+
+function Compose($o) {
+  $buf = New-Object 'int[]' ($W*$H)
+  $bx=$o.bx; $by=$o.by; $hx=$o.hx; $hy=$o.hy
+  # 1) badan (tanpa lengan)
+  for ($y=29; $y -le $CounterCropY; $y++) { for ($x=0; $x -lt $W; $x++) {
+    $c = $base[$y*$W+$x]; if ((($c -shr 24) -band 0xFF) -eq 0) { continue }
+    if ((Is-LArm $x $y $c) -or (Is-RArm $x $y $c)) { continue }
+    Put $buf ($x+$bx) ($y+$by) $c
+  } }
+  # 2) kepala
+  for ($y=0; $y -le 28; $y++) { for ($x=0; $x -lt $W; $x++) {
+    $c = $base[$y*$W+$x]; if ((($c -shr 24) -band 0xFF) -eq 0) { continue }
+    Put $buf ($x+$hx) ($y+$hy) $c
+  } }
+  # 3) wajah (relatif kepala)
+  Face $buf $o $hx $hy
+  # 4) benda dipegang (di belakang tangan)
+  if ($o.fish) { Draw-Sprite $buf $fishRows $fishPal ($o.fish[0]) ($o.fish[1]) ([bool]$o.fish[2]) ([bool]$o.fish[3]) }
+  # 5) lengan
+  for ($y=33; $y -le 41; $y++) { for ($x=0; $x -lt $W; $x++) {
+    $c = $base[$y*$W+$x]; if ((($c -shr 24) -band 0xFF) -eq 0) { continue }
+    if (Is-LArm $x $y $c) { Put $buf ($x+$o.lx) ($y+$o.ly) $c }
+    elseif (Is-RArm $x $y $c) { Put $buf ($x+$o.rx) ($y+$o.ry) $c }
+  } }
+  # 6) sembunyikan bawah konter + geser getar
+  $out = New-Object 'int[]' ($W*$H)
+  for ($y=0; $y -lt $H; $y++) { for ($x=0; $x -lt $W; $x++) {
+    $sx = $x - $o.shake
+    if ($y -gt $CounterCropY -or $sx -lt 0 -or $sx -ge $W) { continue }
+    $out[$y*$W+$x] = $buf[$y*$W+$sx]
+  } }
+  return ,$out
+}
+
+function Face($buf, $o, $hx, $hy) {
+  # bersihkan mata & mulut ke warna kulit
+  foreach ($ex in @(27,28,39,40)) { for ($ey=20; $ey -le 23; $ey++) { Put $buf ($ex+$hx) ($ey+$hy) $SKIN } }
+  for ($mx=31; $mx -le 36; $mx++) { for ($my=23; $my -le 25; $my++) { Put $buf ($mx+$hx) ($my+$hy) $SKIN } }
+
+  $P = { param($x,$y,$c) Put $buf ($x+$hx) ($y+$hy) $c }
+  switch ($o.eyes) {
+    'normal' { foreach ($ex in @(27,28,39,40)) { for ($ey=20; $ey -le 22; $ey++) { & $P $ex $ey $BLACK } } }
+    'down'   { foreach ($ex in @(27,28,39,40)) { for ($ey=21; $ey -le 23; $ey++) { & $P $ex $ey $BLACK } } }
+    'wide'   { foreach ($ex in @(27,28,39,40)) { for ($ey=20; $ey -le 22; $ey++) { & $P $ex $ey $BLACK } }; & $P 27 20 $WHITE; & $P 39 20 $WHITE }
+    'squeeze'{ & $P 26 20 $BLACK; & $P 27 21 $BLACK; & $P 28 21 $BLACK; & $P 26 22 $BLACK
+               & $P 41 20 $BLACK; & $P 40 21 $BLACK; & $P 39 21 $BLACK; & $P 41 22 $BLACK }
+    'happy'  { & $P 26 22 $BLACK; & $P 27 21 $BLACK; & $P 28 21 $BLACK; & $P 29 22 $BLACK
+               & $P 38 22 $BLACK; & $P 39 21 $BLACK; & $P 40 21 $BLACK; & $P 41 22 $BLACK }
+    'flat'   { foreach ($ex in @(26,27,28,29,38,39,40,41)) { & $P $ex 21 $BLACK } }
+  }
+  switch ($o.brows) {
+    'angry'   { & $P 25 17 $BLACK; & $P 26 17 $BLACK; & $P 27 18 $BLACK; & $P 28 18 $BLACK
+                & $P 39 18 $BLACK; & $P 40 18 $BLACK; & $P 41 17 $BLACK; & $P 42 17 $BLACK }
+    'worried' { & $P 25 18 $BLACK; & $P 26 18 $BLACK; & $P 27 17 $BLACK; & $P 28 17 $BLACK
+                & $P 39 17 $BLACK; & $P 40 17 $BLACK; & $P 41 18 $BLACK; & $P 42 18 $BLACK }
+  }
+  switch ($o.mouth) {
+    'normal' { foreach ($mx in 32..35) { & $P $mx 24 $MOUTH } }
+    'smile'  { & $P 31 23 $MOUTH; foreach ($mx in 32..35) { & $P $mx 24 $MOUTH }; & $P 36 23 $MOUTH }
+    'open'   { foreach ($mx in 33..34) { & $P $mx 24 $DARKM; & $P $mx 25 $DARKM; & $P $mx 23 $MOUTH }
+               foreach ($my in 24..25) { & $P 32 $my $MOUTH; & $P 35 $my $MOUTH } }
+    'wavy'   { & $P 31 25 $DARKM; & $P 32 24 $DARKM; & $P 33 25 $DARKM; & $P 34 24 $DARKM; & $P 35 25 $DARKM; & $P 36 24 $DARKM }
+    'grit'   { foreach ($mx in 32..35) { & $P $mx 23 $DARKM; & $P $mx 24 $WHITE; & $P $mx 25 $DARKM }; & $P 31 24 $DARKM; & $P 36 24 $DARKM }
+    'frown'  { & $P 31 25 $MOUTH; foreach ($mx in 32..35) { & $P $mx 24 $MOUTH }; & $P 36 25 $MOUTH }
+  }
+  if ($o.blush) { foreach ($bx in @(24,25,42,43)) { & $P $bx 23 $BLUSH } }
+}
+
+function F($name,$h) {
+  $d = @{ name=$name; bx=0; by=0; hx=0; hy=0; lx=0; ly=0; rx=0; ry=0; shake=0; eyes='normal'; brows='none'; mouth='normal'; fish=$null; blush=$false }
+  foreach ($k in $h.Keys) { $d[$k] = $h[$k] }
+  return $d
+}
+
+$frames = @(
+  # IDLE (2)
+  (F 'idle_0' @{}),
+  (F 'idle_1' @{ hy=1; ly=1; ry=1 }),
+  # PACKING (4): tangan turun ke konter, mata melihat ke bawah
+  (F 'pack_0' @{ eyes='down'; lx=4; ly=5; rx=-3; ry=3; mouth='flat'; fish=@(28,40,$false,$false) }),
+  (F 'pack_1' @{ eyes='down'; hy=1; lx=3; ly=3; rx=-4; ry=5; fish=@(29,39,$false,$false) }),
+  (F 'pack_2' @{ eyes='down'; lx=4; ly=5; rx=-4; ry=5; mouth='flat'; fish=@(28,41,$false,$false) }),
+  (F 'pack_3' @{ eyes='down'; hy=1; lx=3; ly=4; rx=-3; ry=4 }),
+  # STRUGGLE (6): ikan meronta, tangan kelabakan
+  (F 'struggle_0' @{ eyes='wide'; brows='worried'; mouth='open'; lx=4; ly=4; rx=-4; ry=4; shake=-1; fish=@(28,36,$true,$false) }),
+  (F 'struggle_1' @{ eyes='squeeze'; brows='worried'; mouth='wavy'; lx=2; ly=-8; rx=-4; ry=3; shake=1; fish=@(30,30,$false,$true) }),
+  (F 'struggle_2' @{ eyes='squeeze'; brows='worried'; mouth='open'; lx=1; ly=-9; rx=-1; ry=-9; hy=1; fish=@(27,25,$true,$false) }),
+  (F 'struggle_3' @{ eyes='wide'; brows='worried'; mouth='wavy'; lx=4; ly=3; rx=-4; ry=5; shake=1; fish=@(29,37,$false,$false) }),
+  (F 'struggle_4' @{ eyes='squeeze'; brows='worried'; mouth='open'; lx=4; ly=4; rx=-2; ry=-8; shake=-1; fish=@(32,29,$true,$true) }),
+  (F 'struggle_5' @{ eyes='wide'; brows='worried'; mouth='grit'; lx=3; ly=5; rx=-3; ry=5; hy=1; fish=@(28,38,$true,$false) }),
+  # LEGA (3): beres, napas lega
+  (F 'lega_0' @{ eyes='happy'; mouth='open'; hy=1; ly=2; ry=2; blush=$true }),
+  (F 'lega_1' @{ eyes='happy'; mouth='smile'; hy=1; by=1; ly=3; ry=3; blush=$true }),
+  (F 'lega_2' @{ eyes='normal'; mouth='smile'; ry=-4; rx=-1 }),
+  # NGOMEL (3): kesal karena dibatalkan
+  (F 'ngomel_0' @{ eyes='normal'; brows='angry'; mouth='open'; rx=-1; ry=-7 }),
+  (F 'ngomel_1' @{ eyes='flat'; brows='angry'; mouth='grit'; rx=-2; ry=-9; hx=1; shake=1 }),
+  (F 'ngomel_2' @{ eyes='normal'; brows='angry'; mouth='frown'; rx=0; ry=-7; lx=-1; ly=2 })
+)
+
+# ─── Overlay (lapisan terpisah 64x64, sejajar frame) ───
+$BLUE = [System.Drawing.Color]::FromArgb(255,0x8F,0xD8,0xFF).ToArgb()
+$BLUED = [System.Drawing.Color]::FromArgb(255,0x3E,0x8E,0xD0).ToArgb()
+$RED = [System.Drawing.Color]::FromArgb(255,0xE8,0x3B,0x3B).ToArgb()
+$REDD = [System.Drawing.Color]::FromArgb(255,0x8A,0x1E,0x24).ToArgb()
+$dropRows = @(".D.", "DBD", "DBD", "DWD", ".D.")
+$dropPal = @{ 'D'=$BLUED; 'B'=$BLUE; 'W'=$WHITE }
+$bangRows = @("RR.RR","RR.RR","RR.RR","RR.RR",".....","RR.RR")
+$bangPal = @{ 'R'=$RED }
+$angerRows = @(".R.R.","RRDRR",".D.D.","RRDRR",".R.R.")
+$angerPal = @{ 'R'=$RED; 'D'=$REDD }
+
+function Overlay($name, $draw) { $b = New-Object 'int[]' ($W*$H); & $draw $b; return @{ name=$name; px=$b } }
+$overlays = @(
+  (Overlay 'fx_sweat_0' { param($b) Draw-Sprite $b $dropRows $dropPal 46 12 $false $false; Draw-Sprite $b $dropRows $dropPal 15 16 $false $false }),
+  (Overlay 'fx_sweat_1' { param($b) Draw-Sprite $b $dropRows $dropPal 47 15 $false $false; Draw-Sprite $b $dropRows $dropPal 14 19 $false $false }),
+  (Overlay 'fx_bang' { param($b) Draw-Sprite $b $bangRows $bangPal 49 2 $false $false }),
+  (Overlay 'fx_anger' { param($b) Draw-Sprite $b $angerRows $angerPal 45 6 $false $false }),
+  (Overlay 'fx_fish_0' { param($b) Draw-Sprite $b $fishRows $fishPal 6 14 $true $false }),
+  (Overlay 'fx_fish_1' { param($b) Draw-Sprite $b $fishRows $fishPal 22 0 $false $true }),
+  (Overlay 'fx_fish_2' { param($b) Draw-Sprite $b $fishRows $fishPal 46 8 $false $false })
+)
+
+function To-Bitmap($px) {
+  $bm = New-Object System.Drawing.Bitmap $W,$H,([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+  for ($y=0; $y -lt $H; $y++) { for ($x=0; $x -lt $W; $x++) { $bm.SetPixel($x,$y,[System.Drawing.Color]::FromArgb($px[$y*$W+$x])) } }
+  return $bm
+}
+
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+$rendered = @()
+foreach ($f in $frames) { $px = Compose $f; $rendered += ,@{ name=$f.name; px=$px } }
+
+# Sprite sheet mentah (64x64 per sel): baris = animasi
+$rowsDef = @(
+  @('idle_0','idle_1'),
+  @('pack_0','pack_1','pack_2','pack_3'),
+  @('struggle_0','struggle_1','struggle_2','struggle_3','struggle_4','struggle_5'),
+  @('lega_0','lega_1','lega_2'),
+  @('ngomel_0','ngomel_1','ngomel_2'),
+  @('fx_sweat_0','fx_sweat_1','fx_bang','fx_anger','fx_fish_0','fx_fish_1','fx_fish_2')
+)
+$all = @{}; foreach ($r in $rendered) { $all[$r.name] = $r.px }; foreach ($o in $overlays) { $all[$o.name] = $o.px }
+
+$sheet = New-Object System.Drawing.Bitmap (7*$W),($rowsDef.Count*$H),([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+for ($r=0; $r -lt $rowsDef.Count; $r++) { for ($i=0; $i -lt $rowsDef[$r].Count; $i++) {
+  $px = $all[$rowsDef[$r][$i]]
+  for ($y=0; $y -lt $H; $y++) { for ($x=0; $x -lt $W; $x++) { $sheet.SetPixel($i*$W+$x, $r*$H+$y, [System.Drawing.Color]::FromArgb($px[$y*$W+$x])) } }
+} }
+$sheet.Save((Join-Path $OutDir 'spr_acep_counter_sheet.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+
+# Preview diperbesar + label + baris "intens" (struggle + overlay)
+$S = 5; $cellW = $W*$S; $cellH = $H*$S + 26
+$labels = @('IDLE (2)','PACKING (4)','STRUGGLE (6)','LEGA (3)','NGOMEL (3)','OVERLAY','STRUGGLE INTENS (frame sama + overlay, fps lebih cepat)')
+$intens = @(
+  @('struggle_0',@('fx_sweat_0')), @('struggle_1',@('fx_sweat_1','fx_fish_0')), @('struggle_2',@('fx_sweat_0','fx_bang','fx_fish_1')),
+  @('struggle_3',@('fx_sweat_1','fx_fish_2')), @('struggle_4',@('fx_sweat_0','fx_bang')), @('struggle_5',@('fx_sweat_1','fx_anger'))
+)
+$prevRows = $rowsDef.Count + 1
+$prev = New-Object System.Drawing.Bitmap (7*$cellW + 20), ($prevRows*($cellH+30) + 10)
+$g = [System.Drawing.Graphics]::FromImage($prev)
+$g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+$g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::Half
+$g.Clear([System.Drawing.Color]::FromArgb(255,46,52,64))
+$font = New-Object System.Drawing.Font 'Consolas', 13, ([System.Drawing.FontStyle]::Bold)
+$small = New-Object System.Drawing.Font 'Consolas', 10
+$white = [System.Drawing.Brushes]::White
+$gray = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255,170,180,195))
+$counterBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255,120,84,56))
+$cellBg = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255,70,78,92))
+
+function Draw-Cell($px, $extra, $cx, $cy, $name, $showCounter) {
+  $g.FillRectangle($cellBg, $cx, $cy, $cellW-6, $H*$S)
+  $comp = New-Object 'int[]' ($W*$H); [Array]::Copy($px, $comp, $px.Length)
+  foreach ($e in $extra) { $ov = $all[$e]; for ($i=0; $i -lt $ov.Length; $i++) { if ((($ov[$i] -shr 24) -band 0xFF) -ne 0) { $comp[$i] = $ov[$i] } } }
+  $bm = To-Bitmap $comp
+  $g.DrawImage($bm, $cx, $cy, $W*$S, $H*$S); $bm.Dispose()
+  if ($showCounter) { $g.FillRectangle($counterBrush, $cx, $cy + ($CounterCropY+1)*$S, $cellW-6, ($H-$CounterCropY-1)*$S) }
+  $g.DrawString($name, $small, $gray, $cx+4, $cy + $H*$S + 3)
+}
+
+$yy = 8
+for ($r=0; $r -lt $rowsDef.Count; $r++) {
+  $g.DrawString($labels[$r], $font, $white, 10, $yy); $yy += 24
+  for ($i=0; $i -lt $rowsDef[$r].Count; $i++) { Draw-Cell $all[$rowsDef[$r][$i]] @() (10 + $i*$cellW) $yy $rowsDef[$r][$i] ($r -lt 5) }
+  $yy += $cellH + 6
+}
+$g.DrawString($labels[6], $font, $white, 10, $yy); $yy += 24
+for ($i=0; $i -lt $intens.Count; $i++) { Draw-Cell $all[$intens[$i][0]] $intens[$i][1] (10 + $i*$cellW) $yy ($intens[$i][0] + '+fx') $true }
+$g.Dispose()
+$prev.Save((Join-Path $OutDir 'acep_counter_preview.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+$prev.Dispose(); $sheet.Dispose()
+"done: " + $frames.Count + " frames, " + $overlays.Count + " overlays"

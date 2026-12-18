@@ -152,26 +152,53 @@ namespace PayDue
     }
 
     /// <summary>
-    /// Pengaturan eskalasi jumlah ikan pesanan dan ritme Selo vs Jam Ramai per hari.
+    /// Pengaturan kesulitan per hari: jumlah tempat konter, antrean di belakang konter,
+    /// ritme Selo vs Jam Ramai, kesabaran, isi pesanan, dan denda.
     /// </summary>
     [Serializable]
     public class DayWaveSettings
     {
         [Min(1)] public int day = 1;
+
+        [Header("Konter")]
+        [Tooltip("Jumlah pelanggan yang dilayani sekaligus di konter (1-3)")]
+        [Range(1, 3)] public int counterSlots = 2;
+
+        [Header("Isi Pesanan")]
         [Range(1, 3)] public int minOrderFish = 1;
         [Range(1, 3)] public int maxOrderFish = 2;
 
         [Header("Ritme Selo vs Jam Ramai")]
-        [Min(1)] public int calmMaxQueue = 1;
-        [Min(1)] public int rushMaxQueue = 2;
-        [Min(0.4f)] public float calmSpawnDelay = 2.0f;
-        [Min(0.2f)] public float rushSpawnDelay = 0.7f;
+        [Tooltip("Maks pelanggan yang antre DI BELAKANG konter saat Selo")]
+        [Min(0)] public int calmMaxQueue = 1;
+        [Tooltip("Maks pelanggan yang antre DI BELAKANG konter saat Jam Ramai")]
+        [Min(0)] public int rushMaxQueue = 2;
+        [Tooltip("Jeda antar pelanggan datang saat Selo (detik)")]
+        [Min(0.2f)] public float calmSpawnDelay = 2.25f;
+        [Tooltip("Jeda antar pelanggan datang saat Jam Ramai (detik)")]
+        [Min(0.2f)] public float rushSpawnDelay = 1.05f;
         [Min(3f)] public float calmDuration = 14f;
-        [Min(3f)] public float rushDuration = 12f;
+        [Min(3f)] public float rushDuration = 11f;
 
         [Header("Kesabaran Pelanggan")]
-        [Min(3f)] public float patienceDuration = 12f;
+        [Tooltip("Kesabaran di konter untuk pesanan 1 ikan (detik)")]
+        [Min(3f)] public float patienceDuration = 13f;
+        [Tooltip("Tambahan kesabaran per ikan ekstra di pesanan (detik)")]
+        [Min(0f)] public float patiencePerExtraFish = 2.4f;
+        [Tooltip("Laju berkurangnya kesabaran saat masih antre (1 = sama dengan di konter)")]
         [Range(0.1f, 1f)] public float queuedPatienceRate = 0.45f;
+
+        [Header("Denda")]
+        [Tooltip("Denda saat kesabaran pelanggan habis (Rp)")]
+        [Min(0)] public int expiredPenalty = 20;
+        [Tooltip("Denda saat kresek salah diserahkan (Rp)")]
+        [Min(0)] public int wrongPenalty = 0;
+
+        /// <summary>Kesabaran di konter untuk pesanan dengan sejumlah ikan.</summary>
+        public float GetPatienceFor(int fishCount)
+        {
+            return patienceDuration + patiencePerExtraFish * Mathf.Max(0, fishCount - 1);
+        }
 
         public static DayWaveSettings CreateDefaultForDay(int dayNumber)
         {
@@ -181,48 +208,60 @@ namespace PayDue
                     return new DayWaveSettings
                     {
                         day = 1,
+                        counterSlots = 2,
                         minOrderFish = 1,
                         maxOrderFish = 2,
                         calmMaxQueue = 1,
                         rushMaxQueue = 2,
-                        calmSpawnDelay = 2.0f,
-                        rushSpawnDelay = 0.85f,
+                        calmSpawnDelay = 2.25f,
+                        rushSpawnDelay = 1.05f,
                         calmDuration = 14f,
                         rushDuration = 11f,
-                        patienceDuration = 12f,
-                        queuedPatienceRate = 0.45f
+                        patienceDuration = 13f,
+                        patiencePerExtraFish = 2.4f,
+                        queuedPatienceRate = 0.45f,
+                        expiredPenalty = 20,
+                        wrongPenalty = 0
                     };
 
                 case 2:
                     return new DayWaveSettings
                     {
                         day = 2,
+                        counterSlots = 2,
                         minOrderFish = 1,
                         maxOrderFish = 3,
                         calmMaxQueue = 1,
                         rushMaxQueue = 3,
-                        calmSpawnDelay = 1.6f,
-                        rushSpawnDelay = 0.65f,
+                        calmSpawnDelay = 1.8f,
+                        rushSpawnDelay = 0.75f,
                         calmDuration = 11f,
                         rushDuration = 14f,
-                        patienceDuration = 10.5f,
-                        queuedPatienceRate = 0.55f
+                        patienceDuration = 11f,
+                        patiencePerExtraFish = 2.4f,
+                        queuedPatienceRate = 0.55f,
+                        expiredPenalty = 30,
+                        wrongPenalty = 10
                     };
 
                 default:
                     return new DayWaveSettings
                     {
                         day = Mathf.Max(3, dayNumber),
+                        counterSlots = 3,
                         minOrderFish = 2,
                         maxOrderFish = 3,
-                        calmMaxQueue = 1,
+                        calmMaxQueue = 2,
                         rushMaxQueue = 3,
-                        calmSpawnDelay = 1.3f,
-                        rushSpawnDelay = 0.5f,
+                        calmSpawnDelay = 1.5f,
+                        rushSpawnDelay = 0.6f,
                         calmDuration = 8.5f,
                         rushDuration = 16f,
-                        patienceDuration = 9f,
-                        queuedPatienceRate = 0.65f
+                        patienceDuration = 9.5f,
+                        patiencePerExtraFish = 2.0f,
+                        queuedPatienceRate = 0.65f,
+                        expiredPenalty = 40,
+                        wrongPenalty = 20
                     };
             }
         }
@@ -244,10 +283,47 @@ namespace PayDue
         public int currentStreak;
         public int bestStreak;
 
+        /// <summary>Rincian per jenis ikan untuk Recap Penjualan (benar + salah serah).</summary>
+        public List<FishSaleRecord> fishSales = new List<FishSaleRecord>();
+
         public int NetDayEarnings => fishSalesTotal + tipBonusTotal - penaltyTotal;
+
+        /// <summary>Mencatat satu ekor ikan yang diserahkan. Ikan salah serah tetap dihitung dengan pendapatan 0.</summary>
+        public void RecordFish(string fishId, FishData data, bool correct, int earnings)
+        {
+            if (string.IsNullOrWhiteSpace(fishId)) return;
+
+            FishSaleRecord record = null;
+            for (int i = 0; i < fishSales.Count; i++)
+            {
+                if (string.Equals(fishSales[i].fishId, fishId, StringComparison.OrdinalIgnoreCase))
+                {
+                    record = fishSales[i];
+                    break;
+                }
+            }
+
+            if (record == null)
+            {
+                record = new FishSaleRecord { fishId = fishId };
+                fishSales.Add(record);
+            }
+
+            if (record.fishData == null) record.fishData = data;
+            if (correct)
+            {
+                record.soldCount++;
+                record.earnings += Mathf.Max(0, earnings);
+            }
+            else
+            {
+                record.wrongCount++;
+            }
+        }
 
         public void Reset(int currentMoney)
         {
+            fishSales.Clear();
             startMoney = currentMoney;
             customersServed = 0;
             customersWrong = 0;
@@ -258,6 +334,19 @@ namespace PayDue
             currentStreak = 0;
             bestStreak = 0;
         }
+    }
+
+    /// <summary>Satu baris Recap Penjualan: satu jenis ikan.</summary>
+    [Serializable]
+    public class FishSaleRecord
+    {
+        public string fishId;
+        public FishData fishData;
+        public int soldCount;
+        public int wrongCount;
+        public int earnings;
+
+        public int TotalCount => soldCount + wrongCount;
     }
 
     /// <summary>

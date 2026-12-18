@@ -1,0 +1,201 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53010117a9f36f44080a0813e6a96b69, type: 3}
+  m_Name: LapakTuning
+  m_EditorClassIdentifier: Assembly-CSharp::PayDue.LapakTuning
+  days:
+  - day: 1
+    counterSlots: 2
+    minOrderFish: 1
+    maxOrderFish: 2
+    calmMaxQueue: 1
+    rushMaxQueue: 2
+    calmSpawnDelay: 2.25
+    rushSpawnDelay: 1.05
+    calmDuration: 14
+    rushDuration: 11
+    patienceDuration: 13
+    patiencePerExtraFish: 2.4
+    queuedPatienceRate: 0.45
+    expiredPenalty: 20
+    wrongPenalty: 0
+  - day: 2
+    counterSlots: 2
+    minOrderFish: 1
+    maxOrderFish: 3
+    calmMaxQueue: 1
+    rushMaxQueue: 3
+    calmSpawnDelay: 1.8
+    rushSpawnDelay: 0.75
+    calmDuration: 11
+    rushDuration: 14
+    patienceDuration: 11
+    patiencePerExtraFish: 2.4
+    queuedPatienceRate: 0.55
+    expiredPenalty: 30
+    wrongPenalty: 10
+  - day: 3
+    counterSlots: 3
+    minOrderFish: 2
+    maxOrderFish: 3
+    calmMaxQueue: 2
+    rushMaxQueue: 3
+    calmSpawnDelay: 1.5
+    rushSpawnDelay: 0.6
+    calmDuration: 8.5
+    rushDuration: 16
+    patienceDuration: 9.5
+    patiencePerExtraFish: 2
+    queuedPatienceRate: 0.65
+    expiredPenalty: 40
+    wrongPenalty: 20
+  quickServePatienceThreshold: 0.5
+  quickServeTipRatio: 0.25
+  quickServeTipMinimum: 10
+  streakBonusPerStep: 10
+  wrongFishPayment: 0
+  fallbackFishPrice: 100
+  customerWalkSpeed: 3.5
+  queueSpacing: 1.95
+  counterSlotSpacing: 2.2
+  queueGap: 0.4
+  swimmingFishSize: {x: 160, y: 160}
+  maxVisibleFish: 10
+  fishHitEllipse: {x: 0.82, y: 0.5}
+  uiSwimFishMaterial: {fileID: 2100000, guid: 74e12844cc3d4bf4ca95a9b973a8df0f, type: 2}
+  swimIdle:
+    amplitude: 0.8
+    frequency: 0.7
+    tiltSharpness: 2.5
+  swimNormal:
+    amplitude: 1.5
+    frequency: 1.6
+    tiltSharpness: 6
+  swimFast:
+    amplitude: 2.2
+    frequency: 3.2
+    tiltSharpness: 8
+  swimStruggle:
+    amplitude: 2.6
+    frequency: 4.8
+    tiltSharpness: 14
+  swimWaveCount: 1
+  swimAmplitudeMultiplier: 1
+  swimModeBlendSpeed: 4
+  fastSwimSpeedRatio: 1.3
+  hoverOutlineColor: {r: 1, g: 0.96, b: 0.78, a: 1}
+  hoverOutlineWidth: 1
+  minSwimSpeed: 56
+  maxSwimSpeed: 110
+  minTurnInterval: 1.4
+  maxTurnInterval: 3.2
+  bobAmplitude: 15
+  bobFrequency: 2.8
+  wobbleAngle: 7
+  wobbleFrequency: 5.5
+  edgePadding: 64
+  hoverScale: 1
+  dragScale: 1.18
+  evadeCursor: 1
+  evadeRadius: 150
+  evadeAcceleration: 180
+  maxEvadeSpeed: 148
+  baskomCapacity: 3
+  pileTiltRange: 22
+  kresekSize: {x: 120, y: 132}
+  kresekReturnDuration: 0.18
+  tiePopDuration: 0.13
+  flyArcDuration: 0.26
+  flyArcHeight: 165
+  juiceGrab:
+    trauma: 0.06
+    hitStop: 0
+    flash: 0
+  juiceBaskom:
+    trauma: 0.22
+    hitStop: 0.03
+    flash: 0
+  juiceTie:
+    trauma: 0.28
+    hitStop: 0.035
+    flash: 0
+  juiceRelease:
+    trauma: 0.15
+    hitStop: 0
+    flash: 0
+  juiceCorrect:
+    trauma: 0.7
+    hitStop: 0.08
+    flash: 0.22
+  juiceWrong:
+    trauma: 0.55
+    hitStop: 0.06
+    flash: 0.28
+  juiceExpired:
+    trauma: 0.4
+    hitStop: 0
+    flash: 0.16
+  juiceRush:
+    trauma: 0.3
+    hitStop: 0
+    flash: 0
+  uiShakeMaxOffset: {x: 16, y: 11}
+  uiShakeMaxRoll: 1.1
+  worldShakeMaxOffset: {x: 0.16, y: 0.11}
+  traumaDecay: 1.7
+  shakeFrequency: 28
+  reducedShakeMultiplier: 0.25
+  flashDuration: 0.18
+  flashMinInterval: 0.34
+  reducedFlashMultiplier: 0.3
+  correctFlashColor: {r: 0.45, g: 1, b: 0.7, a: 1}
+  wrongFlashColor: {r: 1, g: 0.3, b: 0.3, a: 1}
+  coinsPer100: 4
+  coinMin: 6
+  coinMax: 18
+  coinSize: 30
+  coinFlightDuration: 0.55
+  coinBurstRadius: 110
+  coinStagger: 0.03
+  splashDropCount: 9
+  splashSpeed: 420
+  morningAmbientColor: {r: 1, g: 0.93, b: 0.84, a: 1}
+  morningAmbientIntensity: 0.88
+  sunBeamColor: {r: 1, g: 0.84, b: 0.58, a: 1}
+  windowBeamIntensity: 0.62
+  doorBeamIntensity: 0.65
+  sunBeamSway: 0.08
+  sunBeamSwayPeriod: 9
+  dustRate: 3.5
+  dustLifetime: 7
+  dustSize: {x: 0.03125, y: 0.0625}
+  dustColor: {r: 1, g: 0.94, b: 0.78, a: 0.55}
+  dustDriftSpeed: 0.08
+  tankBubbleSprite: {fileID: 0}
+  tankBubbleMax: 14
+  tankBubbleInterval: 0.32
+  tankBubbleSpeed: {x: 45, y: 90}
+  tankBubbleSize: {x: 10, y: 18}
+  tankBubbleWobble: 6
+  tankBubbleAlpha: 0.55
+  tankBubbleAeratorChance: 0.7
+  tankBubbleAeratorX: 0.12
+  acepIdleFps: 2.5
+  acepPackFps: 16
+  acepStruggleFps: {x: 12, y: 16, z: 20}
+  acepStruggleDuration: 0.25
+  acepLegaFps: 8
+  acepNgomelFps: 10
+  acepNgomelLoops: 2
+  acepSquashAmount: 0.14
+  sfxVolume: 0.8
+  synthFallback: 1

@@ -15,7 +15,7 @@ namespace PayDue
     {
         [Header("Pergerakan")]
         [Tooltip("Kecepatan jalan karakter (A/D atau tombol panah)")]
-        [SerializeField] private float moveSpeed = 5f;
+        [SerializeField] private float moveSpeed = 4f;
 
         [Header("Batas Wilayah (Boundary X)")]
         [Tooltip("Koordinat X paling kiri yang bisa dilewati player")]
@@ -34,17 +34,18 @@ namespace PayDue
         [Header("Pulse & Squash-Stretch (Opsional)")]
         [Tooltip("Komponen CharacterSquashStretch untuk denyut napas & elastisitas jalan di Hub.")]
         [SerializeField] private CharacterSquashStretch squashStretch;
-        [SerializeField] private float idleBreathAmplitude = 0.035f;
+        [SerializeField] private float idleBreathAmplitude = 0.012f;
         [SerializeField] private float idleBreathFrequency = 1.15f;
-        [SerializeField] private float walkPulseAmplitude = 0.052f;
+        [SerializeField] private float walkPulseAmplitude = 0.02f;
         [SerializeField] private float walkPulseFrequency = 4.2f;
-        [SerializeField] private float startWalkStretch = 0.14f;
-        [SerializeField] private float stopWalkSquash = 0.13f;
-        [SerializeField] private float turnAroundSquash = 0.16f;
+        [SerializeField] private float startWalkStretch = 0.07f;
+        [SerializeField] private float stopWalkSquash = 0.07f;
+        [SerializeField] private float turnAroundSquash = 0.08f;
 
         // Referensi internal
         private Rigidbody2D rb;
         private float horizontalInput;
+        private float rawInput;
         private float initialScaleX;
         private bool wasMoving;
         private bool facingRight = true;
@@ -70,7 +71,8 @@ namespace PayDue
 
             if (animator == null)
             {
-                animator = GetComponent<Animator>() ?? GetComponentInChildren<Animator>();
+                animator = GetComponent<Animator>();
+                if (animator == null) animator = GetComponentInChildren<Animator>();
             }
 
             if (squashStretch == null)
@@ -117,7 +119,12 @@ namespace PayDue
             input = Input.GetAxisRaw("Horizontal");
 #endif
 
-            horizontalInput = input;
+            // Input mentah tetap dipakai untuk arah hadap; input gerak dinolkan saat mentok batas
+            // supaya Acep tidak "jalan di tempat" menembus dinding tak terlihat (animasi/rambut kembali idle).
+            rawInput = input;
+            float x = rb != null ? rb.position.x : transform.position.x;
+            bool blocked = (input < 0f && x <= minX + 0.001f) || (input > 0f && x >= maxX - 0.001f);
+            horizontalInput = blocked ? 0f : input;
         }
 
         /// <summary>
@@ -159,13 +166,13 @@ namespace PayDue
         {
             bool prevFacingRight = facingRight;
 
-            if (horizontalInput > 0.01f)
+            if (rawInput > 0.01f)
             {
                 // Menghadap kanan (nilai X positif)
                 facingRight = true;
                 transform.localScale = new Vector3(initialScaleX, transform.localScale.y, transform.localScale.z);
             }
-            else if (horizontalInput < -0.01f)
+            else if (rawInput < -0.01f)
             {
                 // Menghadap kiri (nilai X negatif)
                 facingRight = false;

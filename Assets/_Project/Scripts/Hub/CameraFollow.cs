@@ -1,10 +1,13 @@
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace PayDue
 {
     /// <summary>
     /// Kamera 2D yang mengikuti pergerakan Player secara halus (smooth follow)
     /// dan membatasi pergerakan agar tidak melewati batas kiri/kanan scene.
+    /// Posisi halus disimpan terpisah, lalu posisi kamera dibulatkan ke grid piksel (1/PPU)
+    /// supaya pixel art tidak bergetar/shimmer saat kamera bergerak.
     /// </summary>
     public class CameraFollow : MonoBehaviour
     {
@@ -33,26 +36,76 @@ namespace PayDue
         [Tooltip("Nilai posisi Y jika lockFixedY aktif")]
         [SerializeField] private float fixedY = 0f;
 
+        [Header("Pixel Perfect")]
+        [Tooltip("Bulatkan posisi kamera ke grid piksel dunia (1/PPU).")]
+        [SerializeField] private bool snapToPixelGrid = true;
+
+        [Tooltip("PPU grid. Otomatis diambil dari PixelPerfectCamera bila ada.")]
+        [SerializeField] private float pixelsPerUnit = 32f;
+
         private Vector3 currentVelocity = Vector3.zero;
+        private Vector3 smoothPosition;
+        private bool initialized;
+
+        public float MinCameraX => minCameraX;
+        public float MaxCameraX => maxCameraX;
+
+        private void Awake()
+        {
+            if (TryGetComponent(out PixelPerfectCamera ppc) && ppc.enabled && ppc.assetsPPU > 0)
+            {
+                pixelsPerUnit = ppc.assetsPPU;
+            }
+        }
+
+        private void Start()
+        {
+            SnapToTarget();
+        }
+
+        /// <summary>Langsung pindah ke posisi tujuan tanpa meluncur (mis. saat scene baru dimuat atau player teleport).</summary>
+        public void SnapToTarget()
+        {
+            if (target == null) return;
+            smoothPosition = Destination();
+            currentVelocity = Vector3.zero;
+            ApplyPosition();
+            initialized = true;
+        }
 
         private void LateUpdate()
         {
             if (target == null) return;
+            if (!initialized)
+            {
+                SnapToTarget();
+                return;
+            }
 
-            // Hitung posisi target X kamera
-            float targetX = target.position.x + offset.x;
+            // Interpolasi halus menggunakan SmoothDamp pada posisi halus (bukan posisi yang sudah dibulatkan)
+            smoothPosition = Vector3.SmoothDamp(smoothPosition, Destination(), ref currentVelocity, smoothTime);
+            ApplyPosition();
+        }
 
-            // Batasi posisi X kamera agar tidak keluar dari area scene
-            float clampedX = Mathf.Clamp(targetX, minCameraX, maxCameraX);
+        private Vector3 Destination()
+        {
+            // Hitung posisi target X kamera lalu batasi agar tidak keluar dari area scene
+            float clampedX = Mathf.Clamp(target.position.x + offset.x, minCameraX, maxCameraX);
 
             // Tentukan posisi Y (apakah mengikuti player atau tetap di satu ketinggian)
-            float clampedY = lockFixedY ? fixedY : target.position.y + offset.y;
+            float y = lockFixedY ? fixedY : target.position.y + offset.y;
+            return new Vector3(clampedX, y, offset.z);
+        }
 
-            // Tentukan koordinat akhir kamera
-            Vector3 destination = new Vector3(clampedX, clampedY, offset.z);
-
-            // Interpolasi halus menggunakan SmoothDamp
-            transform.position = Vector3.SmoothDamp(transform.position, destination, ref currentVelocity, smoothTime);
+        private void ApplyPosition()
+        {
+            Vector3 p = smoothPosition;
+            if (snapToPixelGrid && pixelsPerUnit > 0f)
+            {
+                p.x = Mathf.Round(p.x * pixelsPerUnit) / pixelsPerUnit;
+                p.y = Mathf.Round(p.y * pixelsPerUnit) / pixelsPerUnit;
+            }
+            transform.position = p;
         }
 
         /// <summary>

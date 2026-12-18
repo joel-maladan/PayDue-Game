@@ -104,6 +104,16 @@ namespace PayDue.Atmosphere
 
         private void OnBeginCameraRendering(ScriptableRenderContext context, Camera cam)
         {
+            SyncToCamera(cam);
+        }
+
+        /// <summary>
+        /// Taruh lapisan di posisi parallax untuk kamera ini. Murni dari basePosition + posisi kamera, jadi aman
+        /// dipanggil berkali-kali per frame — skrip lain boleh memanggilnya dulu sebelum membaca bounds lapisan
+        /// (urutan callback beginCameraRendering tidak dijamin).
+        /// </summary>
+        public void SyncToCamera(Camera cam)
+        {
             if (!hasBase || cam == null || cam.cameraType != CameraType.Game) return;
             Camera main = Camera.main;
             if (main != null && cam != main) return;

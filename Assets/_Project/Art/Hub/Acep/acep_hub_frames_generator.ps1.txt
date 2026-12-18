@@ -1,0 +1,216 @@
+param([string]$Src, [string]$OutDir, [string]$PreviewPath = "")
+# Generator frame Acep di Hub (OutsideShop): pixel edit dari spr_player_acep.png (64x64, 32 PPU;
+# sama persis dengan layer terlihat di percobaan.aseprite).
+# Hasil:
+#   spr_acep_hub_body_sheet.png : 12 frame 64x64 (idle 0-3, walk 0-7), 3/4 hadap kanan, TANPA rambut lepas
+#                                 (di bawah rambut ada "dasar rambut" gelap supaya saat rambut bergeser tidak bolong).
+#   spr_acep_hub_hair_sheet.png : 6 varian rambut 64x64, condong k = -3,-2,-1,0,+1,+2 px (negatif = ke belakang/kiri).
+# Posisi kepala per frame (headDx/headDy) harus sama dengan WalkHead*/IdleHead* di AcepHubAnimationSetupTool.cs.
+# Jalankan: powershell -File acep_hub_frames_generator.ps1.txt -Src <spr_player_acep.png> -OutDir <folder> [-PreviewPath <png>]
+Add-Type -AssemblyName System.Drawing
+
+$W = 64; $H = 64
+$bmp = New-Object System.Drawing.Bitmap $Src
+$base = New-Object 'int[]' ($W*$H)
+for ($y=0; $y -lt $H; $y++) { for ($x=0; $x -lt $W; $x++) { $c = $bmp.GetPixel($x,$y); $base[$y*$W+$x] = if ($c.A -eq 0) { 0 } else { $c.ToArgb() } } }
+$bmp.Dispose()
+
+function Argb($r,$g,$b) { return [System.Drawing.Color]::FromArgb(255,$r,$g,$b).ToArgb() }
+$SKIN  = Argb 0xEE 0xC3 0x9A
+$BLACK = Argb 0 0 0
+$MOUTH = Argb 0xD9 0x91 0x6B
+$HAIR_OUT  = Argb 0x5B 0x5A 0x42
+$HAIR_DARK = Argb 0xC6 0xC2 0x76
+$BODY_EDGE = Argb 0x44 0x47 0x48   # garis tepi baju kerja
+
+# --- warna rambut (hanya di area kepala y<=28)
+$hairColors = @{}
+foreach ($c in @((Argb 0x5B 0x5A 0x42),(Argb 0xE1 0xDD 0x89),(Argb 0xC6 0xC2 0x76),(Argb 0xF4 0xF0 0xA2),(Argb 0xFF 0xFB 0xB1))) { $hairColors[$c] = $true }
+# --- warna lengan (sarung tangan + kulit bahu)
+$armColors = @{}
+foreach ($c in @((Argb 0x2C 0x48 0x3D),(Argb 0x47 0x98 0x78),(Argb 0x4A 0xD5 0x9F),(Argb 0xEE 0xC3 0x9A),(Argb 0xA7 0x8B 0x70))) { $armColors[$c] = $true }
+
+function Alpha($c) { return (($c -shr 24) -band 0xFF) }
+function In-Rect($x,$y,$x0,$y0,$x1,$y1) { return ($x -ge $x0 -and $x -le $x1 -and $y -ge $y0 -and $y -le $y1) }
+function Is-Hair($x,$y,$c) { return ($y -le 28) -and $hairColors.ContainsKey($c) }
+function Is-NearArm($x,$y,$c) { return (In-Rect $x $y 16 33 22 41) -and $armColors.ContainsKey($c) }
+function Is-FarArm($x,$y,$c)  { return (In-Rect $x $y 41 33 46 41) -and $armColors.ContainsKey($c) }
+$LegTop = 47   # baris mulai kaki terpisah (di atasnya pinggul, ikut badan)
+
+function Put($buf,$x,$y,$c) { if ($x -ge 0 -and $x -lt $W -and $y -ge 0 -and $y -lt $H) { $buf[$y*$W+$x] = $c } }
+function Darken($c, [double]$f) {
+  $a = Alpha $c; $r = [int]((($c -shr 16) -band 0xFF) * $f); $g = [int]((($c -shr 8) -band 0xFF) * $f); $b = [int](($c -band 0xFF) * $f)
+  return [System.Drawing.Color]::FromArgb($a,$r,$g,$b).ToArgb()
+}
+# Ayunan lengan bertangga 1 px: bahu (<=34) diam, lengan atas (35-36) setengah, lengan bawah + sarung tangan penuh.
+# Tangga 1 px menjaga garis tepi tetap menyambung (tangga >= 2 px terlihat "patah").
+function ArmSwing([int]$swing, [int]$y) {
+  if ($y -le 34) { return 0 }
+  if ($y -le 36) { return [int][Math]::Truncate($swing / 2.0) }
+  return $swing
+}
+
+# --- ujung sepatu menghadap kanan (3/4): perpanjang 1 px di kanan setiap sepatu
+$pix = $base.Clone()
+foreach ($bx in @(28, 40)) {
+  $pix[52*$W+$bx] = Argb 0xD9 0xA0 0x66; $pix[52*$W+$bx+1] = Argb 0x66 0x39 0x31
+  $pix[53*$W+$bx] = Argb 0xDF 0x71 0x26; $pix[53*$W+$bx+1] = Argb 0x66 0x39 0x31
+}
+# --- kepala 3/4: hapus mata & mulut asli, lalu sempitkan sisi jauh (kanan) 1 px
+foreach ($ex in @(27,28,39,40)) { for ($ey=20; $ey -le 22; $ey++) { $pix[$ey*$W+$ex] = $SKIN } }
+for ($mx=32; $mx -le 35; $mx++) { $pix[24*$W+$mx] = $SKIN }
+$HeadSqueezeX = 36
+for ($y=0; $y -le 28; $y++) {
+  for ($x=$HeadSqueezeX; $x -lt $W; $x++) { $pix[$y*$W+$x-1] = $pix[$y*$W+$x] }
+  $pix[$y*$W+$W-1] = 0
+}
+
+# --- mask rambut + dasar rambut (outline di tepi luar, gelap di dalam)
+$hairMask = New-Object 'bool[]' ($W*$H)
+for ($y=0; $y -le 28; $y++) { for ($x=0; $x -lt $W; $x++) { $c=$pix[$y*$W+$x]; if ((Alpha $c) -gt 0 -and (Is-Hair $x $y $c)) { $hairMask[$y*$W+$x] = $true } } }
+function HairBaseColor($x,$y) {
+  foreach ($d in @(@(-1,0),@(1,0),@(0,-1),@(0,1))) {
+    $nx=$x+$d[0]; $ny=$y+$d[1]
+    if ($nx -lt 0 -or $ny -lt 0 -or $nx -ge $W -or $ny -ge $H) { return $HAIR_OUT }
+    if ((Alpha $pix[$ny*$W+$nx]) -eq 0) { return $HAIR_OUT }
+  }
+  return $HAIR_DARK
+}
+
+# Shear rambut: baris dari y0 tidak bergeser, baris y1 bergeser penuh (dx).
+function ShearDx([double]$amount, $y, $y0, $y1) {
+  if ($y -le $y0) { return 0 }
+  $t = [Math]::Min(1.0, ($y - $y0) / [double]($y1 - $y0))
+  return [int][Math]::Round($amount * $t, [MidpointRounding]::AwayFromZero)
+}
+
+function Compose($o) {
+  $buf = New-Object 'int[]' ($W*$H)
+  $bob = $o.bob; $hy = $o.bob + $o.headDy; $hx = $o.headDx; $ad = $o.armDy
+
+  # 1) lengan jauh (di belakang badan): diselipkan 2 px ke kiri, digelapkan, diayun bertangga
+  for ($y=33; $y -le 41; $y++) { for ($x=0; $x -lt $W; $x++) {
+    $c=$pix[$y*$W+$x]; if ((Alpha $c) -eq 0 -or -not (Is-FarArm $x $y $c)) { continue }
+    $dx = -2 + (ArmSwing $o.farArm $y)
+    $dc = Darken $c 0.82
+    Put $buf ($x+$dx) ($y+$bob) $dc
+    if ($ad -gt 0) { Put $buf ($x+$dx) ($y+$bob+$ad) $dc }
+  } }
+  # 2) kaki jauh lalu kaki dekat (y >= LegTop): digeser UTUH (rigid) + diangkat saat mengayun
+  foreach ($leg in @('far','near')) {
+    $foot = if ($leg -eq 'far') { $o.farFoot } else { $o.nearFoot }
+    $lift = if ($leg -eq 'far') { $o.farLift } else { $o.nearLift }
+    for ($y=$LegTop; $y -lt $H; $y++) { for ($x=0; $x -lt $W; $x++) {
+      $c=$pix[$y*$W+$x]; if ((Alpha $c) -eq 0) { continue }
+      $isNear = ($x -le 31)
+      if (($leg -eq 'near') -ne $isNear) { continue }
+      if ($leg -eq 'far') { $c = Darken $c 0.82 }
+      Put $buf ($x+$foot) ($y-$lift) $c
+    } }
+  }
+  # 3) badan + pinggul (29..LegTop-1), tanpa lengan
+  for ($y=29; $y -lt $LegTop; $y++) { for ($x=0; $x -lt $W; $x++) {
+    $c=$pix[$y*$W+$x]; if ((Alpha $c) -eq 0) { continue }
+    if ((Is-NearArm $x $y $c) -or (Is-FarArm $x $y $c)) { continue }
+    Put $buf $x ($y+$bob) $c
+  } }
+  # 3b) sisi badan di balik lengan tidak pernah digambar di sprite asli: beri garis tepi supaya saat
+  #     lengan berayun tidak ada lubang tembus. Saat diam, garis ini tertutup lengan lagi.
+  for ($y=35; $y -le 41; $y++) {
+    $row = @(); for ($x=0; $x -lt $W; $x++) { $c=$pix[$y*$W+$x]; if ((Alpha $c) -gt 0 -and -not (Is-NearArm $x $y $c) -and -not (Is-FarArm $x $y $c)) { $row += $x } }
+    if ($row.Count -eq 0) { continue }
+    $xl = ($row | Measure-Object -Minimum).Minimum; $xr = ($row | Measure-Object -Maximum).Maximum
+    if ($xl -ge 1 -and (Alpha $pix[$y*$W+$xl-1]) -gt 0) { Put $buf ($xl-1) ($y+$bob) $BODY_EDGE }
+    if ($xr -lt $W-1 -and (Alpha $pix[$y*$W+$xr+1]) -gt 0) { Put $buf ($xr+1) ($y+$bob) $BODY_EDGE }
+  }
+  # 4) kepala (bisa condong ke depan hx px): rambut diganti dasar rambut
+  for ($y=0; $y -le 28; $y++) { for ($x=0; $x -lt $W; $x++) {
+    $c=$pix[$y*$W+$x]; if ((Alpha $c) -eq 0) { continue }
+    if ($hairMask[$y*$W+$x]) { $c = HairBaseColor $x $y }
+    Put $buf ($x+$hx) ($y+$hy) $c
+  } }
+  # 5) wajah 3/4 hadap kanan: mata & mulut bergeser ke kanan
+  foreach ($ex in @(30,31,40,41)) { foreach ($ey in @(20,21,22)) { Put $buf ($ex+$hx) ($ey+$hy) $BLACK } }
+  foreach ($mx in 35..37) { Put $buf ($mx+$hx) (24+$hy) $MOUTH }
+  # 6) lengan dekat (di depan badan), bahu tetap menempel
+  for ($y=33; $y -le 41; $y++) { for ($x=0; $x -lt $W; $x++) {
+    $c=$pix[$y*$W+$x]; if ((Alpha $c) -eq 0 -or -not (Is-NearArm $x $y $c)) { continue }
+    $dx = ArmSwing $o.nearArm $y
+    Put $buf ($x+$dx) ($y+$bob) $c
+    if ($ad -gt 0) { Put $buf ($x+$dx) ($y+$bob+$ad) $c }
+  } }
+  return ,$buf
+}
+
+function HairVariant([int]$k, [int]$ox, [int]$oy) {
+  $buf = New-Object 'int[]' ($W*$H)
+  for ($y=0; $y -le 28; $y++) { for ($x=0; $x -lt $W; $x++) {
+    if (-not $hairMask[$y*$W+$x]) { continue }
+    $dx = ShearDx $k $y 9 26
+    Put $buf ($x+$dx+$ox) ($y+$oy) $pix[$y*$W+$x]
+  } }
+  return ,$buf
+}
+
+# --- definisi frame
+function F($bob,$headDy,$headDx,$armDy,$nearFoot,$farFoot,$nearLift,$farLift,$nearArm,$farArm) {
+  return @{ bob=$bob; headDy=$headDy; headDx=$headDx; armDy=$armDy; nearFoot=$nearFoot; farFoot=$farFoot; nearLift=$nearLift; farLift=$farLift; nearArm=$nearArm; farArm=$farArm }
+}
+$idle = @(
+  # napas: bahu turun -> kepala turun -> bahu naik -> kepala naik
+  (F 0 0 0 0   0 0 0 0   0 0),
+  (F 0 0 0 1   0 0 0 0   0 0),
+  (F 0 1 0 1   0 0 0 0   0 0),
+  (F 0 1 0 0   0 0 0 0   0 0)
+)
+# Jalan 8 frame: kontak -> turun -> lewat -> naik, lalu kaki satunya.
+#   Kaki menapak bergeser ke belakang +2 -> -1, kaki mengayun maju sambil terangkat (1-2 px).
+#   Lengan berlawanan dengan kaki di sisinya: lengan dekat ke depan 2 px, ke belakang hanya 1 px
+#   (lebih jauh lepas dari badan). Kepala condong 1 px ke depan,
+#   dan ikut turun 1 frame lebih lambat dari badan (headDy) -> terasa ada berat, tidak kaku.
+$walk = @(
+  #  bob hdy hdx ad  nearF farF nearL farL nearA farA
+  (F 0   0   1   0    2   -2    0    0    -1    2),   # kontak (kaki dekat di depan)
+  (F 1   0   1   0    1   -1    0    1    -1    1),   # turun
+  (F 0   1   1   0    0    0    0    2     0    0),   # lewat (kaki jauh terangkat 2)
+  (F 0   0   1   0   -1    1    0    1     1   -1),   # naik
+  (F 0   0   1   0   -2    2    0    0     2   -2),   # kontak (kaki jauh di depan)
+  (F 1   0   1   0   -1    1    1    0     1   -1),   # turun
+  (F 0   1   1   0    0    0    2    0     0    0),   # lewat (kaki dekat terangkat 2)
+  (F 0   0   1   0    1   -1    1    0    -1    1)    # naik
+)
+# Durasi frame ada di AcepHubAnimationSetupTool.cs (idle 0.5/0.25/0.55/0.25 s, jalan 0.08 s).
+$hairKs = @(-3,-2,-1,0,1,2)
+# pratinjau rambut di frame jalan (di game diganti kode AcepHairSecondary): condong ke belakang, berkibas
+$walkHairIdx = @(1,0,1,1,1,0,1,1)
+
+function Save-Strip($bufs, $path) {
+  $n = $bufs.Count
+  $out = New-Object System.Drawing.Bitmap ($W*$n), $H, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+  for ($i=0; $i -lt $n; $i++) { $b=$bufs[$i]
+    for ($y=0; $y -lt $H; $y++) { for ($x=0; $x -lt $W; $x++) { $out.SetPixel($i*$W+$x, $y, [System.Drawing.Color]::FromArgb($b[$y*$W+$x])) } } }
+  $out.Save($path, [System.Drawing.Imaging.ImageFormat]::Png); $out.Dispose()
+}
+
+$poses = @($idle) + @($walk)
+$bodyBufs = @(); foreach ($o in $poses) { $bodyBufs += ,(Compose $o) }
+$hairBufs = @(); foreach ($k in $hairKs) { $hairBufs += ,(HairVariant $k 0 0) }
+Save-Strip $bodyBufs (Join-Path $OutDir "spr_acep_hub_body_sheet.png")
+Save-Strip $hairBufs (Join-Path $OutDir "spr_acep_hub_hair_sheet.png")
+
+# --- pratinjau (opsional): tiap frame badan + rambut di posisi kepala, diperbesar 4x, latar pink
+if ($PreviewPath -ne "") {
+  $S = 4; $n = $poses.Count
+  $pv = New-Object System.Drawing.Bitmap ($W*$S*$n), ($H*$S), ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+  $g = [System.Drawing.Graphics]::FromImage($pv); $g.Clear([System.Drawing.Color]::FromArgb(255,0xF2,0xB8,0xC6)); $g.Dispose()
+  for ($i=0; $i -lt $n; $i++) {
+    $o = $poses[$i]
+    $k = if ($i -lt $idle.Count) { 0 } else { $hairKs[$walkHairIdx[$i - $idle.Count]] }
+    foreach ($b in @($bodyBufs[$i], (HairVariant $k $o.headDx ($o.bob + $o.headDy)))) {
+      for ($y=0; $y -lt $H; $y++) { for ($x=0; $x -lt $W; $x++) { $c=$b[$y*$W+$x]; if ((Alpha $c) -eq 0) { continue }
+        for ($sy=0;$sy -lt $S;$sy++){ for($sx=0;$sx -lt $S;$sx++){ $pv.SetPixel(($i*$W+$x)*$S+$sx, $y*$S+$sy, [System.Drawing.Color]::FromArgb($c)) } } } }
+    }
+  }
+  $pv.Save($PreviewPath, [System.Drawing.Imaging.ImageFormat]::Png); $pv.Dispose()
+}
+"OK: $($poses.Count) frame badan, $($hairKs.Count) varian rambut"

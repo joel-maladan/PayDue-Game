@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Mat_Hub_SeaFrontKaca
+  m_Shader: {fileID: 4800000, guid: cafe2a6cf21ee9547b172491ef470df6, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _OPENSEA_ON
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BreakZone: 0.55
+    - _CrestPx: 6
+    - _Foreground: 1
+    - _FpsStep: 12
+    - _GlintAmount: 0.5
+    - _GlintU: 0.7
+    - _LaceAmount: 0.6
+    - _LapPeriod: 5.5
+    - _MistHeightPx: 5
+    - _MistStrength: 0.35
+    - _OpenSea: 0
+    - _Overlay: 1
+    - _PostHalfPx: 4
+    - _ShorePx: 42
+    - _ShoreSwingPx: 5
+    - _SurfaceWavePx: 2
+    - _TealZone: 0.3
+    - _WaveRows: 5
+    - _WaveSpeed: 0.07
+    - _WaveWobblePx: 2.5
+    m_Colors:
+    - _Foam: {r: 1, g: 1, b: 1, a: 1}
+    - _GlassAlpha: {r: 0.4, g: 0.92, b: 0, a: 0}
+    - _GlintColor: {r: 1.8, g: 1.35, b: 1.25, a: 1}
+    - _GlintWidthPx: {r: 14, g: 46, b: 0, a: 0}
+    - _LaceCellPx: {r: 30, g: 8, b: 0, a: 0}
+    - _Mint: {r: 0.8, g: 1, b: 0.827, a: 1}
+    - _MintLight: {r: 0.867, g: 1, b: 0.886, a: 1}
+    - _MintMid: {r: 0.69, g: 0.882, b: 0.788, a: 1}
+    - _MistColor: {r: 0.953, g: 0.89, b: 0.94899994, a: 1}
+    - _PostPx: {r: 32, g: 120, b: 208, a: 296}
+    - _Sand: {r: 0.97999996, g: 0.76899993, b: 0.74899995, a: 1}
+    - _SandSpeck: {r: 0.973, g: 0.682, b: 0.784, a: 1}
+    - _SandThrough: {r: 0.859, g: 0.894, b: 0.812, a: 1}
+    - _SizePx: {r: 352, g: 140, b: 0, a: 0}
+    - _StripPx: {r: 0, g: 0, b: 0, a: 0}
+    - _Teal: {r: 0.089999996, g: 0.533, b: 0.6, a: 1}
+    - _TealDeep: {r: 0.06299998, g: 0.41999996, b: 0.49, a: 1}
+    - _TealLight: {r: 0.17999998, g: 0.643, b: 0.69, a: 1}
+    - _WetEdge: {r: 0.906, g: 0.43499997, b: 0.5759999, a: 1}
+    - _WetSand: {r: 0.973, g: 0.682, b: 0.784, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

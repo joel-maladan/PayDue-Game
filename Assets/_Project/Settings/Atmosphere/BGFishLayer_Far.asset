@@ -20,10 +20,10 @@ MonoBehaviour:
   - sprite: {fileID: 21300000, guid: 796a6803c1ec8ab40a980c77d12da72c, type: 3}
     headFacesRight: 1
     weight: 1
-    scaleMultiplier: 1
+    scaleMultiplier: 2
   material: {fileID: 2100000, guid: 0134d9378fa0f864284a2213265eac60, type: 2}
   sortingLayerName: Background
-  sortingOrder: -35
+  sortingOrder: -19
   scaleRange: {x: 0.45, y: 0.6}
   pixelsPerUnit: 32
   maxFish: 26

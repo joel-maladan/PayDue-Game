@@ -35,7 +35,7 @@ Material:
     m_Floats:
     - _DeepBrightness: 0.35
     - _EnableExternalAlpha: 0
-    - _LayerAlpha: 0.8
+    - _LayerAlpha: 0.9
     - _SwimPixelSnap: 1
     - _SwimTilt: 0
     - _SwimTurnScale: 1
@@ -45,7 +45,7 @@ Material:
     - _SwimWavePhase: 0
     - _SwimWaveRowPhase: 0
     - _ToneSteps: 4
-    - _WaterBlend: 0.22
+    - _WaterBlend: 0.12
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _FallbackWaterColor: {r: 0.3, g: 0.79, b: 0.77, a: 1}

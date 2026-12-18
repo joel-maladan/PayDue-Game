@@ -111,6 +111,23 @@ namespace PayDue
                 ActivateRoom(start, start.SpawnPoint.position);
         }
 
+        // Trench tidak punya HarpoonSystem: TrenchGame yang membekukan waktu selama HitStop (pemilik tunggal timeScale di scene ini).
+        private bool ownsFreeze;
+
+        private void Update()
+        {
+            if (HitStop.IsActive)
+            {
+                ownsFreeze = true;
+                Time.timeScale = 0f;
+            }
+            else if (ownsFreeze)
+            {
+                ownsFreeze = false;
+                Time.timeScale = 1f;
+            }
+        }
+
         // ─────────────────────── KUNCI INPUT & PESAN ───────────────────────
 
         public void PushInputLock() => inputLockCount++;
@@ -249,10 +266,13 @@ namespace PayDue
             switch (result)
             {
                 case TrenchHitResult.Damaged:
+                    // Hit-stop tier sedang: ranjau lebih berat dari benturan biasa.
+                    HitStop.Trigger(source == TrenchHitSource.Mine ? 0.07f : 0.04f);
                     TrenchAudio.Play(TrenchSfx.Crash);
                     submarine.PlayHitFeedback(pushDirection, config.invulnerableAfterHit);
                     break;
                 case TrenchHitResult.Destroyed:
+                    HitStop.Trigger(0.12f);
                     StartCoroutine(DestroyedRoutine());
                     break;
             }

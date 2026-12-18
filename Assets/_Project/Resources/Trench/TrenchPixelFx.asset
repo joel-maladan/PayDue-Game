@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9011789708136534a88ba6b01f316525, type: 3}
+  m_Name: TrenchPixelFx
+  m_EditorClassIdentifier: Assembly-CSharp::PayDue.TrenchPixelFx
+  explosion: {fileID: 2100000, guid: 012e5bd40b94b7b49a8ae2c149c60121, type: 2}
+  shockwave: {fileID: 2100000, guid: dd47386dbc025dc41ab95edb432a9c87, type: 2}
+  bubbles: {fileID: 2100000, guid: dcadb9f59fcc4564784733edd667e679, type: 2}
+  debris: {fileID: 2100000, guid: 8dcc21852bd1a3842bbf2b234513924e, type: 2}
+  streakWeak: {fileID: 2100000, guid: f1348ae0f3cf5b542bb472e19eb4d5d8, type: 2}
+  streakStrong: {fileID: 2100000, guid: d41533403798223469060587aae4186b, type: 2}
+  floatingMine:
+  - {fileID: 2068726054379662336, guid: 7f8b1e29588b8e54bb3754e789cec61a, type: 3}
+  - {fileID: 375205564102563962, guid: 7f8b1e29588b8e54bb3754e789cec61a, type: 3}
+  sensorMine:
+  - {fileID: -295272891790396896, guid: 9dee5ea8cf73fdf4e83ddce30b7b34b6, type: 3}
+  - {fileID: 5216438975659881494, guid: 9dee5ea8cf73fdf4e83ddce30b7b34b6, type: 3}
+  flashLight: 1
+  flashColor: {r: 1, g: 0.62, b: 0.3, a: 1}
+  flashIntensity: 2.2
+  flashDuration: 0.28

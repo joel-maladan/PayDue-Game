@@ -19,19 +19,53 @@ namespace PayDue
         private bool exploded;
         private CircleCollider2D col;
 
+        // Versi pixel art: sprite ranjau dengan lampu peringatan yang berkedip (menggantikan putaran bentuk placeholder).
+        private SpriteRenderer pixelSprite;
+        private Sprite[] pixelFrames;
+        private float blinkOffset;
+
         private void Awake()
         {
             col = GetComponent<CircleCollider2D>();
             col.isTrigger = true;
             basePosition = transform.localPosition;
             if (visual == null && transform.childCount > 0) visual = transform.GetChild(0).gameObject;
+            ApplyPixelVisual();
+        }
+
+        private void ApplyPixelVisual()
+        {
+            TrenchPixelFx fx = TrenchPixelFx.Instance;
+            if (fx == null || visual == null || fx.floatingMine == null || fx.floatingMine.Length < 2 || fx.floatingMine[0] == null) return;
+
+            SpriteRenderer reference = visual.GetComponentInChildren<SpriteRenderer>(true);
+            foreach (SpriteRenderer r in visual.GetComponentsInChildren<SpriteRenderer>(true)) r.enabled = false;
+
+            GameObject go = new GameObject("PixelMine");
+            go.transform.SetParent(visual.transform, false);
+            pixelSprite = go.AddComponent<SpriteRenderer>();
+            pixelSprite.sprite = fx.floatingMine[0];
+            if (reference != null)
+            {
+                pixelSprite.sortingLayerID = reference.sortingLayerID;
+                pixelSprite.sortingOrder = reference.sortingOrder;
+            }
+            pixelFrames = fx.floatingMine;
+            blinkOffset = phase * 0.37f;
         }
 
         private void Update()
         {
             if (exploded) return;
             transform.localPosition = basePosition + Vector3.up * Mathf.Sin((Time.time + phase) * bobSpeed) * bobAmplitude;
-            if (visual != null) visual.transform.localRotation = Quaternion.Euler(0f, 0f, Time.time * 20f);
+            if (pixelSprite != null)
+            {
+                // Pixel art tidak diputar (piksel jadi pecah); cukup bobbing + lampu kedip 0.15 dtk tiap 1.4 dtk.
+                visual.transform.localRotation = Quaternion.identity;
+                bool lit = Mathf.Repeat(Time.time + blinkOffset, 1.4f) < 0.15f;
+                pixelSprite.sprite = pixelFrames[lit ? 1 : 0];
+            }
+            else if (visual != null) visual.transform.localRotation = Quaternion.Euler(0f, 0f, Time.time * 20f);
         }
 
         private void OnTriggerEnter2D(Collider2D other)

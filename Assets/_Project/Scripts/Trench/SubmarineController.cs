@@ -277,6 +277,14 @@ namespace PayDue
         /// <summary>Ledakan kecil placeholder (partikel), dipakai juga oleh ranjau.</summary>
         public static void SpawnExplosion(Vector3 position, float size, Color color)
         {
+            // Versi pixel art (Resources/Trench/TrenchPixelFx). Placeholder di bawah hanya cadangan.
+            TrenchPixelFx pixel = TrenchPixelFx.Instance;
+            if (pixel != null && pixel.explosion != null)
+            {
+                pixel.SpawnExplosion(position, size, color);
+                return;
+            }
+
             GameObject go = new GameObject("Explosion_FX");
             go.transform.position = position;
             ParticleSystem ps = go.AddComponent<ParticleSystem>();

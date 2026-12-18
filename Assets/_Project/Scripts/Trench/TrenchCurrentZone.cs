@@ -35,7 +35,12 @@ namespace PayDue
         private void Awake()
         {
             GetComponent<BoxCollider2D>().isTrigger = true;
-            if (bubbles == null) bubbles = CreateBubbles();
+            if (bubbles != null) return;
+            TrenchPixelFx pixel = TrenchPixelFx.Instance;
+            if (pixel != null && pixel.streakWeak != null && pixel.streakStrong != null)
+                pixel.BuildCurrent(transform, GetComponent<BoxCollider2D>(), strong);
+            else
+                bubbles = CreateBubbles();
         }
 
         private void OnTriggerStay2D(Collider2D other)

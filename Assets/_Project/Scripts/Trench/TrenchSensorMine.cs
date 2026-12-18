@@ -25,10 +25,21 @@ namespace PayDue
         private float nextBlinkSound;
         private CircleCollider2D detector;
 
+        // Versi pixel art: kedip = ganti frame lensa (bukan mewarnai badan), plus badan menggembung menjelang meledak.
+        private Sprite[] pixelFrames;
+        private Vector3 bodyBaseScale = Vector3.one;
+
         private void Awake()
         {
             detector = GetComponent<CircleCollider2D>();
             detector.isTrigger = true;
+            TrenchPixelFx fx = TrenchPixelFx.Instance;
+            if (fx != null && body != null && fx.sensorMine != null && fx.sensorMine.Length >= 2 && fx.sensorMine[0] != null)
+            {
+                pixelFrames = fx.sensorMine;
+                body.sprite = pixelFrames[0];
+            }
+            if (body != null) bodyBaseScale = body.transform.localScale;
             ApplyIdleVisual();
         }
 
@@ -51,7 +62,17 @@ namespace PayDue
             // Kedip makin cepat menjelang ledakan.
             float rate = Mathf.Lerp(16f, 6f, Mathf.Clamp01(remaining));
             bool on = Mathf.Repeat(Time.time * rate, 1f) < 0.5f;
-            if (body != null) body.color = on ? blinkColor : idleColor;
+            if (body != null)
+            {
+                if (pixelFrames != null)
+                {
+                    body.sprite = pixelFrames[on ? 1 : 0];
+                    // Antisipasi: 0.25 dtk terakhir badan menggembung (squash & stretch) sebelum meledak.
+                    float swell = 1f - Mathf.Clamp01(remaining / 0.25f);
+                    body.transform.localScale = new Vector3(bodyBaseScale.x * (1f + 0.25f * swell), bodyBaseScale.y * (1f + 0.12f * swell), bodyBaseScale.z);
+                }
+                else body.color = on ? blinkColor : idleColor;
+            }
             if (rangeIndicator != null) rangeIndicator.color = new Color(1f, 0.2f, 0.15f, on ? 0.35f : 0.15f);
             if (Time.time >= nextBlinkSound)
             {
@@ -81,7 +102,11 @@ namespace PayDue
         public void ResetHazard()
         {
             state = State.Idle;
-            if (body != null) body.gameObject.SetActive(true);
+            if (body != null)
+            {
+                body.gameObject.SetActive(true);
+                body.transform.localScale = bodyBaseScale;
+            }
             if (rangeIndicator != null) rangeIndicator.gameObject.SetActive(true);
             if (detector != null) detector.enabled = true;
             ApplyIdleVisual();
@@ -89,7 +114,11 @@ namespace PayDue
 
         private void ApplyIdleVisual()
         {
-            if (body != null) body.color = idleColor;
+            if (body != null)
+            {
+                body.color = pixelFrames != null ? Color.white : idleColor;
+                if (pixelFrames != null) body.sprite = pixelFrames[0];
+            }
             if (rangeIndicator != null) rangeIndicator.color = new Color(1f, 0.4f, 0.3f, 0.12f);
         }
 

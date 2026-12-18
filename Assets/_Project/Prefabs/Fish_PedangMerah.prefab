@@ -385,7 +385,7 @@ MonoBehaviour:
   enableTilt: 1
   maxTiltAngle: 35
   headPivotFraction: 0.3
-  animateTurn: 1
+  animateTurn: 0
   turnDuration: 0.15
 --- !u!70 &5251274907346219901
 CapsuleCollider2D:

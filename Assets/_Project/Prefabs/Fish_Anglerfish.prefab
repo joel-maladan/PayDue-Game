@@ -210,7 +210,7 @@ MonoBehaviour:
   enableTilt: 1
   maxTiltAngle: 35
   headPivotFraction: 0.3
-  animateTurn: 1
+  animateTurn: 0
   turnDuration: 0.15
 --- !u!58 &6602785022811336496
 CircleCollider2D:

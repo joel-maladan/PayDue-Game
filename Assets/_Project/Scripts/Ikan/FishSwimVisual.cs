@@ -84,7 +84,8 @@ namespace PayDue
         [SerializeField, Range(0f, 0.5f)] private float headPivotFraction = 0.3f;
 
         [Header("Berbalik Arah")]
-        [SerializeField] private bool animateTurn = true;
+        [Tooltip("Animasi berbalik (sprite menipis lalu dicerminkan). Dimatikan: ikan berbalik dengan mirror instan.")]
+        [SerializeField] private bool animateTurn = false;
         [SerializeField, Min(0.01f)] private float turnDuration = 0.15f;
 
         // ─────────────────────── RUNTIME ───────────────────────

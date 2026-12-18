@@ -81,6 +81,10 @@ namespace PayDue
         [Tooltip("Durasi transisi pose tegak (idle) <-> pose renang: badan diputar bertahap sebelum ganti sprite")]
         [SerializeField] private float poseBlendDuration = 0.15f;
 
+        [Tooltip("Balik arah instan (mirror langsung, tanpa lengkungan/menipis). Kemiringan naik-turun tetap dipakai. " +
+                 "Matikan untuk kembali ke animasi balik arah lengkung lama.")]
+        [SerializeField] private bool instantTurn = true;
+
         [Tooltip("Durasi balik arah saat berenang: badan melengkung lewat atas (atau lewat bawah saat menukik) sampai tegak, lalu turun ke arah baru")]
         [SerializeField] private float arcTurnDuration = 0.3f;
 
@@ -373,7 +377,13 @@ namespace PayDue
             {
                 if (IsSpriteSheetMode)
                 {
-                    BeginSpriteTurn(isAiming || isReeling || isFiringPose);
+                    if (instantTurn)
+                    {
+                        // Mirror langsung: tidak ada animasi balik arah yang berjalan (lihat UpdateVisualTransform).
+                        turnTimer = 0f;
+                        turnIsArc = false;
+                    }
+                    else BeginSpriteTurn(isAiming || isReeling || isFiringPose);
                 }
                 else if (squashStretch != null)
                 {

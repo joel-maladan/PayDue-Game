@@ -61,6 +61,8 @@ namespace PayDue
         private LineRenderer aimLine;
         private Camera mainCamera;
         private bool isAiming;
+        // Setelah gauge memancing selesai, klik kanan yang masih ditahan harus dilepas dulu sebelum bisa membidik lagi.
+        private bool aimNeedsRelease;
         private float lastFireTime = -999f;
         private float targetTimeScale = 1f;
         private float smoothedTimeScale = 1f; // skala slow-mo sebelum hit-stop diterapkan
@@ -102,14 +104,18 @@ namespace PayDue
 
         private void Update()
         {
-            if (DialogBox.IsAnyOpen)
+            bool gaugeActive = FishingGaugeUI.Instance != null && FishingGaugeUI.Instance.IsActive;
+            if (DialogBox.IsAnyOpen || gaugeActive)
             {
-                // Harpoon dikunci selama dialog; batalkan bidikan (dan slow-mo) yang sedang aktif.
-                if (isAiming) ExitAimMode();
+                // Harpoon dikunci selama dialog dan selama gauge memancing (slow-mo tidak boleh memperlambat jarum gauge).
+                // Keluar karena gauge tidak dihitung sebagai pemakaian slow-mo (tanpa cooldown).
+                if (isAiming) ExitAimMode(countCooldown: !gaugeActive);
+                if (gaugeActive) aimNeedsRelease = true;
             }
             else
             {
-                HandleAimInput();
+                if (aimNeedsRelease && (Mouse.current == null || !Mouse.current.rightButton.isPressed)) aimNeedsRelease = false;
+                if (!aimNeedsRelease) HandleAimInput();
                 HandleFireInput();
             }
             UpdateSlowMoLimit();
@@ -186,16 +192,16 @@ namespace PayDue
             ShowAimLine();
         }
 
-        private void ExitAimMode()
+        private void ExitAimMode(bool countCooldown = true)
         {
             isAiming = false;
-            EndSlowMo();
+            EndSlowMo(countCooldown);
             HideAimLine();
         }
 
-        private void EndSlowMo()
+        private void EndSlowMo(bool countCooldown = true)
         {
-            if (slowMoActive && limitSlowMo)
+            if (slowMoActive && limitSlowMo && countCooldown)
             {
                 slowMoCooldownUntil = Time.unscaledTime + slowMoCooldown;
             }

@@ -12,11 +12,11 @@ namespace PayDue
     public class BossArenaLayout : MonoBehaviour
     {
         [Header("Ukuran Arena (unit dunia, ruang dalam antar dinding)")]
-        [Tooltip("Lebar ruang dalam arena. Satu layar = 20 unit (ortho size 5.625, 16:9), jadi 36 = 1,8 layar. Pakai bilangan bulat supaya pas dengan tile batu.")]
+        [Tooltip("Lebar ruang dalam arena. Satu layar = 24 unit (ortho size 6.75, 16:9), jadi 36 = 1,5 layar. Pakai bilangan bulat supaya pas dengan tile batu.")]
         [SerializeField] private float innerWidth = 36f;
 
-        [Tooltip("Tinggi ruang dalam arena. Satu layar = 11.25 unit, jadi 18 = 1,6 layar. Pakai bilangan bulat supaya pas dengan tile batu.")]
-        [SerializeField] private float innerHeight = 18f;
+        [Tooltip("Tinggi ruang dalam arena. Satu layar = 13.5 unit, jadi 22 = 1,6 layar. Pakai bilangan bulat supaya pas dengan tile batu.")]
+        [SerializeField] private float innerHeight = 22f;
 
         [Tooltip("Tebal dinding. Batas kamera = tepi luar dinding, jadi dinding tebal = lebih banyak batu terlihat di tepi layar.")]
         [SerializeField] private float wallThickness = 2f;

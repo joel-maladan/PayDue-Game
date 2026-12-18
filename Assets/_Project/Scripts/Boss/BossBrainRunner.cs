@@ -291,7 +291,7 @@ namespace PayDue
                 return;
             }
 
-            Rect inner = arena != null ? arena.InnerRect : new Rect(-18f, -9f, 36f, 18f);
+            Rect inner = arena != null ? arena.InnerRect : new Rect(-18f, -11f, 36f, 22f);
             float y = inner.yMin + bubbleHeightAboveFloor;
             float offset = inner.width * bubbleSideOffset;
             float playerX = player != null ? player.transform.position.x : inner.center.x;

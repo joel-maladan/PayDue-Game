@@ -52,7 +52,7 @@ namespace PayDue.EditorTools
         // Ukuran arena final (bilangan bulat genap supaya tepi batu tile 1 unit pas dengan collider dinding).
         // 36 x 18 = 1,8 layar lebar, 1,6 layar tinggi: ruang menghindar lega, boss tetap dekat.
         public const float InnerWidth = 36f;
-        public const float InnerHeight = 18f;
+        public const float InnerHeight = 22f; // revisi 18 Des: +4 supaya laser selalu bisa dihindari
         private const float WallThickness = 2f;
 
         private const float FloraScale = 1.5f; // sama dengan flora di Awal

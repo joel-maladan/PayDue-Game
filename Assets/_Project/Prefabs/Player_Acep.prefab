@@ -2038,6 +2038,10 @@ MonoBehaviour:
   harpoonPrefab: {fileID: 100000, guid: 06945d1166cc46928b5c13cc07c9f784, type: 3}
   aimTimeScale: 0.3
   timeScaleLerpSpeed: 10
+  limitSlowMo: 0
+  slowMoMaxDuration: 1.5
+  slowMoCooldown: 3
+  aimLineNoSlowMoColor: {r: 0.75, g: 0.85, b: 0.9, a: 0.55}
   aimLineLength: 2
   aimLineWidth: 0.4
   aimLineColor: {r: 1, g: 1, b: 1, a: 0.7}
@@ -2146,7 +2150,7 @@ MonoBehaviour:
   visualRoot: {fileID: 1623021143264663109}
   animator: {fileID: 4063410950943835340}
   bodySpriteRenderer: {fileID: 616074977817171786}
-  rigMode: 0
+  rigMode: 2
   layeredRig: {fileID: 0}
   modularRig: {fileID: 0}
   useModularRig: 1
@@ -2161,6 +2165,18 @@ MonoBehaviour:
   maxDivePitch: 80
   tiltSmoothSpeed: 12
   uprightReturnSpeed: 14
+  allowSpriteTilt: 1
+  spriteMaxPitch: 50
+  spritePitchSmoothSpeed: 10
+  poseBlendDuration: 0.15
+  instantTurn: 1
+  arcTurnDuration: 0.3
+  arcTurnMinThickness: 0.5
+  arcTurnThinAngle: 45
+  idleTurnDuration: 0.2
+  aimTurnDuration: 0.1
+  uprightTurnMinWidth: 0.4
+  uprightTurnHop: 0.06
   idleBobAmplitude: 0.065
   idleBobFrequency: 2.3
   swimWaveAmplitude: 0.035

@@ -21,6 +21,9 @@ namespace PayDue
 
         public event Action<int> OnDayStarted;
 
+        /// <summary>True setelah shift Lapak hari ini selesai. Direset saat hari berganti; ikut bertahan antar scene.</summary>
+        public bool HasSoldToday { get; private set; }
+
         public int CurrentDay => currentDay;
         public int MaxDays => maxDays;
 
@@ -59,6 +62,7 @@ namespace PayDue
         public void StartDay(int dayNumber)
         {
             currentDay = Mathf.Clamp(dayNumber, 1, maxDays);
+            HasSoldToday = false;
 
             if (currentDay == 2 || currentDay == 3)
             {
@@ -67,6 +71,12 @@ namespace PayDue
 
             OnDayStarted?.Invoke(currentDay);
             Debug.Log($"[DayManager] Day {currentDay} dimulai.");
+        }
+
+        /// <summary>Dipanggil saat shift Lapak selesai (semua ikan terjual).</summary>
+        public void MarkSoldToday()
+        {
+            HasSoldToday = true;
         }
 
         /// <summary>

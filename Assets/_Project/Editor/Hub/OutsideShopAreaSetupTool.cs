@@ -64,8 +64,8 @@ namespace PayDue.Editor
             pso.FindProperty("m_AssetsPPU").intValue = (int)OutsideShopLayout.PPU;
             pso.FindProperty("m_RefResolutionX").intValue = OutsideShopLayout.RefResolutionX;
             pso.FindProperty("m_RefResolutionY").intValue = OutsideShopLayout.RefResolutionY;
-            pso.FindProperty("m_CropFrame").intValue = 3;     // Windowbox (sama dengan Lapak)
-            pso.FindProperty("m_GridSnapping").intValue = 1;  // Pixel Snapping (sama dengan Lapak)
+            pso.FindProperty("m_CropFrame").intValue = 4;     // Stretch Fill (768x432 full screen 16:9)
+            pso.FindProperty("m_GridSnapping").intValue = 2;  // Upscale Render Texture (sama dengan scene lain)
             pso.FindProperty("m_FilterMode").intValue = 0;
             pso.ApplyModifiedProperties();
 

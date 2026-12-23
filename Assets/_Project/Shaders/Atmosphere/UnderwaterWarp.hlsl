@@ -55,11 +55,20 @@ float2 PayDue_UnderwaterWarpUV(float2 uv, float2 posWS)
 
     float2 warped = uv + offWS.x * uvPerWorldX + offWS.y * uvPerWorldY;
 
-    // Clamp ke sel atlas asal (mis. 16 px) supaya tidak mengambil piksel sub-sprite tetangga.
+    // Clamp ke sel atlas asal (mis. 16 px / 32 px) supaya tidak mengambil piksel sub-sprite tetangga.
+    // Jika _WarpCellTexels <= 0, deteksi otomatis ukuran sel per 1x1 world unit dari turunan UV
+    // sehingga tile 16x16 dan 32x32 bisa hidup berdampingan di Tilemap yang sama tanpa artefak seam/bleed.
+    float2 texSize = _MainTex_TexelSize.zw;
     float cell = _WarpCellTexels;
+    if (cell <= 0.5)
+    {
+        float pxPerWorldX = max(abs(uvPerWorldX.x), abs(uvPerWorldY.x)) * texSize.x;
+        float pxPerWorldY = max(abs(uvPerWorldX.y), abs(uvPerWorldY.y)) * texSize.y;
+        float est = round(max(pxPerWorldX, pxPerWorldY));
+        cell = clamp(est, 4.0, min(texSize.x, texSize.y));
+    }
     if (cell >= 1.0)
     {
-        float2 texSize = _MainTex_TexelSize.zw;
         float2 tcOrig = uv * texSize;
         float2 cellMin = floor(tcOrig / cell) * cell;
         float2 tc = clamp(warped * texSize, cellMin + 0.5, cellMin + cell - 0.5);

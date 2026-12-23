@@ -38,6 +38,7 @@ namespace PayDue
         {
             if (isSummaryShown) return;
             isSummaryShown = true;
+            DayManager.Instance?.MarkSoldToday();
             StartCoroutine(ShowSummaryAfterDelayRoutine());
         }
 

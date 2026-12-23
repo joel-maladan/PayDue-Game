@@ -23,12 +23,14 @@ namespace PayDue.Editor
             public string AssetPath;
             public bool IsBiolum;
             public bool IsTileset;
+            public bool UseSoftBlurredRim;
 
-            public MaskTargetSpec(string assetPath, bool isBiolum, bool isTileset)
+            public MaskTargetSpec(string assetPath, bool isBiolum, bool isTileset, bool useSoftBlurredRim = false)
             {
                 AssetPath = assetPath;
                 IsBiolum = isBiolum;
                 IsTileset = isTileset;
+                UseSoftBlurredRim = useSoftBlurredRim;
             }
         }
 
@@ -55,10 +57,12 @@ namespace PayDue.Editor
             new MaskTargetSpec("Assets/_Project/Art/Environment/spr_oxygen_vent.png", true, false),
 
             // Terrain tilesets & rock tiles
-            new MaskTargetSpec("Assets/_Project/Art/Environment/tileset_grey_draft_16.png", false, true),
-            new MaskTargetSpec("Assets/_Project/Art/Environment/tile_batu_tier1_pink.png", false, true),
-            new MaskTargetSpec("Assets/_Project/Art/Environment/tile_batu_tier2_twilight.png", false, true),
-            new MaskTargetSpec("Assets/_Project/Art/Environment/tile_batu_tier3_tosca.png", false, true),
+            new MaskTargetSpec("Assets/_Project/Art/Environment/tileset_grey_draft_16.png", false, true, false),
+            new MaskTargetSpec("Assets/_Project/Art/Environment/tileset_tier1_coral_32.png", false, true, true),
+            new MaskTargetSpec("Assets/_Project/Art/Environment/tileset_tier1_coral_slopes_32.png", false, true, true),
+            new MaskTargetSpec("Assets/_Project/Art/Environment/tile_batu_tier1_pink.png", false, true, false),
+            new MaskTargetSpec("Assets/_Project/Art/Environment/tile_batu_tier2_twilight.png", false, true, false),
+            new MaskTargetSpec("Assets/_Project/Art/Environment/tile_batu_tier3_tosca.png", false, true, false),
         };
 
         private static readonly string[] AcepLayeredRigFiles =
@@ -234,7 +238,7 @@ namespace PayDue.Editor
                     continue;
                 }
 
-                Texture2D maskTex = GenerateMaskForTexture(spec.AssetPath, spec.IsBiolum, spec.IsTileset);
+                Texture2D maskTex = GenerateMaskForTexture(spec.AssetPath, spec.IsBiolum, spec.IsTileset, spec.UseSoftBlurredRim);
                 if (maskTex != null)
                 {
                     generatedCount++;
@@ -246,7 +250,7 @@ namespace PayDue.Editor
             return generatedCount;
         }
 
-        public static Texture2D GenerateMaskForTexture(string sourceAssetPath, bool isBiolum, bool isTileset)
+        public static Texture2D GenerateMaskForTexture(string sourceAssetPath, bool isBiolum, bool isTileset, bool useSoftBlurredRim = false)
         {
             string fullSourcePath = ToFullPath(sourceAssetPath);
             if (!File.Exists(fullSourcePath))
@@ -277,7 +281,14 @@ namespace PayDue.Editor
                 List<RectInt> rects = GetSpriteRects(sourceAssetPath, width, height);
                 for (int r = 0; r < rects.Count; r++)
                 {
-                    ProcessSpriteRect(srcPixels, outPixels, width, height, rects[r], isBiolum, isTileset);
+                    if (useSoftBlurredRim)
+                    {
+                        ProcessSoftBlurredTilesetRect(srcPixels, outPixels, width, rects[r]);
+                    }
+                    else
+                    {
+                        ProcessSpriteRect(srcPixels, outPixels, width, height, rects[r], isBiolum, isTileset);
+                    }
                 }
 
                 Texture2D cpuOut = new Texture2D(width, height, TextureFormat.RGBA32, false);
@@ -295,7 +306,7 @@ namespace PayDue.Editor
                     File.WriteAllBytes(fullMaskPath, encoded);
 
                     AssetDatabase.ImportAsset(maskAssetPath, ImportAssetOptions.ForceUpdate);
-                    ConfigureMaskTextureImporter(maskAssetPath);
+                    ConfigureMaskTextureImporter(maskAssetPath, useSoftBlurredRim ? FilterMode.Bilinear : FilterMode.Point);
 
                     Texture2D importedMask = AssetDatabase.LoadAssetAtPath<Texture2D>(maskAssetPath);
                     if (importedMask == null)
@@ -315,6 +326,138 @@ namespace PayDue.Editor
             finally
             {
                 UnityEngine.Object.DestroyImmediate(cpuSrc);
+            }
+        }
+
+        /// <summary>
+        /// Generates a smooth, soft-blurred directional rimlight (R) & overhang AO (B) mask
+        /// strictly from genuinely exposed transparent pixels inside each tileset cell.
+        /// Fully opaque interior/concave tiles receive zero rim (no false horizontal grid lines).
+        /// </summary>
+        private static void ProcessSoftBlurredTilesetRect(Color32[] src, Color32[] dst, int texWidth, RectInt rect)
+        {
+            const byte AlphaThreshold = 115;
+            const int MaxRadius = 6;
+
+            int rw = rect.width;
+            int rh = rect.height;
+
+            bool hasAnyAir = false;
+            bool[,] isAir = new bool[rw, rh];
+            for (int ry = 0; ry < rh; ry++)
+            {
+                for (int rx = 0; rx < rw; rx++)
+                {
+                    bool air = src[(rect.yMin + ry) * texWidth + (rect.xMin + rx)].a <= AlphaThreshold;
+                    isAir[rx, ry] = air;
+                    if (air) hasAnyAir = true;
+                }
+            }
+
+            // Opaque interior/concave tile: zero rim & zero underside AO so no grid seams ever appear!
+            if (!hasAnyAir)
+            {
+                return;
+            }
+
+            // Sunlight direction (top-right in Unity Y-up space)
+            Vector2 lightDir = new Vector2(0.24f, 0.97f).normalized;
+            float[,] rimField = new float[rw, rh];
+            float[,] aoField = new float[rw, rh];
+
+            for (int ry = 0; ry < rh; ry++)
+            {
+                for (int rx = 0; rx < rw; rx++)
+                {
+                    if (isAir[rx, ry]) continue;
+
+                    // Accumulate weighted direction toward nearby exposed air pixels inside THIS rect only
+                    // (out-of-bounds = connected tile border = solid, never exposed!)
+                    float minDist = MaxRadius + 1f;
+                    Vector2 dirSum = Vector2.zero;
+                    float weightSum = 0f;
+
+                    int y0 = Mathf.Max(0, ry - MaxRadius);
+                    int y1 = Mathf.Min(rh - 1, ry + MaxRadius);
+                    int x0 = Mathf.Max(0, rx - MaxRadius);
+                    int x1 = Mathf.Min(rw - 1, rx + MaxRadius);
+
+                    for (int ny = y0; ny <= y1; ny++)
+                    {
+                        int dy = ny - ry;
+                        for (int nx = x0; nx <= x1; nx++)
+                        {
+                            if (!isAir[nx, ny]) continue;
+                            int dx = nx - rx;
+                            float d2 = dx * dx + dy * dy;
+                            if (d2 <= 0f || d2 > MaxRadius * MaxRadius) continue;
+                            float d = Mathf.Sqrt(d2);
+                            if (d < minDist) minDist = d;
+                            float w = 1f / (d2 + 0.35f);
+                            dirSum += new Vector2(dx / d, dy / d) * w;
+                            weightSum += w;
+                        }
+                    }
+
+                    if (minDist > MaxRadius || weightSum <= 0.0001f) continue;
+
+                    Vector2 outwardNormal = dirSum.normalized;
+                    float falloff = Mathf.Pow(Mathf.Clamp01(1f - (minDist - 1f) / (MaxRadius - 0.5f)), 1.65f);
+
+                    // Top & top-right exposed faces receive soft rim glow (side faces get gentle grazing rim)
+                    float topFacing = Mathf.Clamp01((Vector2.Dot(outwardNormal, lightDir) + 0.18f) / 1.18f);
+                    rimField[rx, ry] = falloff * Mathf.Pow(topFacing, 1.35f);
+
+                    // Bottom & bottom-left exposed overhangs receive soft AO shading
+                    float botFacing = Mathf.Clamp01((Vector2.Dot(outwardNormal, -lightDir) + 0.10f) / 1.10f);
+                    aoField[rx, ry] = falloff * Mathf.Pow(botFacing, 1.25f);
+                }
+            }
+
+            // 2-pass 3x3 Gaussian blur strictly within the cell for silky-smooth, non-hardlight transition
+            BlurFieldInPlace(rimField, rw, rh, 2);
+            BlurFieldInPlace(aoField, rw, rh, 2);
+
+            for (int ry = 0; ry < rh; ry++)
+            {
+                for (int rx = 0; rx < rw; rx++)
+                {
+                    if (isAir[rx, ry]) continue;
+                    int idx = (rect.yMin + ry) * texWidth + (rect.xMin + rx);
+                    byte rVal = (byte)Mathf.Clamp(Mathf.RoundToInt(rimField[rx, ry] * 215f), 0, 255);
+                    byte bVal = (byte)Mathf.Clamp(Mathf.RoundToInt(aoField[rx, ry] * 210f), 0, 255);
+                    dst[idx] = new Color32(rVal, 0, bVal, 255);
+                }
+            }
+        }
+
+        private static void BlurFieldInPlace(float[,] field, int w, int h, int passes)
+        {
+            float[,] tmp = new float[w, h];
+            for (int p = 0; p < passes; p++)
+            {
+                for (int y = 0; y < h; y++)
+                {
+                    for (int x = 0; x < w; x++)
+                    {
+                        float sum = 0f;
+                        float wSum = 0f;
+                        for (int dy = -1; dy <= 1; dy++)
+                        {
+                            int ny = Mathf.Clamp(y + dy, 0, h - 1);
+                            float wy = (dy == 0) ? 2f : 1f;
+                            for (int dx = -1; dx <= 1; dx++)
+                            {
+                                int nx = Mathf.Clamp(x + dx, 0, w - 1);
+                                float k = wy * ((dx == 0) ? 2f : 1f);
+                                sum += field[nx, ny] * k;
+                                wSum += k;
+                            }
+                        }
+                        tmp[x, y] = sum / wSum;
+                    }
+                }
+                Array.Copy(tmp, field, w * h);
             }
         }
 
@@ -564,7 +707,7 @@ namespace PayDue.Editor
             return (0.299f * c.r + 0.587f * c.g + 0.114f * c.b) / 255f;
         }
 
-        private static void ConfigureMaskTextureImporter(string maskAssetPath)
+        private static void ConfigureMaskTextureImporter(string maskAssetPath, FilterMode filterMode = FilterMode.Point)
         {
             TextureImporter importer = AssetImporter.GetAtPath(maskAssetPath) as TextureImporter;
             if (importer == null) return;
@@ -572,7 +715,7 @@ namespace PayDue.Editor
             bool dirty = false;
             if (importer.textureType != TextureImporterType.Default) { importer.textureType = TextureImporterType.Default; dirty = true; }
             if (importer.sRGBTexture) { importer.sRGBTexture = false; dirty = true; }
-            if (importer.filterMode != FilterMode.Point) { importer.filterMode = FilterMode.Point; dirty = true; }
+            if (importer.filterMode != filterMode) { importer.filterMode = filterMode; dirty = true; }
             if (importer.textureCompression != TextureImporterCompression.Uncompressed) { importer.textureCompression = TextureImporterCompression.Uncompressed; dirty = true; }
             if (importer.mipmapEnabled) { importer.mipmapEnabled = false; dirty = true; }
             if (importer.wrapMode != TextureWrapMode.Clamp) { importer.wrapMode = TextureWrapMode.Clamp; dirty = true; }

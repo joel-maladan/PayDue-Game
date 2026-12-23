@@ -46,7 +46,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _BottomShadeStrength: 0.28
-    - _CausticsStrength: 0.42
+    - _CausticsStrength: 0.34
     - _DitherStrength: 0.24
     - _EmissiveIntensity: 0
     - _EnableExternalAlpha: 0
@@ -58,8 +58,8 @@ Material:
     - _LightBands: 5
     - _LightPixelsPerUnit: 32
     - _OverhangShadeStrength: 0.34
-    - _RimHDRBoost: 1.25
-    - _RimStrength: 0.28
+    - _RimHDRBoost: 1
+    - _RimStrength: 0.22
     - _ShadowStrength: 0.34
     - _SwimPixelSnap: 1
     - _SwimTilt: 0
@@ -71,7 +71,7 @@ Material:
     - _SwimWaveRowPhase: 0
     - _UnderwaterWarp: 1
     - _WarpAmplitude: 1
-    - _WarpCellTexels: 16
+    - _WarpCellTexels: 0
     - _WarpGridPPU: 32
     - _WarpNoiseScale: 0.9
     - _WarpSecondary: 0.5

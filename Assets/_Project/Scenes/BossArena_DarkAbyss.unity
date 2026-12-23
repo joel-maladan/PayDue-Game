@@ -22934,7 +22934,7 @@ MonoBehaviour:
   m_AssetsPPU: 32
   m_RefResolutionX: 768
   m_RefResolutionY: 432
-  m_CropFrame: 3
+  m_CropFrame: 4
   m_GridSnapping: 2
   m_FilterMode: 0
   m_UpscaleRT: 0
@@ -23021,10 +23021,10 @@ Camera:
   m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
-    x: 0.10000001
-    y: 0.1
-    width: 0.8000001
-    height: 0.8
+    x: 0
+    y: 0
+    width: 1
+    height: 1
   near clip plane: 0.3
   far clip plane: 1000
   field of view: 60

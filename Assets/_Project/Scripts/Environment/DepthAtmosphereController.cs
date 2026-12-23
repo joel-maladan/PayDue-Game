@@ -10,7 +10,7 @@ namespace PayDue
     /// - Semakin turun, cahaya global meredup dari cerah mint-tosca (#91F2C5 / #5CE5DB) ke tosca gelap pekat (#05161B).
     /// - Cahaya senter penyelam (Light_AcepDiver) otomatis menguat saat masuk zona gelap.
     /// - Vignette post-processing ikut menguat di kedalaman.
-    /// - Menampilkan Depth Meter ringkas (0m - 120m + nama zona) di bawah bar Oksigen kiri atas.
+    /// - Menampilkan Depth Meter ringkas (0m - 160m + nama zona) di bawah bar Oksigen kiri atas.
     /// </summary>
     public class DepthAtmosphereController : MonoBehaviour
     {
@@ -37,8 +37,8 @@ namespace PayDue
 
         [Header("Kalibrasi Kedalaman (World Y -> Meter)")]
         [SerializeField] private float surfaceY = 10f;
-        [SerializeField] private float abyssY = -58f;
-        [SerializeField, Min(10f)] private float maxDepthMeters = 120f;
+        [SerializeField] private float abyssY = -82f;
+        [SerializeField, Min(10f)] private float maxDepthMeters = 160f;
         [SerializeField, Range(1f, 15f)] private float transitionSmoothSpeed = 4.5f;
 
         [Header("Arah Matahari & Rim Lighting Dinamis")]
@@ -248,7 +248,7 @@ namespace PayDue
 
             if (d < 0.45f)
             {
-                float t = d / 0.45f;
+                float t = Mathf.SmoothStep(0, 1, d / 0.45f);
                 globalIntensity = Mathf.Lerp(shallowGlobalIntensity, twilightGlobalIntensity, t);
                 globalColor = Color.Lerp(shallowGlobalColor, twilightGlobalColor, t);
                 waterColor = Color.Lerp(shallowWaterColor, twilightWaterColor, t);
@@ -259,7 +259,7 @@ namespace PayDue
             }
             else
             {
-                float t = (d - 0.45f) / 0.55f;
+                float t = Mathf.SmoothStep(0, 1, (d - 0.45f) / 0.55f);
                 globalIntensity = Mathf.Lerp(twilightGlobalIntensity, deepGlobalIntensity, t);
                 globalColor = Color.Lerp(twilightGlobalColor, deepGlobalColor, t);
                 waterColor = Color.Lerp(twilightWaterColor, deepWaterColor, t);
@@ -362,12 +362,12 @@ namespace PayDue
             int meters = Mathf.RoundToInt(d * maxDepthMeters);
             Color accent;
 
-            if (meters < 40)
+            if (d < Mathf.InverseLerp(surfaceY, abyssY, -16f))
             {
                 CurrentZoneName = "SUNPETALL SHALLOWS";
                 accent = new Color(0.980f, 0.769f, 0.749f, 1f); // #FAC4BF
             }
-            else if (meters < 80)
+            else if (d < Mathf.InverseLerp(surfaceY, abyssY, -50f))
             {
                 CurrentZoneName = "CORAL TWILIGHT";
                 accent = new Color(0.361f, 0.898f, 0.859f, 1f); // #5CE5DB

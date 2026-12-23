@@ -41,8 +41,7 @@ namespace PayDue
             rb.constraints = RigidbodyConstraints2D.FreezeRotation;
             rb.interpolation = RigidbodyInterpolation2D.Interpolate;
 
-            if (visualTarget == null) visualTarget = transform;
-            baseVisualScale = visualTarget.localScale;
+            if (visualTarget && visualTarget != transform) baseVisualScale = visualTarget.localScale;
             originPosition = transform.position;
             phaseOffset = Random.Range(0f, Mathf.PI * 2f);
         }
@@ -62,7 +61,7 @@ namespace PayDue
 
         private void Update()
         {
-            if (visualTarget == null) return;
+            if (!visualTarget || visualTarget == transform) return;
 
             float pulse = Mathf.Sin((Time.time + phaseOffset) * pulseFrequency);
             float scaleX = 1f + (pulse * pulseSquashAmount);
@@ -73,6 +72,11 @@ namespace PayDue
                 baseVisualScale.y * scaleY,
                 baseVisualScale.z
             );
+        }
+
+        private void OnDisable()
+        {
+            if (visualTarget && visualTarget != transform) visualTarget.localScale = baseVisualScale;
         }
 
         private void OnDrawGizmosSelected()

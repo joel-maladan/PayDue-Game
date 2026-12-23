@@ -12,12 +12,16 @@ namespace PayDue
     ///   Puing Besi, Flora, Rintangan, dan Ikan/Predator) ditempatkan otomatis di titik aman yang valid.
     /// - Untuk mengganti tampilan draft abu-abu ke art final, cukup swap slot 'terrainTile' di Inspector.
     /// </summary>
+    [ExecuteAlways]
     [DefaultExecutionOrder(-100)]
     public class OceanMapGenerator : MonoBehaviour
     {
         [Header("Referensi Tilemap & Swap Tile Final")]
         [SerializeField] private Tilemap terrainTilemap;
         [SerializeField] private Tilemap bgSilhouetteTilemap;
+        [SerializeField] private Tilemap bgNearTilemap;
+        [SerializeField] private Tilemap bgMidTilemap;
+        [SerializeField] private Tilemap bgFarTilemap;
 
         [Tooltip("Tile fallback untuk dinding/karang jika slot tier kosong")]
         [SerializeField] private TileBase terrainTile;
@@ -41,8 +45,8 @@ namespace PayDue
         [SerializeField] private TileBase tier3BgSilhouetteTile;
 
         [Header("Transisi Perbatasan Tier")]
-        [SerializeField] private int tier1BaseBoundaryY = -12;
-        [SerializeField] private int tier2BaseBoundaryY = -36;
+        [SerializeField] private int tier1BaseBoundaryY = -16;
+        [SerializeField] private int tier2BaseBoundaryY = -50;
         [SerializeField, Range(0, 5)] private int tierBoundaryWaveAmplitude = 2;
         [SerializeField, Range(0.02f, 0.4f)] private float tierBoundaryWaveScale = 0.14f;
 
@@ -105,11 +109,20 @@ namespace PayDue
 
         [Header("Tile Miring / Diagonal Organik (45° & 2:1)")]
         [SerializeField] private bool enableDiagonalSlopes = true;
-        [SerializeField, Range(0f, 1f)] private float slopeChance = 0.90f;
+        [SerializeField, Range(0f, 1f)] private float slopeChance = 0.65f;
+        [SerializeField] private bool allowShallow21Slopes = false;
+        [SerializeField, Min(0.1f)] private float interiorDepthMaxTiles = 4.0f;
         [SerializeField] private CoralSlopeTileSet terrainSlopes;
         [SerializeField] private CoralSlopeTileSet bgSilhouetteSlopes;
 
         [SerializeField] private bool generateBackgroundSilhouettes = true;
+
+        [Header("Dekorasi Tanaman Sunpetall (Auto-Spawn)")]
+        [SerializeField] private bool spawnSunpetallProps = true;
+        [SerializeField] private GameObject[] floorSunpetallPrefabs;
+        [SerializeField] private GameObject[] ceilingSunpetallPrefabs;
+        [SerializeField, Range(0f, 1f)] private float floorPropDensity = 0.28f;
+        [SerializeField, Range(0f, 1f)] private float ceilingPropDensity = 0.22f;
 
         [Header("Seed & Mode Generate (1 Seed per Hari)")]
         [SerializeField] private bool generateOnStart = true;
@@ -118,9 +131,9 @@ namespace PayDue
         [SerializeField] private int lastGeneratedSeed;
 
         [Header("Ukuran Map & Bentuk Gua Organik")]
-        [SerializeField] private int minX = -26;
-        [SerializeField] private int maxX = 25;
-        [SerializeField] private int minY = -60;
+        [SerializeField] private int minX = -42;
+        [SerializeField] private int maxX = 41;
+        [SerializeField] private int minY = -84;
         [SerializeField] private int maxY = 12;
 
         [SerializeField] private float noiseScaleX = 0.085f;
@@ -136,6 +149,8 @@ namespace PayDue
 
         [Header("Referensi Objek Auto-Place")]
         [SerializeField] private Transform submarineSpot;
+        [SerializeField] private Unity.Cinemachine.CinemachineConfiner2D confiner;
+        [SerializeField] private Transform[] shallowFish;
         [SerializeField] private Transform[] oxygenVents;
         [SerializeField] private Transform[] wreckageProps;
         [SerializeField] private Transform[] biolumFlora;
@@ -161,10 +176,39 @@ namespace PayDue
 
         private void Awake()
         {
-            if (generateOnStart && terrainTilemap != null && HasAnyTerrainTile())
+            if (Application.isPlaying && generateOnStart && terrainTilemap != null && HasAnyTerrainTile())
             {
                 GenerateMap(ResolveSeedForCurrentDay());
             }
+        }
+
+        private void OnEnable()
+        {
+            if (!Application.isPlaying && terrainTilemap != null)
+            {
+                PublishDepthFromCurrentTilemap();
+            }
+        }
+
+        [ContextMenu("Refresh Shader Depth Preview")]
+        public void PublishDepthFromCurrentTilemap()
+        {
+            if (terrainTilemap == null) return;
+            int w = Width, h = Height;
+            if (w <= 0 || h <= 0) return;
+            bool[,] solid = new bool[w, h];
+            SlopeKind[,] slopes = new SlopeKind[w, h];
+            var tiles = terrainTilemap.GetTilesBlock(new BoundsInt(minX, minY, 0, w, h, 1));
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                TileBase t = tiles[x + y * w];
+                if (t == null) continue;
+                bool isSlope = t.name.Contains("Slope") || t.name.Contains("45_") || t.name.Contains("21_");
+                if (isSlope) slopes[x, y] = SlopeKind.Slope45_TL;
+                else solid[x, y] = true;
+            }
+            PublishDepth(solid, slopes);
         }
 
         private bool HasAnyTerrainTile()
@@ -240,6 +284,14 @@ namespace PayDue
                 return;
             }
 
+            if (confiner && confiner.BoundingShape2D is PolygonCollider2D bounds)
+            {
+                Vector2 Corner(float x, float y) => bounds.transform.InverseTransformPoint(new Vector3(x, y)) - (Vector3)bounds.offset;
+                bounds.points = new[] { Corner(minX, minY), Corner(maxX + 1, minY),
+                    Corner(maxX + 1, maxY + 1), Corner(minX, maxY + 1) };
+                confiner.InvalidateBoundingShapeCache();
+            }
+
             lastGeneratedSeed = seed;
             System.Random rng = new System.Random(seed);
             int w = Width;
@@ -286,11 +338,13 @@ namespace PayDue
                     float ny = offY + (iy * noiseScaleY);
                     float n = (Mathf.PerlinNoise(nx, ny) * 0.68f) + (Mathf.PerlinNoise(nx * 2.1f + 17.3f, ny * 2.1f + 31.7f) * 0.32f);
 
-                    float threshold = wy >= -12 ? tier1FillThreshold
-                                    : (wy >= -36 ? tier2FillThreshold : tier3FillThreshold);
+                    float threshold = wy >= tier1BaseBoundaryY ? tier1FillThreshold
+                                    : (wy >= tier2BaseBoundaryY ? tier2FillThreshold : tier3FillThreshold);
 
-                    // Beri sedikit penguat kolom tengah di Tier 2 supaya alami terbagi 2 cabang
-                    if (wy <= -14 && wy >= -34 && Mathf.Abs(wx) <= 5)
+                    // Reinforce the two ridges separating the three swim lanes.
+                    float u = (ix + .5f) / w;
+                    if (wy < tier1BaseBoundaryY && wy > tier2BaseBoundaryY &&
+                        Mathf.Abs(Mathf.Abs(u - .5f) - .15f) < .045f)
                     {
                         n += 0.14f;
                     }
@@ -308,45 +362,32 @@ namespace PayDue
                 }
             }
 
-            // 3. Pahat 2 jalur vertikal berkelok (Cabang Kiri & Cabang Kanan) menuju kedalaman
-            float leftX = -9f;
-            float rightX = 9f;
-            for (int wy = -5; wy >= -51; wy -= 2)
+            // Connect each lane at the actual crossing depth, including the shelf approach.
+            int X(float u) => Mathf.RoundToInt(Mathf.Lerp(minX, maxX, u));
+            int subShelfY = minY + Mathf.Max(4, Mathf.RoundToInt(h * .06f));
+            bool subOnRight = rng.NextDouble() >= .35;
+            int subCenterX = X(subOnRight ? .78f : .22f);
+            int bottom = subShelfY + 5;
+            int entrance = Mathf.RoundToInt(Mathf.Lerp(0, tier1BaseBoundaryY, .25f));
+            int spacing = Mathf.Max(10, Mathf.RoundToInt((entrance - bottom) / 5f));
+            float[] lanes = { .2f, .5f, .8f };
+            for (int y = entrance; y >= bottom; y--)
             {
-                float driftL = (float)(rng.NextDouble() * 3.6 - 1.8);
-                float driftR = (float)(rng.NextDouble() * 3.6 - 1.8);
-                leftX = Mathf.Clamp(leftX + driftL, -18f, -5.5f);
-                rightX = Mathf.Clamp(rightX + driftR, 5.5f, 18f);
-
-                int radL = rng.NextDouble() < 0.35 ? 4 : 3;
-                int radR = rng.NextDouble() < 0.35 ? 4 : 3;
-                CarveEllipse(solid, carvedMask, Mathf.RoundToInt(leftX), wy, radL, 3);
-                CarveEllipse(solid, carvedMask, Mathf.RoundToInt(rightX), wy, radR, 3);
+                for (int i = 0; i < lanes.Length; i++)
+                {
+                    float center = .2f + i * .3f;
+                    lanes[i] = Mathf.Clamp(lanes[i] + (float)(rng.NextDouble() - .5) * 2.5f / w,
+                        center - .075f, center + .075f);
+                    int x = X(lanes[i]);
+                    CarveEllipse(solid, carvedMask, x, y, rng.Next(3, 5), 3);
+                    if ((entrance - y + 4 * i) % spacing == spacing / 2)
+                        CarveEllipse(solid, carvedMask, x + rng.Next(-1, 2) * 4, y, rng.Next(5, 8), 4);
+                }
+                if ((y - bottom) % spacing == 0)
+                    for (int x = X(lanes[0]); x <= X(lanes[2]); x += 2)
+                        CarveEllipse(solid, carvedMask, x, y, 3, 3);
             }
-
-            // Pahat 2 terowongan penghubung horizontal (Tier 2 & Tier 3) agar pemain bisa berputar antar cabang
-            int bridgeY2 = rng.Next(-28, -22);
-            int bridgeY3 = rng.Next(-48, -42);
-            for (int wx = -13; wx <= 13; wx += 2)
-            {
-                CarveEllipse(solid, carvedMask, wx, bridgeY2, 3, 3);
-                CarveEllipse(solid, carvedMask, wx, bridgeY3, 3, 3);
-            }
-
-            // 4. Pahat Ceruk Spot Kapal Selam + Rak Batu Datar di Tier 3 (~110m)
-            bool subOnRight = rng.NextDouble() >= 0.35;
-            int subCenterX = subOnRight ? rng.Next(10, 15) : rng.Next(-15, -10);
-            int subShelfY = -56;
-
             CarveEllipse(solid, carvedMask, subCenterX, subShelfY + 4, 7, 5);
-            // Sambungkan ceruk kapal selam dengan cabang terdekat
-            int connectX = subOnRight ? Mathf.RoundToInt(rightX) : Mathf.RoundToInt(leftX);
-            int stepDir = connectX <= subCenterX ? 1 : -1;
-            for (int wx = connectX; wx != subCenterX + stepDir; wx += stepDir)
-            {
-                CarveEllipse(solid, carvedMask, wx, subShelfY + 5, 3, 3);
-            }
-
             // Pastikan rak batu rata 7 tile tepat di bawah Kapal Selam tetap solid
             for (int sx = subCenterX - 3; sx <= subCenterX + 3; sx++)
             {
@@ -441,6 +482,7 @@ namespace PayDue
                     }
                 }
             }
+            terrainTilemap.RefreshAllTiles();
             terrainTilemap.CompressBounds();
 
             TilemapCollider2D tmCol = terrainTilemap.GetComponent<TilemapCollider2D>();
@@ -450,9 +492,10 @@ namespace PayDue
             Physics2D.SyncTransforms();
 
             // 7. Lukis Layer Siluet Batu Latar Belakang (Depth Illusion) termasuk tile miring parallax
-            PaintBackgroundSilhouettes(offX, offY, solid, rng);
+            PaintBackgroundSilhouettes(offX, offY, rng);
 
             // 8. Auto-Place seluruh objek gameplay di titik yang terbukti aman & datar (tidak di atas tile miring)
+            PublishDepth(solid, terrainSlopeGrid);
             PlaceGameplayObjects(rng, solid, terrainSlopeGrid, subCenterX, subShelfY, subOnRight);
         }
 
@@ -483,7 +526,7 @@ namespace PayDue
             }
 
             // PASS 1: Lereng landai 2:1 (2 tile lebar) — prioritas utama supaya gua melengkung panjang dan organik
-            for (int iy = 2; iy < h - 2; iy++)
+            for (int iy = 2; allowShallow21Slopes && iy < h - 2; iy++)
             {
                 for (int ix = 2; ix < w - 3; ix++)
                 {
@@ -623,35 +666,89 @@ namespace PayDue
             return slopes;
         }
 
-        private void PaintBackgroundSilhouettes(float offX, float offY, bool[,] solid, System.Random rng)
+        private void PaintBackgroundSilhouettes(float offX, float offY, System.Random rng)
         {
-            if (bgSilhouetteTilemap == null) return;
-
-            bgSilhouetteTilemap.ClearAllTiles();
             bool hasAnyBgTile = bgSilhouetteTile != null || tier1BgSilhouetteTile != null || tier2BgSilhouetteTile != null || tier3BgSilhouetteTile != null;
-            if (!generateBackgroundSilhouettes || !hasAnyBgTile) return;
+            if (!generateBackgroundSilhouettes || !hasAnyBgTile)
+            {
+                if (bgSilhouetteTilemap != null) bgSilhouetteTilemap.ClearAllTiles();
+                if (bgNearTilemap != null) bgNearTilemap.ClearAllTiles();
+                if (bgMidTilemap != null) bgMidTilemap.ClearAllTiles();
+                if (bgFarTilemap != null) bgFarTilemap.ClearAllTiles();
+                return;
+            }
+
+            // Layer 1 (terdekat, factorY=1.00): permukaan atas bersih terbuka, goa mulai muncul pelan saat masuk lebih dalam
+            PaintSingleBackgroundLayer(bgSilhouetteTilemap, offX, offY, rng,
+                91.4f, 47.2f, 0.062f, 0.088f, 0.57f, -8, 18f);
+
+            // Layer 2-4 (parallax goa makin jauh): zona atas lapang/sedikit siluet rendah, lalu penuh saat masuk Twilight & Deep
+            PaintSingleBackgroundLayer(bgNearTilemap, offX, offY, new System.Random(lastGeneratedSeed + 101),
+                173.2f, 83.6f, 0.050f, 0.068f, 0.54f, -4, 12f);
+            PaintSingleBackgroundLayer(bgMidTilemap, offX, offY, new System.Random(lastGeneratedSeed + 202),
+                261.7f, 139.1f, 0.038f, 0.052f, 0.50f, -2, 8f);
+            PaintSingleBackgroundLayer(bgFarTilemap, offX, offY, new System.Random(lastGeneratedSeed + 303),
+                349.3f, 211.8f, 0.026f, 0.036f, 0.45f, -1, 5f);
+        }
+
+        private void PaintSingleBackgroundLayer(
+            Tilemap target,
+            float offX,
+            float offY,
+            System.Random rng,
+            float seedOffX,
+            float seedOffY,
+            float scaleX,
+            float scaleY,
+            float threshold,
+            int maxSurfaceY,
+            float shallowTransitionDepth)
+        {
+            if (target == null) return;
+
+            target.ClearAllTiles();
 
             int w = Width;
             int h = Height;
             bool[,] bgSolid = new bool[w, h];
+            float fadeDepth = Mathf.Max(1f, shallowTransitionDepth);
             for (int iy = 0; iy < h; iy++)
             {
                 int wy = minY + iy;
-                if (wy > -1) continue;
+                if (wy > maxSurfaceY) continue;
+
+                // Di bagian atas yang dangkal, naikkan threshold secara halus agar air tetap lapang
+                // dan hanya sedikit siluet rendah; makin turun ke zona dalam, goa makin penuh.
+                float depthBelowTop = maxSurfaceY - wy;
+                float shallowEase = 1f - Mathf.Clamp01(depthBelowTop / fadeDepth);
+                float localThreshold = threshold + (shallowEase * shallowEase) * 0.34f;
 
                 for (int ix = 0; ix < w; ix++)
                 {
-                    if (solid[ix, iy]) continue;
-
-                    float nx = offX + 91.4f + (ix * 0.068f);
-                    float ny = offY + 47.2f + (iy * 0.105f);
+                    float nx = offX + seedOffX + (ix * scaleX);
+                    float ny = offY + seedOffY + (iy * scaleY);
                     float n = Mathf.PerlinNoise(nx, ny);
-                    if (n > 0.48f)
+                    if (n > localThreshold)
                     {
                         bgSolid[ix, iy] = true;
                     }
                 }
             }
+
+            // 1 pass cellular smoothing agar kontur goa lebih mulus dan tidak pecah jadi gumpalan kecil.
+            bool[,] smoothed = new bool[w, h];
+            for (int iy = 1; iy < h - 1; iy++)
+            {
+                for (int ix = 1; ix < w - 1; ix++)
+                {
+                    int neighbors = 0;
+                    for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                        if (bgSolid[ix + dx, iy + dy]) neighbors++;
+                    smoothed[ix, iy] = neighbors >= 5;
+                }
+            }
+            bgSolid = smoothed;
 
             if (removeOneBlockThinFeatures)
             {
@@ -665,7 +762,7 @@ namespace PayDue
             for (int iy = 0; iy < h; iy++)
             {
                 int wy = minY + iy;
-                if (wy > -1) continue;
+                if (wy > maxSurfaceY) continue;
                 for (int ix = 0; ix < w; ix++)
                 {
                     SlopeKind sk = bgSlopes[ix, iy];
@@ -674,7 +771,7 @@ namespace PayDue
                         TileBase sTile = bgSilhouetteSlopes.GetTile(sk);
                         if (sTile != null)
                         {
-                            bgSilhouetteTilemap.SetTile(new Vector3Int(minX + ix, wy, 0), sTile);
+                            target.SetTile(new Vector3Int(minX + ix, wy, 0), sTile);
                             continue;
                         }
                     }
@@ -685,12 +782,13 @@ namespace PayDue
                         TileBase bgTile = GetBgSilhouetteTileForTier(tier);
                         if (bgTile != null)
                         {
-                            bgSilhouetteTilemap.SetTile(new Vector3Int(minX + ix, wy, 0), bgTile);
+                            target.SetTile(new Vector3Int(minX + ix, wy, 0), bgTile);
                         }
                     }
                 }
             }
-            bgSilhouetteTilemap.CompressBounds();
+            target.RefreshAllTiles();
+            target.CompressBounds();
         }
 
         private void PlaceGameplayObjects(System.Random rng, bool[,] solid, SlopeKind[,] slopes, int subCenterX, int subShelfY, bool subOnRight)
@@ -706,34 +804,61 @@ namespace PayDue
             occupiedSpots.Add(subPos);
 
             // Kumpulkan kandidat rak batu DATAR (bukan tile miring) & ruang air terbuka per tier
-            List<Vector2> tier1Ledges = FindFloorLedges(solid, slopes, -13, -3, 2, 1);
-            List<Vector2> tier2Ledges = FindFloorLedges(solid, slopes, -35, -14, 2, 1);
-            List<Vector2> tier3Ledges = FindFloorLedges(solid, slopes, -57, -36, 2, 1);
-
-            List<Vector2> tier2Water = FindOpenWater(solid, slopes, -35, -14, 2);
-            List<Vector2> tier3Water = FindOpenWater(solid, slopes, -56, -37, 2);
-
-            // B. Oxygen Vents (1 di Tier 2, 1 di Tier 3 sisi berlawanan dari Kapal Selam)
-            if (oxygenVents != null && oxygenVents.Length > 0)
+            int t1 = tier1BaseBoundaryY, t2 = tier2BaseBoundaryY;
+            var tier1Ledges = FindFloorLedges(solid, slopes, t1, -3, 2, 1);
+            var tier2Ledges = FindFloorLedges(solid, slopes, t2, t1 - 1, 2, 1);
+            var tier3Ledges = FindFloorLedges(solid, slopes, minY + 2, t2 - 1, 2, 1);
+            var tier2Water = FindOpenWater(solid, slopes, t2, t1 - 1, 2);
+            var tier3Water = FindOpenWater(solid, slopes, minY + 3, t2 - 1, 2);
+            var tier1Water = FindOpenWater(solid, slopes, t1, -2, 2).FindAll(v => v.magnitude > 7);
+            // Exclude sealed pockets from every gameplay pool, especially oxygen refills.
+            var reachable = new bool[Width, Height];
+            var queue = new Queue<Vector2Int>();
+            void Visit(int x, int y)
             {
-                if (oxygenVents[0] != null)
+                if (x < 0 || y < 0 || x >= Width || y >= Height || reachable[x, y] ||
+                    solid[x, y] || slopes[x, y] != SlopeKind.None) return;
+                reachable[x, y] = true;
+                queue.Enqueue(new Vector2Int(x, y));
+            }
+            Visit(-minX, -minY);
+            while (queue.Count > 0)
+            {
+                var cell = queue.Dequeue();
+                Visit(cell.x - 1, cell.y);
+                Visit(cell.x + 1, cell.y);
+                Visit(cell.x, cell.y - 1);
+                Visit(cell.x, cell.y + 1);
+            }
+            foreach (var pool in new[] { tier1Ledges, tier2Ledges, tier3Ledges, tier1Water, tier2Water, tier3Water })
+                pool.RemoveAll(v => !reachable[Mathf.FloorToInt(v.x) - minX, Mathf.FloorToInt(v.y) - minY]);
+
+            Vector2 Route(int i, int count) => new Vector2((minX + maxX + 1) * .5f,
+                Mathf.Lerp(t1, subShelfY + 5, (i + .5f) / count));
+
+            if (shallowFish != null)
+                for (int i = 0; i < shallowFish.Length; i++)
                 {
-                    Vector2 p = PickFarPoint(rng, tier2Ledges, occupiedSpots, 4.5f, new Vector2(14f, -28f));
-                    oxygenVents[0].position = new Vector3(p.x, p.y + 0.55f, 0f);
+                    if (!shallowFish[i]) continue;
+                    var p = PickFarPoint(rng, tier1Water, occupiedSpots, 5, new Vector2(Width * .25f, -2));
+                    shallowFish[i].position = p;
                     occupiedSpots.Add(p);
                 }
 
-                for (int i = 1; i < oxygenVents.Length; i++)
+            // Split oxygen between depths and opposite sides of the route.
+            if (oxygenVents != null)
+                for (int i = 0; i < oxygenVents.Length; i++)
                 {
-                    if (oxygenVents[i] == null) continue;
-                    // Prioritaskan sisi berlawanan dari Spot Kapal Selam di Tier 3
-                    List<Vector2> oppLedges = tier3Ledges.FindAll(v => subOnRight ? v.x < -1f : v.x > 1f);
-                    List<Vector2> pool = oppLedges.Count > 0 ? oppLedges : tier3Ledges;
-                    Vector2 p = PickFarPoint(rng, pool, occupiedSpots, 5.5f, new Vector2(subOnRight ? -12f : 12f, -54f));
-                    oxygenVents[i].position = new Vector3(p.x, p.y + 0.55f, 0f);
+                    if (!oxygenVents[i]) continue;
+                    bool deep = 2 * i >= oxygenVents.Length;
+                    bool right = (i % 2 == 0) != subOnRight;
+                    var ledges = deep ? tier3Ledges : tier2Ledges;
+                    var pool = ledges.FindAll(v => (v.x > 0) == right);
+                    if (pool.Count == 0) pool = ledges.Count > 0 ? ledges : (deep ? tier3Water : tier2Water);
+                    var p = PickFarPoint(rng, pool, occupiedSpots, 7, Route(i, oxygenVents.Length));
+                    oxygenVents[i].position = p + Vector2.up * .55f;
                     occupiedSpots.Add(p);
                 }
-            }
 
             // C. Jejak Puing Besi progresif menuju Spot Kapal Selam
             if (wreckageProps != null && wreckageProps.Length > 0)
@@ -742,11 +867,11 @@ namespace PayDue
                 {
                     if (wreckageProps[i] == null) continue;
                     List<Vector2> pool;
-                    if (i == 0) pool = tier1Ledges.Count > 0 ? tier1Ledges : tier2Ledges;
-                    else if (i < 4) pool = FilterNearSide(tier2Ledges, subPos.x, 20f);
-                    else pool = FilterNearSide(tier3Ledges, subPos.x, 10f);
+                    if (i * 7 < wreckageProps.Length) pool = tier1Ledges.Count > 0 ? tier1Ledges : tier2Ledges;
+                    else if (i * 7 < 4 * wreckageProps.Length) pool = FilterNearSide(tier2Ledges, subPos.x, Width * .4f);
+                    else pool = FilterNearSide(tier3Ledges, subPos.x, Width * .2f);
 
-                    Vector2 fallback = Vector2.Lerp(new Vector2(subPos.x * 0.4f, -10f), subPos, (float)i / Mathf.Max(1, wreckageProps.Length - 1));
+                    Vector2 fallback = Vector2.Lerp(new Vector2(subPos.x * 0.4f, t1 * .8f), subPos, (float)i / Mathf.Max(1, wreckageProps.Length - 1));
                     Vector2 p = PickFarPoint(rng, pool, occupiedSpots, 3.0f, fallback);
                     wreckageProps[i].position = new Vector3(p.x, p.y + 0.35f, 0f);
                     occupiedSpots.Add(p);
@@ -763,7 +888,7 @@ namespace PayDue
                     if (biolumFlora[i] == null) continue;
                     List<Vector2> pool = (i % 2 == 0) ? tier2Ledges : tier3Ledges;
                     if (pool.Count == 0) pool = deepLedges;
-                    Vector2 p = PickFarPoint(rng, pool, occupiedSpots, 4.5f, new Vector2(0f, -25f - i * 5f));
+                    Vector2 p = PickFarPoint(rng, pool, occupiedSpots, 4.5f, Route(i, biolumFlora.Length));
                     biolumFlora[i].position = new Vector3(p.x, p.y + 0.25f, 0f);
                     occupiedSpots.Add(p);
                 }
@@ -776,9 +901,9 @@ namespace PayDue
                 for (int i = 0; i < urchinHazards.Length; i++)
                 {
                     if (urchinHazards[i] == null) continue;
-                    List<Vector2> pool = i < 2 ? safeT1 : (i < 4 ? tier2Ledges : tier3Ledges);
+                    List<Vector2> pool = 3 * i < urchinHazards.Length ? safeT1 : (3 * i < 2 * urchinHazards.Length ? tier2Ledges : tier3Ledges);
                     if (pool.Count == 0) pool = tier2Ledges.Count > 0 ? tier2Ledges : tier3Ledges;
-                    Vector2 p = PickFarPoint(rng, pool, occupiedSpots, 4.2f, new Vector2((i % 2 == 0 ? -8f : 8f), -18f - i * 6f));
+                    Vector2 p = PickFarPoint(rng, pool, occupiedSpots, 4.2f, Route(i, urchinHazards.Length));
                     urchinHazards[i].position = new Vector3(p.x, p.y + 0.38f, 0f);
                     occupiedSpots.Add(p);
                 }
@@ -787,13 +912,13 @@ namespace PayDue
             // F. Ubur-ubur di ruang air terbuka per tier
             if (jellyfishHazards != null)
             {
-                List<Vector2> tier1Water = FindOpenWater(solid, slopes, -12, -2, 2).FindAll(v => Vector2.Distance(v, new Vector2(0f, 0.15f)) > 6.5f);
+
                 for (int i = 0; i < jellyfishHazards.Length; i++)
                 {
                     if (jellyfishHazards[i] == null) continue;
-                    List<Vector2> pool = i < 2 ? tier1Water : (i < 4 ? tier2Water : tier3Water);
+                    List<Vector2> pool = 3 * i < jellyfishHazards.Length ? tier1Water : (3 * i < 2 * jellyfishHazards.Length ? tier2Water : tier3Water);
                     if (pool.Count == 0) pool = tier2Water.Count > 0 ? tier2Water : tier3Water;
-                    Vector2 p = PickFarPoint(rng, pool, occupiedSpots, 4.5f, new Vector2((i % 2 == 0 ? -7f : 7f), -12f - i * 8f));
+                    Vector2 p = PickFarPoint(rng, pool, occupiedSpots, 4.5f, Route(i, jellyfishHazards.Length));
                     jellyfishHazards[i].position = new Vector3(p.x, p.y, 0f);
                     occupiedSpots.Add(p);
                 }
@@ -805,7 +930,7 @@ namespace PayDue
                 for (int i = 0; i < midTierFish.Length; i++)
                 {
                     if (midTierFish[i] == null) continue;
-                    Vector2 p = PickFarPoint(rng, tier2Water, occupiedSpots, 4.5f, new Vector2((i % 2 == 0 ? -9f : 9f), -25f));
+                    Vector2 p = PickFarPoint(rng, tier2Water, occupiedSpots, 4.5f, Route(i, midTierFish.Length));
                     midTierFish[i].position = new Vector3(p.x, p.y, 0f);
                     occupiedSpots.Add(p);
                 }
@@ -817,10 +942,141 @@ namespace PayDue
                 for (int i = 0; i < deepPredators.Length; i++)
                 {
                     if (deepPredators[i] == null) continue;
-                    Vector2 p = PickFarPoint(rng, tier3Water, occupiedSpots, 5.5f, new Vector2(subOnRight ? -10f : 10f, -47f));
+                    Vector2 p = PickFarPoint(rng, tier3Water, occupiedSpots, 5.5f, Route(i, deepPredators.Length));
                     deepPredators[i].position = new Vector3(p.x, p.y, 0f);
                     occupiedSpots.Add(p);
                 }
+            }
+
+            PlaceDecorations(solid, slopes, occupiedSpots, subCenterX, subShelfY);
+        }
+
+        public Texture2D InteriorDepthTexture { get; private set; }
+
+        private void OnDestroy() => ReleaseDepth();
+
+        private void ReleaseDepth()
+        {
+            if (!InteriorDepthTexture) return;
+            if (Shader.GetGlobalTexture("_PayDueTerrainDepthTex") == InteriorDepthTexture)
+            {
+                Shader.SetGlobalVector("_PayDueTerrainDepthBounds", Vector4.zero);
+                Shader.SetGlobalTexture("_PayDueTerrainDepthTex", null);
+            }
+            if (Application.isPlaying) Destroy(InteriorDepthTexture);
+            else DestroyImmediate(InteriorDepthTexture);
+            InteriorDepthTexture = null;
+        }
+
+        private void PublishDepth(bool[,] solid, SlopeKind[,] slopes)
+        {
+            int w = Width, h = Height;
+            if (!InteriorDepthTexture || InteriorDepthTexture.width != w || InteriorDepthTexture.height != h)
+            {
+                ReleaseDepth();
+                InteriorDepthTexture = new Texture2D(w, h, TextureFormat.RGBA32, false, true)
+                {
+                    name = "Sunpetall rock depth",
+                    hideFlags = HideFlags.DontSave,
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp
+                };
+            }
+
+            // Exact truncated Euclidean transform. First measure horizontal distance
+            // to air in each row, then minimize squared distance over nearby rows.
+            float limit = Mathf.Max(0.1f, interiorDepthMaxTiles);
+            int radius = Mathf.Min(h, Mathf.CeilToInt(limit));
+            var horizontal = new float[w, h];
+            for (int y = 0; y < h; y++)
+            {
+                float distance = limit;
+                for (int x = 0; x < w; x++)
+                {
+                    bool air = !solid[x, y] || slopes[x, y] != SlopeKind.None;
+                    distance = air ? 0 : Mathf.Min(limit, distance + 1);
+                    horizontal[x, y] = distance;
+                }
+                for (int x = w - 2; x >= 0; x--)
+                    horizontal[x, y] = Mathf.Min(horizontal[x, y], horizontal[x + 1, y] + 1);
+            }
+            var pixels = InteriorDepthTexture.GetPixelData<Color32>(0);
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float best = horizontal[x, y] * horizontal[x, y];
+                for (int row = Mathf.Max(0, y - radius); row <= Mathf.Min(h - 1, y + radius); row++)
+                {
+                    float dx = horizontal[x, row], dy = row - y;
+                    best = Mathf.Min(best, dx * dx + dy * dy);
+                }
+                pixels[x + y * w] = new Color32((byte)Mathf.RoundToInt(255 * Mathf.Sqrt(best) / limit), 0, 0, 255);
+            }
+            InteriorDepthTexture.Apply(false, false);
+            Shader.SetGlobalTexture("_PayDueTerrainDepthTex", InteriorDepthTexture);
+            Shader.SetGlobalVector("_PayDueTerrainDepthBounds", new Vector4(minX, minY, 1f / w, 1f / h));
+        }
+
+        private void PlaceDecorations(bool[,] solid, SlopeKind[,] slopes, List<Vector2> occupied, int subX, int shelfY)
+        {
+            const string rootName = "Generated_SunpetallProps";
+            Transform root = transform.Find(rootName);
+            if (root)
+            {
+                for (int i = root.childCount - 1; i >= 0; i--)
+                {
+                    GameObject old = root.GetChild(i).gameObject;
+                    if (!Application.isPlaying) DestroyImmediate(old);
+                    else
+                    {
+                        old.SetActive(false);
+                        old.transform.SetParent(null);
+                        Destroy(old);
+                    }
+                }
+            }
+            if (!spawnSunpetallProps) return;
+            if (!root)
+            {
+                root = new GameObject(rootName).transform;
+                root.SetParent(transform, false);
+            }
+            var random = new System.Random(lastGeneratedSeed ^ 0x5317);
+            var reserved = new bool[Width, Height];
+            for (int x = 0; x < Width; x++)
+            for (int y = 1; y < Height - 1; y++)
+            {
+                if (!solid[x, y] || slopes[x, y] != SlopeKind.None) continue;
+                TryPlace(x, y, 1, floorSunpetallPrefabs, floorPropDensity);
+                TryPlace(x, y, -1, ceilingSunpetallPrefabs, ceilingPropDensity);
+            }
+
+            void TryPlace(int x, int y, int dir, GameObject[] choices, float density)
+            {
+                if (choices == null || choices.Length == 0 || solid[x, y + dir] || random.NextDouble() >= density) return;
+                GameObject prefab = choices[random.Next(choices.Length)];
+                if (!prefab || !prefab.TryGetComponent(out SpriteRenderer sr) || !sr.sprite) return;
+                int width = Mathf.CeilToInt(sr.sprite.bounds.size.x);
+                int height = Mathf.CeilToInt(sr.sprite.bounds.size.y);
+                int end = y + dir * height;
+                if (x + width > Width || end < 0 || end >= Height) return;
+                for (int i = x; i < x + width; i++)
+                {
+                    if (!solid[i, y] || slopes[i, y] != SlopeKind.None) return;
+                    for (int n = 1; n <= height; n++)
+                    {
+                        int j = y + n * dir;
+                        if (solid[i, j] || reserved[i, j] || slopes[i, j] != SlopeKind.None) return;
+                        if (Mathf.Abs(minX + i - subX) <= 7 && Mathf.Abs(minY + j - shelfY) <= 5) return;
+                        if (!IsFarFromAll(new Vector2(minX + i + 0.5f, minY + j + 0.5f), occupied, 1.6f)) return;
+                    }
+                }
+                for (int i = x; i < x + width; i++)
+                for (int n = 1; n <= height; n++)
+                    reserved[i, y + n * dir] = true;
+                // Embed roots just beneath the chipped silhouette.
+                var pos = new Vector3(minX + x + width * 0.5f, minY + y + (dir > 0 ? 0.9375f : 0.15625f), 0);
+                Instantiate(prefab, pos, Quaternion.identity, root);
             }
         }
 

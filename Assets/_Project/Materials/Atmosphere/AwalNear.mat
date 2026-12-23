@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AwalNear
+  m_Shader: {fileID: 4800000, guid: 853b3fb28e5df124894b51acebe7d4eb, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _SWIMPIXELSNAP_ON
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _AlphaTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BottomShadeStrength: 0
+    - _CausticsStrength: 0
+    - _DitherStrength: 0.28
+    - _EmissiveIntensity: 0
+    - _EnableExternalAlpha: 0
+    - _EnableSpriteShading: 0
+    - _FogInfluence: 0.46
+    - _FormShadeStrength: 0
+    - _HighlightBoost: 1.08
+    - _InteriorDepthBands: 5
+    - _InteriorDepthCurve: 1
+    - _InteriorDepthDither: 0.35
+    - _InteriorDepthEnable: 0
+    - _InteriorDepthStrength: 0.85
+    - _IsTerrain: 0
+    - _LightBands: 6
+    - _LightPixelsPerUnit: 32
+    - _OverhangShadeStrength: 0
+    - _RimHDRBoost: 1
+    - _RimStrength: 0
+    - _ShadowStrength: 0.25
+    - _SwimPixelSnap: 1
+    - _SwimTilt: 0
+    - _SwimTurnScale: 1
+    - _SwimWaveAmp: 0
+    - _SwimWaveCount: 1
+    - _SwimWaveDir: 1
+    - _SwimWavePhase: 0
+    - _SwimWaveRowPhase: 0
+    - _UnderwaterWarp: 0
+    - _WarpAmplitude: 1
+    - _WarpCellTexels: 16
+    - _WarpGridPPU: 32
+    - _WarpNoiseScale: 0.9
+    - _WarpSecondary: 0.5
+    - _WarpSpeed: 1.2
+    - _ZWrite: 0
+    m_Colors:
+    - _Color: {r: 1.15, g: 1.38, b: 1.35, a: 1}
+    - _EmissiveColor: {r: 1, g: 1, b: 1, a: 1}
+    - _InteriorCoreColor: {r: 0.016, g: 0.09399996, b: 0.101999976, a: 1}
+    - _InteriorEdgeColor: {r: 0.07799999, g: 0.43099996, b: 0.39999998, a: 1}
+    - _RendererColor: {r: 1, g: 1, b: 1, a: 1}
+    - _RimColor: {r: 1, g: 0.96, b: 0.88, a: 1}
+    - _ShadowColor: {r: 0.06, g: 0.14, b: 0.17, a: 1}
+    - _SwimPivotWS: {r: 0, g: 0, b: 0, a: 0}
+    - _WarpDirection: {r: 1, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

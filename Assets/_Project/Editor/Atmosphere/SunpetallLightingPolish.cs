@@ -147,10 +147,13 @@ namespace PayDue.AtmosphereEditor
             GameObject go = existing != null ? existing.gameObject : new GameObject("GodRays");
             go.transform.SetParent(root.transform, false);
             go.transform.localPosition = Vector3.zero;
+            go.layer = 0;
 
             var field = go.GetComponent<GodRayField>();
             if (field == null) field = go.AddComponent<GodRayField>();
             var so = new SerializedObject(field);
+            so.FindProperty("wrapSpan").floatValue = 88;
+            so.FindProperty("rayCount").intValue = 14;
             so.FindProperty("raySprite").objectReferenceValue = sprite;
             so.FindProperty("rayMaterial").objectReferenceValue = mat;
             so.ApplyModifiedPropertiesWithoutUndo();

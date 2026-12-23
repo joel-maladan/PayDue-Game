@@ -123,6 +123,7 @@ namespace PayDue.Atmosphere
             for (int i = 0; i < settings.maxFish; i++)
             {
                 var go = new GameObject($"BGFish_{i:00}");
+                go.layer = gameObject.layer;
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sharedMaterial = settings.material;

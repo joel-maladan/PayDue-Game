@@ -69,7 +69,7 @@ Material:
     - _SwimWaveRowPhase: 0
     - _UnderwaterWarp: 1
     - _WarpAmplitude: 2
-    - _WarpCellTexels: 0
+    - _WarpCellTexels: 64
     - _WarpGridPPU: 32
     - _WarpNoiseScale: 0.7
     - _WarpSecondary: 0.5

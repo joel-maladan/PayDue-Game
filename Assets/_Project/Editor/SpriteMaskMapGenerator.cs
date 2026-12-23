@@ -58,6 +58,14 @@ namespace PayDue.Editor
 
             // Terrain tilesets & rock tiles
             new MaskTargetSpec("Assets/_Project/Art/Environment/tileset_grey_draft_16.png", false, true, false),
+            new MaskTargetSpec("Assets/_Project/Art/Environment/Props/spr_prop_coral_log_curved.png", true, false),
+            new MaskTargetSpec("Assets/_Project/Art/Environment/Props/spr_prop_coral_stump_short.png", true, false),
+            new MaskTargetSpec("Assets/_Project/Art/Environment/Props/spr_prop_coral_branch_tall.png", true, false),
+            new MaskTargetSpec("Assets/_Project/Art/Environment/Props/spr_prop_sunpetall_bush.png", true, false),
+            new MaskTargetSpec("Assets/_Project/Art/Environment/Props/spr_prop_cyan_kelp.png", true, false),
+            new MaskTargetSpec("Assets/_Project/Art/Environment/Props/spr_prop_coral_anemone.png", true, false),
+            new MaskTargetSpec("Assets/_Project/Art/Environment/Props/spr_prop_coral_pebbles.png", true, false),
+            new MaskTargetSpec("Assets/_Project/Art/Environment/Props/spr_prop_ceiling_tendrils.png", true, false),
             new MaskTargetSpec("Assets/_Project/Art/Environment/tileset_tier1_coral_32.png", false, true, true),
             new MaskTargetSpec("Assets/_Project/Art/Environment/tileset_tier1_coral_slopes_32.png", false, true, true),
             new MaskTargetSpec("Assets/_Project/Art/Environment/tile_batu_tier1_pink.png", false, true, false),
@@ -288,6 +296,26 @@ namespace PayDue.Editor
                     else
                     {
                         ProcessSpriteRect(srcPixels, outPixels, width, height, rects[r], isBiolum, isTileset);
+                    }
+                }
+
+                bool coral = sourceAssetPath.EndsWith("/tileset_tier1_coral_32.png") ||
+                             sourceAssetPath.EndsWith("/tileset_tier1_coral_slopes_32.png");
+                bool flora = sourceAssetPath.Contains("/Environment/Props/spr_prop_");
+                if (coral || flora)
+                {
+                    // Include opaque interior tiles skipped by the directional rim pass.
+                    for (int i = 0; i < srcPixels.Length; i++)
+                    {
+                        Color32 c = srcPixels[i];
+                        int green = 0;
+                        if (c.a > 115)
+                        {
+                            if (flora) green = c.b >= 220 && c.g >= 190 && c.b > c.r ? 255 : 0;
+                            else if (c.r < 40 && c.g > c.r) green = 255;
+                            else if (c.r <= 160) green = Mathf.RoundToInt(Mathf.Clamp01((158f - c.r) / 118f) * 220f);
+                        }
+                        outPixels[i].g = (byte)green;
                     }
                 }
 

@@ -23,12 +23,12 @@ MonoBehaviour:
     scaleMultiplier: 2
   material: {fileID: 2100000, guid: 0134d9378fa0f864284a2213265eac60, type: 2}
   sortingLayerName: Background
-  sortingOrder: -19
+  sortingOrder: -35
   scaleRange: {x: 0.45, y: 0.6}
   pixelsPerUnit: 32
-  maxFish: 26
-  baseCount: 14
-  startZoneCount: 22
+  maxFish: 33
+  baseCount: 18
+  startZoneCount: 28
   startZoneRadiusScreens: 1.5
   spawnInterval: {x: 0.35, y: 1.1}
   spawnMargin: 1.5
@@ -37,7 +37,7 @@ MonoBehaviour:
   prewarmFraction: 0.6
   fadeInDuration: 1.2
   maxWorldY: 8.5
-  minWorldY: -60
+  minWorldY: -84
   cruiseSpeed: {x: 0.45, y: 0.9}
   hoverSpeedFactor: 0.2
   dartSpeedMultiplier: 3

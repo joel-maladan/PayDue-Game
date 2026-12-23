@@ -104,6 +104,7 @@ namespace PayDue.Atmosphere
             for (int i = 0; i < rayCount; i++)
             {
                 var go = new GameObject($"GodRay_{i:00}");
+                go.layer = gameObject.layer;
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = raySprite;

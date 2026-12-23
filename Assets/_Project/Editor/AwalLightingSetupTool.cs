@@ -520,16 +520,16 @@ namespace PayDue.Editor
 
             // B. Background & Caustics & Terrain
             ConfigureSpriteRenderer("BG_OceanDepth", matBg, bgLayer, -50);
-            // Bebatuan memakai material warp bawah air (Tahap 3 polish Sunpetall) bila asetnya ada.
-            Material matBgRocksWarp = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Atmosphere/Mat_PixelLitBackground_Warp.mat");
+            Material matBgRocks = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Atmosphere/AwalRocks.mat")
+                ?? AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Atmosphere/Mat_PixelLitBackground_Warp.mat");
             Material matTerrainWarp = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Atmosphere/Mat_PixelLitTerrain_Warp.mat");
-            ConfigureTilemapRenderer("Tilemap_BgRocks", matBgRocksWarp != null ? matBgRocksWarp : matBg, bgLayer, -20);
+            ConfigureTilemapRenderer("Tilemap_BgRocks", matBgRocks != null ? matBgRocks : matBg, bgLayer, -20);
             ConfigureSpriteRenderer("VFX_SurfaceCaustics", matBg, bgLayer, -5);
             ConfigureTilemapRenderer("Tilemap_Terrain", matTerrainWarp != null ? matTerrainWarp : matTerrain, terrainLayer, 0);
 
             // C. Props (Wreckage, Flora, Chest)
             int[] allLitLayers = ResolveSortingLayerIds("Default", "Background", "Terrain", "Props", "Entities");
-            for (int i = 1; i <= 7; i++)
+            for (int i = 1; i <= 11; i++)
             {
                 GameObject wreck = GameObject.Find($"Wreckage_Iron_{i}");
                 if (wreck == null) continue;
@@ -537,7 +537,7 @@ namespace PayDue.Editor
                 ConfigureSpriteShadowCaster(wreck, allLitLayers, 0.05f, 0.25f);
             }
 
-            for (int i = 1; i <= 5; i++)
+            for (int i = 1; i <= 8; i++)
             {
                 GameObject flora = GameObject.Find($"Flora_Biolum_{i}");
                 if (flora == null) continue;

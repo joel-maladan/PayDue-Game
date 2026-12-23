@@ -29,6 +29,13 @@ Shader "PayDue/2D/PixelLitSprite2D"
         _EmissiveColor("Emissive / Biolum Color", Color) = (1.0, 1.0, 1.0, 1)
         _EmissiveIntensity("Emissive Intensity (HDR)", Range(0, 4.0)) = 0.0
         _CausticsStrength("Top-Surface Caustics Strength", Range(0, 1.5)) = 0.35
+        [MaterialToggle] _InteriorDepthEnable("Enable Interior Core-to-Edge Gradient", Float) = 0
+        _InteriorCoreColor("Interior Deep Core Color", Color) = (0.016, 0.094, 0.102, 1)
+        _InteriorEdgeColor("Interior Near-Edge Color", Color) = (0.078, 0.431, 0.400, 1)
+        _InteriorDepthStrength("Interior Gradient Strength", Range(0, 1)) = 0.85
+        _InteriorDepthBands("Interior Gradient Bands", Range(2, 12)) = 5
+        _InteriorDepthDither("Interior Bayer Dither Strength", Range(0, 1)) = 0.35
+        _InteriorDepthCurve("Interior Depth Falloff Curve", Range(0.3, 3.0)) = 1
         [MaterialToggle] _IsTerrain("Terrain Top-Surface Mode", Float) = 0
         _FogInfluence("Depth Fog Influence", Range(0, 1)) = 0.08
         _OverhangShadeStrength("Terrain Underside Overhang Shade", Range(0, 0.8)) = 0.0
@@ -127,6 +134,10 @@ Shader "PayDue/2D/PixelLitSprite2D"
             float4 _PayDueFlashlightPos;
             float4 _PayDueCausticsMode; // Sunpetall: (aktif, Y permukaan, Y bawah zona, tingkat)
 
+            TEXTURE2D(_PayDueTerrainDepthTex);
+            SAMPLER(sampler_PayDueTerrainDepthTex);
+            float4 _PayDueTerrainDepthBounds;
+
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
                 float _LightPixelsPerUnit;
@@ -144,6 +155,13 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 half4 _EmissiveColor;
                 float _EmissiveIntensity;
                 float _CausticsStrength;
+                float4 _InteriorCoreColor;
+                float4 _InteriorEdgeColor;
+                float _InteriorDepthEnable;
+                float _InteriorDepthStrength;
+                float _InteriorDepthBands;
+                float _InteriorDepthDither;
+                float _InteriorDepthCurve;
                 float _IsTerrain;
                 float _FogInfluence;
                 float _OverhangShadeStrength;
@@ -221,6 +239,26 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 float3 snappedPosWS;
                 float2 pixelCoord;
                 PixelSnapWorldPos_float(input.pixelPosWS, _LightPixelsPerUnit, snappedPosWS, pixelCoord);
+                if (_IsTerrain > 0.5 && _InteriorDepthEnable > 0.5 && _PayDueTerrainDepthBounds.z > 0.00001)
+                {
+                    float2 uvDepth = (snappedPosWS.xy - _PayDueTerrainDepthBounds.xy) * _PayDueTerrainDepthBounds.zw;
+                    float depth = SAMPLE_TEXTURE2D(_PayDueTerrainDepthTex, sampler_PayDueTerrainDepthTex, uvDepth).r;
+                    // Two nested 2x2 Bayer matrices, including negative world coordinates.
+                    float2 lo = floor(frac(pixelCoord * 0.5) * 2.0);
+                    float2 hi = floor(frac(pixelCoord * 0.25) * 2.0);
+                    float bayer = 4.0 * (2.0 * abs(lo.x - lo.y) + lo.y) + 2.0 * abs(hi.x - hi.y) + hi.y;
+                    float bands = max(1.0, round(_InteriorDepthBands) - 1.0);
+                    float jitter = ((bayer + 0.5) / 16.0 - 0.5) * _InteriorDepthDither;
+                    float bandedDepth = saturate(floor(pow(saturate(depth), _InteriorDepthCurve) * bands + 0.5 + jitter) / bands);
+                    float3 tint = lerp(_InteriorEdgeColor.rgb, _InteriorCoreColor.rgb, bandedDepth);
+                    float3 baseRock = float3(0.003677, 0.078187, 0.070360);
+                    #if defined(UNITY_COLORSPACE_GAMMA)
+                        baseRock = float3(12, 79, 75) / 255.0;
+                    #endif
+                    float3 weights = float3(0.2126, 0.7152, 0.0722);
+                    float strata = clamp(dot(main.rgb, weights) / dot(baseRock, weights), 0.65, 1.45);
+                    main.rgb = lerp(main.rgb, tint * strata, mask.g * _InteriorDepthStrength * hasCustomMask);
+                }
                 float4 snappedCS = TransformWorldToHClip(snappedPosWS);
                 half2 lightingUV = half2(ComputeScreenPos(snappedCS / snappedCS.w).xy);
 
@@ -460,6 +498,13 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 half4 _EmissiveColor;
                 float _EmissiveIntensity;
                 float _CausticsStrength;
+                float4 _InteriorCoreColor;
+                float4 _InteriorEdgeColor;
+                float _InteriorDepthEnable;
+                float _InteriorDepthStrength;
+                float _InteriorDepthBands;
+                float _InteriorDepthDither;
+                float _InteriorDepthCurve;
                 float _IsTerrain;
                 float _FogInfluence;
                 float _OverhangShadeStrength;
@@ -549,6 +594,13 @@ Shader "PayDue/2D/PixelLitSprite2D"
                 half4 _EmissiveColor;
                 float _EmissiveIntensity;
                 float _CausticsStrength;
+                float4 _InteriorCoreColor;
+                float4 _InteriorEdgeColor;
+                float _InteriorDepthEnable;
+                float _InteriorDepthStrength;
+                float _InteriorDepthBands;
+                float _InteriorDepthDither;
+                float _InteriorDepthCurve;
                 float _IsTerrain;
                 float _FogInfluence;
                 float _OverhangShadeStrength;

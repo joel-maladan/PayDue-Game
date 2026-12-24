@@ -27,17 +27,22 @@ namespace PayDue.Tests
                     Assert.AreEqual(5, joints.arraySize);
                     var target = (Component)arm.FindPropertyRelative("target").objectReferenceValue;
                     Assert.AreEqual(joints.GetArrayElementAtIndex(4).objectReferenceValue, target.transform.parent);
-                    Assert.AreEqual(Mathf.Min(3, i + 1), new SerializedObject(target).FindProperty("weakness").intValue);
+                    Assert.AreEqual(i + 1, new SerializedObject(target).FindProperty("weakness").intValue, target.name);
                     Assert.IsTrue(target.GetComponent<Collider2D>().isTrigger);
                 }
                 var throat = (Component)rig.FindProperty("throat").objectReferenceValue;
-                Assert.AreEqual(4, new SerializedObject(throat).FindProperty("weakness").intValue);
+                Assert.AreEqual((int)BossWeakness.Throat, new SerializedObject(throat).FindProperty("weakness").intValue);
                 Assert.IsNotNull(rig.FindProperty("tail").objectReferenceValue);
                 Assert.IsNull(boss.transform.Find("Body/Jaw"));
                 var controller = roots.Single(o => o.name == "BossAttacks").GetComponent("BossAttackController");
                 var attacks = new SerializedObject(controller);
                 Assert.AreEqual(boss.transform.Find("MouthPoint"), attacks.FindProperty("mouthPoint").objectReferenceValue);
                 Assert.AreEqual(boss.transform.Find("Weak_Throat").position, boss.transform.Find("MouthPoint").position);
+                Assert.IsNotNull(attacks.FindProperty("largeOrbSprite").objectReferenceValue);
+                Assert.IsNotNull(attacks.FindProperty("smallOrbSprite").objectReferenceValue);
+                Assert.IsNotNull(attacks.FindProperty("dartSprite").objectReferenceValue);
+                Assert.IsNotNull(attacks.FindProperty("bulletMaterial").objectReferenceValue);
+                Assert.GreaterOrEqual(attacks.FindProperty("poolSize").intValue, 120);
                 foreach (var sr in boss.GetComponentsInChildren<SpriteRenderer>(true))
                 {
                     Assert.IsNotNull(sr.sprite, sr.name);

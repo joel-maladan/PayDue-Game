@@ -198,7 +198,7 @@ namespace PayDue
             SetBossLight(0f);
             if (bossNameText != null)
             {
-                bossNameText.text = retryMessage;
+                bossNameText.text = $"{retryMessage} · Fase {BossSession.CheckpointPhase}";
                 bossNameText.color = retryMessageColor;
             }
             onIntroStarted?.Invoke();

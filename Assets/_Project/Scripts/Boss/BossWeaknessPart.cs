@@ -4,9 +4,10 @@ using UnityEngine.Rendering.Universal;
 namespace PayDue
 {
     /// <summary>
-    /// Satu kelemahan boss (bonggol, sensor, tenggorokan). Menjadi target harpoon dan
-    /// menampilkan state BossBrain: menyala saat lengah, makin gelap per segmen, rusak setelah hancur.
-    /// Tidak mengubah aturan; keputusan menancap/memantul ada di BossBrain lewat BossBrainRunner.
+    /// Satu titik kelemahan boss (Tentakel Atas/Tengah/Bawah atau Final Kepala).
+    /// - Menampilkan target pixel reticle (Animator) saat tahapnya aktif (baik saat Attack maupun saat Lengah).
+    /// - Saat momen Lengah ala Hades Hydra, reticle & cahaya berdenyut lebih terang keemasan-pink.
+    /// - Saat satu tentakel berhasil ditarik, tentakel itu langsung pecah & padam sementara pasangannya tetap aktif.
     /// </summary>
     public class BossWeaknessPart : MonoBehaviour, IHarpoonTarget
     {
@@ -18,18 +19,19 @@ namespace PayDue
         [Tooltip("Cahaya kecil yang berdenyut saat kelemahan aktif (opsional).")]
         [SerializeField] private Light2D glowLight;
         [SerializeField] private Color idleColor = new Color(0.45f, 0.28f, 0.38f, 1f);
-        [SerializeField] private Color litColor = new Color(1f, 0.85f, 0.25f, 1f);
+        [SerializeField] private Color litColor = new Color(1f, 0.25f, 0.52f, 1f);
+        [SerializeField] private Color vulnerableBoostColor = new Color(1f, 0.86f, 0.42f, 1f);
         [SerializeField] private Color destroyedColor = new Color(0.16f, 0.13f, 0.15f, 1f);
-        [SerializeField] private float pulseSpeed = 6f;
+        [SerializeField] private float pulseSpeed = 7f;
         [SerializeField] private float glowIntensity = 1.6f;
-        [Tooltip("Tint per segmen tersisa: 3 = 100%, 2 = 75%, 1 = 50% (Spec Bagian 7).")]
-        [SerializeField] private float[] segmentTint = { 0.5f, 0.75f, 1f };
-        [Tooltip("Petunjuk: menyala sebentar di akhir transisi menuju fasenya (detik).")]
+        [Tooltip("Tint per segmen tersisa.")]
+        [SerializeField] private float[] segmentTint = { 0.7f, 1f };
+        [Tooltip("Petunjuk: menyala sebentar di akhir transisi menuju tahapnya (detik).")]
         [SerializeField] private float transitionHintTime = 0.8f;
 
-        [Header("Feedback kerusakan (Spec Bagian 7)")]
+        [Header("Feedback kerusakan")]
         [Tooltip("Lama kedip putih saat gauge berhasil (detik nyata).")]
-        [SerializeField] private float flashDuration = 0.18f;
+        [SerializeField] private float flashDuration = 0.2f;
         [SerializeField] private float flashGlowMultiplier = 2.5f;
 
         private static readonly int AnimActive = Animator.StringToHash("Active");
@@ -38,32 +40,23 @@ namespace PayDue
         private Collider2D[] colliders;
         private Animator reticleAnimator;
         private int lastSeenSegments = -1;
+        private bool initializedBreakState;
+        private bool wasBroken;
         private bool wasGaugeTarget;
         private float flashUntil = -1f;
 
         public BossWeakness Weakness => weakness;
         public float Glow { get; private set; }
         public bool IsHighlighting { get; private set; }
+        public bool IsHadesBoosted { get; private set; }
+        public bool IsLatched { get; private set; }
         public bool IsFlashing => Time.unscaledTime < flashUntil;
         public float BlinkWave { get; private set; }
-        public bool IsBroken => runner != null && runner.Brain != null &&
-            (runner.Brain.Phase > OwnerPhase ||
-            (runner.Brain.Phase == OwnerPhase && runner.Brain.SegmentsRemaining == 0));
 
-        /// <summary>Fase pemilik kelemahan ini.</summary>
-        public int OwnerPhase
-        {
-            get
-            {
-                switch (weakness)
-                {
-                    case BossWeakness.KnobLeft:
-                    case BossWeakness.KnobRight: return 1;
-                    case BossWeakness.Sensors: return 2;
-                    default: return 3;
-                }
-            }
-        }
+        public bool IsBroken => runner != null && runner.Brain != null && runner.Brain.IsWeaknessBroken(weakness);
+
+        /// <summary>Tahap pemilik kelemahan ini (1=Atas, 2=Tengah, 3=Bawah, 4=Kepala).</summary>
+        public int OwnerPhase => BossBrain.OwnerPhaseOf(weakness);
 
         private void Awake()
         {
@@ -87,7 +80,7 @@ namespace PayDue
         {
             foreach (var collider in colliders)
             {
-                if (!collider.enabled) continue;
+                if (collider == null || !collider.enabled) continue;
                 Bounds bounds = collider.bounds;
                 bounds.Expand(new Vector3(.1f, .1f, 2f));
                 if (bounds.IntersectRay(ray)) return true;
@@ -118,20 +111,24 @@ namespace PayDue
             if (runner == null || runner.Brain == null) return;
             BossBrain b = runner.Brain;
 
-            DetectSegmentLoss(b);
+            DetectBreakOrSegmentLoss(b);
 
             bool destroyed = IsBroken;
-            foreach (var collider in colliders)
-                collider.enabled = !destroyed && b.Phase == OwnerPhase;
-            bool lit = b.IsWeaknessLit && b.ActiveWeakness == weakness;
-            bool hint = b.State == BossState.Transition && b.Phase + 1 == OwnerPhase
+            bool targetable = b.IsWeaknessTargetable(weakness);
+            bool latched = (b.State == BossState.LatchClicker || b.State == BossState.Gauge) && b.LatchedWeakness == weakness;
+            bool hadesVuln = targetable && b.IsHadesVulnerable;
+            bool hint = !destroyed && b.State == BossState.Transition && b.Phase + 1 == OwnerPhase
                         && b.TransitionTimeRemaining <= transitionHintTime;
+
+            foreach (var collider in colliders)
+            {
+                if (collider != null) collider.enabled = !destroyed && (targetable || latched);
+            }
 
             Color color;
             float glow = 0f;
             if (Time.unscaledTime < flashUntil)
             {
-                // Kedip putih: placeholder dan sprite memakai warna asli penuh + cahaya melonjak.
                 color = LapakJuice.ReduceFlash ? litColor : Color.white;
                 glow = glowIntensity * (LapakJuice.ReduceFlash ? 1f : flashGlowMultiplier);
             }
@@ -139,24 +136,40 @@ namespace PayDue
             {
                 color = destroyedColor;
             }
-            else if (lit || hint)
+            else if (latched)
             {
-                float pulse = LapakJuice.ReduceFlash ? .8f : .78f + .22f * Mathf.Sin(Time.time * pulseSpeed);
+                float pulse = LapakJuice.ReduceFlash ? 0.9f : 0.85f + 0.15f * Mathf.Sin(Time.unscaledTime * 18f);
+                color = Color.Lerp(litColor, Color.white, 0.45f) * new Color(pulse, pulse, pulse, 1f);
+                color.a = 1f;
+                glow = glowIntensity * 1.45f * pulse;
+            }
+            else if (hadesVuln)
+            {
+                float pulse = LapakJuice.ReduceFlash ? 0.85f : 0.72f + 0.28f * Mathf.Sin(Time.time * (pulseSpeed * 1.35f));
+                color = Color.Lerp(litColor, vulnerableBoostColor, 0.42f) * new Color(pulse, pulse, pulse, 1f);
+                color.a = 1f;
+                glow = glowIntensity * 1.35f * pulse;
+            }
+            else if (targetable || hint)
+            {
+                float pulse = LapakJuice.ReduceFlash ? 0.78f : 0.72f + 0.28f * Mathf.Sin(Time.time * pulseSpeed);
                 float tint = b.Phase == OwnerPhase ? SegmentTint(b.SegmentsRemaining) : 1f;
                 color = Color.Lerp(destroyedColor, litColor, tint) * new Color(pulse, pulse, pulse, 1f);
                 color.a = 1f;
-                glow = glowIntensity * pulse;
+                glow = glowIntensity * 0.92f * pulse;
             }
             else
             {
-                float tint = b.Phase == OwnerPhase ? SegmentTint(b.SegmentsRemaining) : 1f;
-                color = Color.Lerp(destroyedColor, idleColor, tint);
+                color = idleColor;
             }
 
-            bool showReticle = !destroyed && (lit || hint || Time.unscaledTime < flashUntil);
-            IsHighlighting = !destroyed && (lit || hint);
+            bool showReticle = !destroyed && (targetable || latched || hint || Time.unscaledTime < flashUntil);
+            IsHighlighting = !destroyed && (targetable || latched || hint);
+            IsHadesBoosted = hadesVuln;
+            IsLatched = latched;
+            float blinkFreq = hadesVuln ? pulseSpeed * 1.75f : (latched ? pulseSpeed * 2.2f : pulseSpeed * 1.25f);
             BlinkWave = IsHighlighting
-                ? (LapakJuice.ReduceFlash ? 0.55f : 0.5f + 0.5f * Mathf.Sin(Time.time * pulseSpeed * 1.4f))
+                ? (LapakJuice.ReduceFlash ? 0.55f : 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * blinkFreq))
                 : 0f;
 
             if (showReticle) transform.rotation = Quaternion.identity;
@@ -173,33 +186,38 @@ namespace PayDue
             if (glowLight != null) glowLight.intensity = Glow;
         }
 
-        /// <summary>
-        /// Segmen berkurang (gauge berhasil): kelemahan yang ditancap berkedip putih + partikel;
-        /// segmen terakhir = semua bagian kelemahan fase ini pecah dengan partikel besar.
-        /// Hanya membaca BossBrain, tidak mengubah state.
-        /// </summary>
-        private void DetectSegmentLoss(BossBrain b)
+        private void DetectBreakOrSegmentLoss(BossBrain b)
         {
-            if (b.State == BossState.Gauge) wasGaugeTarget = b.ActiveWeakness == weakness;
+            if (b.State == BossState.Gauge || b.State == BossState.LatchClicker)
+                wasGaugeTarget = b.LatchedWeakness == weakness;
+
+            bool brokenNow = b.IsWeaknessBroken(weakness);
+            if (!initializedBreakState)
+            {
+                initializedBreakState = true;
+                wasBroken = brokenNow;
+                lastSeenSegments = b.Phase == OwnerPhase ? b.SegmentsRemaining : -1;
+                return;
+            }
+            if (brokenNow && !wasBroken)
+            {
+                wasBroken = true;
+                flashUntil = Time.unscaledTime + flashDuration * 1.5f;
+                if (reticleAnimator != null && reticleAnimator.runtimeAnimatorController != null)
+                    reticleAnimator.SetTrigger(AnimHit);
+                BossVfx.Burst(transform.position, BossVfx.WeaknessBreak);
+                lastSeenSegments = 0;
+                return;
+            }
+            wasBroken = brokenNow;
 
             int seen = b.Phase == OwnerPhase ? b.SegmentsRemaining : -1;
-            if (seen >= 0 && lastSeenSegments >= 0 && seen < lastSeenSegments)
+            if (seen >= 0 && lastSeenSegments >= 0 && seen < lastSeenSegments && wasGaugeTarget)
             {
-                Vector3 pos = transform.position;
-                if (seen == 0)
-                {
-                    flashUntil = Time.unscaledTime + flashDuration * 1.5f;
-                    if (reticleAnimator != null && reticleAnimator.runtimeAnimatorController != null)
-                        reticleAnimator.SetTrigger(AnimHit);
-                    BossVfx.Burst(pos, BossVfx.WeaknessBreak);
-                }
-                else if (wasGaugeTarget)
-                {
-                    flashUntil = Time.unscaledTime + flashDuration;
-                    if (reticleAnimator != null && reticleAnimator.runtimeAnimatorController != null)
-                        reticleAnimator.SetTrigger(AnimHit);
-                    BossVfx.Burst(pos, BossVfx.SegmentHit);
-                }
+                flashUntil = Time.unscaledTime + flashDuration;
+                if (reticleAnimator != null && reticleAnimator.runtimeAnimatorController != null)
+                    reticleAnimator.SetTrigger(AnimHit);
+                BossVfx.Burst(transform.position, seen == 0 ? BossVfx.WeaknessBreak : BossVfx.SegmentHit);
             }
             lastSeenSegments = seen;
         }

@@ -166,10 +166,10 @@ namespace PayDue
                 return;
             }
 
-            ropeAnimTime += Time.deltaTime;
+            ropeAnimTime += BossLatchClickerUI.IsActive ? Time.unscaledDeltaTime : Time.deltaTime;
             if (twangTimer > 0f)
             {
-                twangTimer = Mathf.Max(0f, twangTimer - Time.deltaTime);
+                twangTimer = Mathf.Max(0f, twangTimer - (BossLatchClickerUI.IsActive ? Time.unscaledDeltaTime : Time.deltaTime));
             }
 
             switch (state)
@@ -232,7 +232,9 @@ namespace PayDue
 
             if (holdForMinigame)
             {
-                if (FishingGaugeUI.Instance == null || !FishingGaugeUI.Instance.IsActive)
+                bool minigameActive = (FishingGaugeUI.Instance != null && FishingGaugeUI.Instance.IsActive)
+                                      || BossLatchClickerUI.IsActive;
+                if (!minigameActive)
                 {
                     holdForMinigame = false;
                     StartRetract();

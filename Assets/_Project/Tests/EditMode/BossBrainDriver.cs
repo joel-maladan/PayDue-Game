@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace PayDue.Tests
 {
     /// <summary>
-    /// Pembantu tes: menyusun kejadian untuk BossBrain seperti yang nanti dikirim scene.
+    /// Pembantu tes: menyusun kejadian untuk BossBrain 4 tahap (termasuk fase LatchClicker -> Gauge).
     /// </summary>
     internal sealed class BossBrainDriver
     {
@@ -44,7 +44,7 @@ namespace PayDue.Tests
             if (Brain.State == BossState.Intro) Brain.IntroFinished();
         }
 
-        /// <summary>Selesaikan semua serangan siklus berjalan sampai boss lengah.</summary>
+        /// <summary>Selesaikan semua serangan siklus berjalan sampai boss lengah (Hades Hydra).</summary>
         public void FinishCycle()
         {
             FinishIntro();
@@ -61,11 +61,38 @@ namespace PayDue.Tests
             if (Brain.State != BossState.Vulnerable) FinishCycle();
         }
 
-        public void ReachGauge()
+        public BossWeakness PickAliveWeakness()
+        {
+            foreach (BossWeakness w in Enum.GetValues(typeof(BossWeakness)))
+            {
+                if (w != BossWeakness.None && BossBrain.OwnerPhaseOf(w) == Brain.Phase && !Brain.IsWeaknessBroken(w))
+                    return w;
+            }
+            throw new InvalidOperationException($"Tidak ada kelemahan aktif di fase {Brain.Phase}.");
+        }
+
+        public void ReachLatchClicker()
         {
             ReachVulnerable();
-            if (!Brain.TryHarpoonHit(Brain.ActiveWeakness))
-                throw new InvalidOperationException("Harpoon ke kelemahan aktif saat lengah seharusnya menancap.");
+            BossWeakness target = PickAliveWeakness();
+            if (!Brain.TryHarpoonHit(target))
+                throw new InvalidOperationException($"Harpoon ke {target} saat lengah seharusnya menempel.");
+        }
+
+        public void CompleteLatchClicker()
+        {
+            int guard = 0;
+            while (Brain.State == BossState.LatchClicker)
+            {
+                Brain.RegisterLatchClick();
+                if (++guard > SafetyLimit) throw new InvalidOperationException("Clicker tidak pernah penuh.");
+            }
+        }
+
+        public void ReachGauge()
+        {
+            ReachLatchClicker();
+            CompleteLatchClicker();
         }
 
         public void WinGauge()
@@ -86,7 +113,6 @@ namespace PayDue.Tests
             Brain.Tick(Brain.VulnerableTimeRemaining + 0.01f);
         }
 
-        /// <summary>Hancurkan semua segmen fase berjalan (berakhir di Transition atau Stunned).</summary>
         public void ClearPhase()
         {
             int phase = Brain.Phase;
@@ -125,7 +151,6 @@ namespace PayDue.Tests
             Brain.TryNetHit();
         }
 
-        /// <summary>Bawa brain ke state tertentu lewat urutan kejadian yang sah.</summary>
         public void ReachState(BossState state)
         {
             switch (state)
@@ -133,6 +158,7 @@ namespace PayDue.Tests
                 case BossState.Intro: break;
                 case BossState.Attack: FinishIntro(); break;
                 case BossState.Vulnerable: ReachVulnerable(); break;
+                case BossState.LatchClicker: ReachLatchClicker(); break;
                 case BossState.Gauge: ReachGauge(); break;
                 case BossState.CounterAttack: FailGauge(); break;
                 case BossState.Transition: FinishIntro(); ClearPhase(); break;

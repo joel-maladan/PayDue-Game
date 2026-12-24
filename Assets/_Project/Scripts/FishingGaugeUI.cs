@@ -88,6 +88,10 @@ namespace PayDue
 
         private RectTransform mashFillRect; // bar isi untuk mode mash (auto-generate)
 
+        // Klik yang masih terbawa dari aksi sebelumnya (mis. klik terakhir clicker boss) tidak boleh dihitung sebagai input gauge.
+        private const float InputGraceSeconds = 0.4f;
+        private float inputGraceUntil;
+
         private Action currentSuccessCallback;
         private Action currentFailCallback;
         private FishNPC currentFish;
@@ -174,6 +178,7 @@ namespace PayDue
 
             isMinigameActive = true;
             currentTimer = timeLimit;
+            inputGraceUntil = Time.unscaledTime + InputGraceSeconds;
 
             if (activeMode == GaugeMode.TimingSweetSpot)
             {
@@ -318,6 +323,8 @@ namespace PayDue
         // ─────────────────────── INPUT HELPER ──────────────────────────
         private bool WasActionPressed()
         {
+            if (Time.unscaledTime < inputGraceUntil) return false;
+
             if (Keyboard.current != null)
             {
                 var kb = Keyboard.current;
@@ -438,7 +445,16 @@ namespace PayDue
         {
             if (minigamePanel != null) return;
 
-            Canvas canvas = FindAnyObjectByType<Canvas>();
+            // Pilih canvas aktif milik scene; abaikan overlay khusus (mis. clicker boss) yang bisa tersembunyi.
+            Canvas canvas = null;
+            foreach (Canvas candidate in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            {
+                if (candidate == null || !candidate.enabled || !candidate.gameObject.activeInHierarchy) continue;
+                if (candidate.name == "BossLatchClickerCanvas") continue;
+                if (candidate.renderMode == RenderMode.WorldSpace) continue;
+                canvas = candidate;
+                break;
+            }
             if (canvas == null)
             {
                 GameObject canvasObj = new GameObject("FishingCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));

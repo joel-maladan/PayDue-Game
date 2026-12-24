@@ -15,6 +15,82 @@ namespace PayDue.Editor
         private const string ControllerPath = Folder + "/DumeReticle.controller";
         private const string SpritePath = Folder + "/WeaknessReticle.png";
         private const string MaterialPath = Folder + "/DumeReticle.mat";
+        private const string LargeOrbPath = Folder + "/BulletOrbLarge.png";
+        private const string SmallOrbPath = Folder + "/BulletOrbSmall.png";
+        private const string DartPath = Folder + "/BulletDart.png";
+        private const string BulletMatPath = Folder + "/DumeBullet.mat";
+        private const string ConfigPath = "Assets/_Project/DaTA/BossConfig_DarkAbyss.asset";
+
+        [MenuItem("Tools/PayDue/Boss Arena/Apply 4-Phase Combat Setup")]
+        public static void ApplyFourPhaseSetup()
+        {
+            ApplyToScene();
+
+            var config = AssetDatabase.LoadAssetAtPath<BossConfig>(ConfigPath);
+            if (config != null)
+            {
+                config.phases = BossConfig.CreateDefaultPhases();
+                config.transitionDuration = 2.2f;
+                config.vulnerableClickerGainMultiplier = 1.25f;
+                config.vulnerableClickerDecayMultiplier = 0.55f;
+                config.vulnerableClickerBonusTime = 0.6f;
+                config.counterAttackTelegraph = 0.45f;
+                EditorUtility.SetDirty(config);
+            }
+            else
+            {
+                Debug.LogWarning("[DumeCombat] BossConfig asset not found at " + ConfigPath);
+            }
+
+            var boss = GameObject.Find("Boss");
+            if (boss != null)
+            {
+                SetWeakness(boss, "Weak_L1", BossWeakness.KnobLeft);
+                SetWeakness(boss, "Weak_R1", BossWeakness.KnobRight);
+                SetWeakness(boss, "Weak_L2", BossWeakness.MidLeft);
+                SetWeakness(boss, "Weak_R2", BossWeakness.MidRight);
+                SetWeakness(boss, "Weak_L3", BossWeakness.LowLeft);
+                SetWeakness(boss, "Weak_R3", BossWeakness.LowRight);
+                SetWeakness(boss, "Weak_Throat", BossWeakness.Throat);
+                EditorSceneManager.MarkSceneDirty(boss.scene);
+            }
+
+            var attacksObj = GameObject.Find("BossAttacks");
+            if (attacksObj != null)
+            {
+                var attacks = attacksObj.GetComponent<BossAttackController>();
+                if (attacks != null)
+                {
+                    var so = new SerializedObject(attacks);
+                    so.FindProperty("largeOrbSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(LargeOrbPath);
+                    so.FindProperty("smallOrbSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(SmallOrbPath);
+                    so.FindProperty("dartSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(DartPath);
+                    so.FindProperty("bulletMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(BulletMatPath);
+                    so.FindProperty("poolSize").intValue = 180;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    EditorUtility.SetDirty(attacks);
+                    EditorSceneManager.MarkSceneDirty(attacksObj.scene);
+                }
+            }
+
+            AssetDatabase.SaveAssets();
+            if (boss != null) EditorSceneManager.SaveScene(boss.scene);
+            Debug.Log("[DumeCombat] Applied 4-phase weaknesses, pixel-perfect bullets, and BossConfig_DarkAbyss.");
+        }
+
+        private static void SetWeakness(GameObject boss, string childName, BossWeakness kind)
+        {
+            foreach (var part in boss.GetComponentsInChildren<BossWeaknessPart>(true))
+            {
+                if (part.name != childName) continue;
+                var so = new SerializedObject(part);
+                so.FindProperty("weakness").enumValueIndex = (int)kind;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(part);
+                return;
+            }
+            Debug.LogWarning("[DumeCombat] Weakness child not found: " + childName);
+        }
 
         [MenuItem("Tools/PayDue/Boss Arena/Apply Pixel Reticle To Scene")]
         public static void ApplyToScene()

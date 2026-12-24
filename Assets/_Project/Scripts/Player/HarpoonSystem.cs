@@ -104,11 +104,12 @@ namespace PayDue
 
         private void Update()
         {
-            bool gaugeActive = FishingGaugeUI.Instance != null && FishingGaugeUI.Instance.IsActive;
+            bool gaugeActive = (FishingGaugeUI.Instance != null && FishingGaugeUI.Instance.IsActive)
+                               || BossLatchClickerUI.IsActive;
             if (DialogBox.IsAnyOpen || gaugeActive)
             {
-                // Harpoon dikunci selama dialog dan selama gauge memancing (slow-mo tidak boleh memperlambat jarum gauge).
-                // Keluar karena gauge tidak dihitung sebagai pemakaian slow-mo (tanpa cooldown).
+                // Harpoon dikunci selama dialog, clicker tancapan, dan gauge memancing.
+                // Keluar karena gauge/clicker tidak dihitung sebagai pemakaian slow-mo (tanpa cooldown).
                 if (isAiming) ExitAimMode(countCooldown: !gaugeActive);
                 if (gaugeActive) aimNeedsRelease = true;
             }

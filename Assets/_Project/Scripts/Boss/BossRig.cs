@@ -140,9 +140,10 @@ namespace PayDue
                 case BossState.Transition:
                     return 1f;
                 case BossState.Vulnerable:
-                    return vulnerableSpeedMultiplier;
+                    // Momen Lengah ala Hades Hydra: boss hampir diam supaya mudah dibidik.
+                    return Mathf.Min(0.25f, vulnerableSpeedMultiplier);
                 default:
-                    // Intro, Gauge (harpoon menancap), Stunned, FinalGauge, Captured, Defeated.
+                    // Intro, LatchClicker, Gauge, Stunned, FinalGauge, Captured, Defeated.
                     return 0f;
             }
         }
@@ -160,17 +161,19 @@ namespace PayDue
         {
             bool limp = brain != null && (brain.State == BossState.Stunned || brain.State == BossState.FinalGauge ||
                                           brain.State == BossState.Captured);
-            // Saat lengah/gauge, bonggol di ujung lengan jadi sasaran harpoon: goyang ditenangkan supaya bisa dibidik.
-            bool calm = holding || (brain != null && (brain.State == BossState.Gauge || brain.State == BossState.Vulnerable));
-            float targetScale = limp ? 0.2f : (calm ? holdSwayMultiplier : 1f);
-            swayScale = Mathf.MoveTowards(swayScale, targetScale, dt * 2f);
-            swayTime += dt * swaySpeed * (limp ? 0.4f : 1f);
+            bool hadesVuln = brain != null && brain.State == BossState.Vulnerable;
+            bool calm = holding || hadesVuln ||
+                        (brain != null && (brain.State == BossState.Gauge || brain.State == BossState.LatchClicker));
+            float targetScale = limp ? 0.2f : (hadesVuln ? 0.28f : (calm ? holdSwayMultiplier : 1f));
+            swayScale = Mathf.MoveTowards(swayScale, targetScale, dt * 2.5f);
+            swayTime += dt * swaySpeed * (limp ? 0.4f : (hadesVuln ? 0.55f : 1f));
 
             if (body != null) UpdateFace(brain, holding, limp, dt);
             foreach (Arm arm in arms)
             {
                 if (arm == null || arm.joints == null) continue;
                 bool broken = arm.target != null && arm.target.IsBroken;
+                bool latched = arm.target != null && arm.target.IsLatched;
                 arm.droop = Mathf.MoveTowards(arm.droop, broken || limp ? 1f : 0f, dt * 1.8f);
                 float fall = Mathf.SmoothStep(0f, 1f, arm.droop);
                 if (arm.segments != null)
@@ -180,6 +183,8 @@ namespace PayDue
                     {
                         if (arm.target.IsFlashing)
                             armTint = LapakJuice.ReduceFlash ? new Color(1.5f, .9f, 1.25f) : new Color(2.3f, 2.3f, 2.3f);
+                        else if (arm.target.IsHadesBoosted)
+                            armTint = Color.Lerp(Color.white, new Color(2.35f, 1.35f, 1.15f), arm.target.BlinkWave);
                         else if (arm.target.IsHighlighting)
                             armTint = Color.Lerp(Color.white, new Color(2.15f, .72f, 1.45f), arm.target.BlinkWave);
                     }
@@ -193,10 +198,13 @@ namespace PayDue
                     Transform joint = arm.joints[j];
                     if (joint == null) continue;
                     float rest = arm.restAngles != null && j < arm.restAngles.Length ? arm.restAngles[j] : 0f;
-                    // Ujung lengan bergoyang lebih lebar dari pangkal.
                     float tipWeight = 0.6f + 0.4f * (j / Mathf.Max(1f, arm.joints.Length - 1f));
                     float wave = Mathf.Sin(swayTime + arm.phase - j * jointPhaseStep) * swayAmplitude * tipWeight * swayScale;
-                    joint.localRotation = Quaternion.Euler(0f, 0f, arm.side * (rest + wave * (1f - .86f * fall) - fall * (j == 0 ? 24f : 5f)));
+                    // Getaran memberontak saat player spam klik Clicker di tentakel ini!
+                    float struggle = latched && !LapakJuice.ReduceShake
+                        ? Mathf.Sin(Time.unscaledTime * 36f + j * 1.3f) * 3.8f * tipWeight
+                        : 0f;
+                    joint.localRotation = Quaternion.Euler(0f, 0f, arm.side * (rest + wave * (1f - .86f * fall) + struggle - fall * (j == 0 ? 24f : 5f)));
                 }
             }
         }
@@ -222,7 +230,7 @@ namespace PayDue
 
         private void UpdateFace(BossBrain brain, bool holding, bool limp, float dt)
         {
-            bool throat = brain != null && brain.IsWeaknessLit && brain.ActiveWeakness == BossWeakness.Throat;
+            bool throatLit = this.throat != null && this.throat.IsHighlighting;
             tail.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(swayTime - .6f) * 9f * swayScale);
 
             visibility = brain != null && brain.State == BossState.Intro && reveal != null
@@ -232,12 +240,14 @@ namespace PayDue
             {
                 if (this.throat.IsFlashing)
                     bodyTint = LapakJuice.ReduceFlash ? new Color(1.45f, .88f, 1.22f) : new Color(2.1f, 2.1f, 2.1f);
+                else if (this.throat.IsHadesBoosted)
+                    bodyTint = Color.Lerp(Color.white, new Color(2.0f, 1.25f, 1.1f), this.throat.BlinkWave);
                 else if (this.throat.IsHighlighting)
                     bodyTint = Color.Lerp(Color.white, new Color(1.7f, .78f, 1.28f), this.throat.BlinkWave);
             }
             body.color = new Color(bodyTint.r * visibility, bodyTint.g * visibility, bodyTint.b * visibility, 1f);
             if (tailSprite) tailSprite.color = new Color(visibility, visibility, visibility, 1f);
-            float target = limp || brain?.State == BossState.Defeated ? .055f : holding || throat ? 1.45f : .78f;
+            float target = limp || brain?.State == BossState.Defeated ? .055f : holding || throatLit ? 1.45f : .78f;
             energy = Mathf.MoveTowards(energy, target * visibility, dt * 3f);
             float power = energy * (1f + .12f * Mathf.Sin(bobTime * 4f));
             body.GetPropertyBlock(properties);

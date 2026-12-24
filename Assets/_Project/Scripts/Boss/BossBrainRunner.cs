@@ -80,6 +80,8 @@ namespace PayDue
 
         private readonly List<BossWeaknessPart> weaknessParts = new List<BossWeaknessPart>();
         private readonly List<OxygenBubblePickup> bubbles = new List<OxygenBubblePickup>();
+        private BossLatchClickerUI clickerUI;
+        private HarpoonProjectile latchedHarpoon;
         private float defeatTimer = -1f;
         private float endingTimer = -1f;
         private bool sceneExitStarted;
@@ -106,8 +108,11 @@ namespace PayDue
             }
             moneyAtStart = MoneyManager.SessionMoney;
 
-            Brain = new BossBrain(config);
+            int startPhase = BossSession.IsRetry ? BossSession.CheckpointPhase : 1;
+            Brain = new BossBrain(config, startPhase);
             Brain.StateChanged += OnStateChanged;
+            Brain.LatchSucceeded += OnLatchSucceeded;
+            Brain.LatchFailed += OnLatchFailed;
             Brain.SegmentDestroyed += (_, __) =>
             {
                 if (!LapakJuice.ReduceShake) CameraShake.ShakeCamera(segmentShakeDuration, segmentShakeMagnitude);
@@ -120,6 +125,10 @@ namespace PayDue
             };
             Brain.RareFishCaught += OnRareFishCaught;
             Brain.Defeated += OnDefeated;
+
+            clickerUI = GetComponent<BossLatchClickerUI>();
+            if (clickerUI == null) clickerUI = gameObject.AddComponent<BossLatchClickerUI>();
+            clickerUI.Init(this);
 
             if (player == null) player = FindAnyObjectByType<PlayerMovement>();
             if (arena == null) arena = FindAnyObjectByType<BossArenaLayout>();
@@ -180,16 +189,16 @@ namespace PayDue
             }
         }
 
-        // ─────────────────────── HARPOON & GAUGE ───────────────────────
-        // The mouth lies behind the tail in a shot from below. Let a well-aimed
-        // harpoon reach the moving node itself before starting the gauge.
+        // ─────────────────────── HARPOON, CLICKER & GAUGE ───────────────────────
+        // The mouth/tentacle node can lie behind the tail/body in a shot from below.
+        // Let a well-aimed harpoon reach any currently targetable weakness node first.
         public bool AimedAtWeakness(Vector2 point, Vector2 direction)
         {
-            if (Brain == null || Brain.State != BossState.Vulnerable) return false;
+            if (Brain == null) return false;
             var ray = new Ray(point, direction);
             foreach (var part in weaknessParts)
             {
-                if (part != null && part.Weakness == Brain.ActiveWeakness && part.Intersects(ray)) return true;
+                if (part != null && Brain.IsWeaknessTargetable(part.Weakness) && part.Intersects(ray)) return true;
             }
             return false;
         }
@@ -209,10 +218,12 @@ namespace PayDue
         /// </summary>
         public BossWeakness FindWeaknessAt(Vector2 point, float margin)
         {
-            if (Brain != null && Brain.IsWeaknessLit)
+            if (Brain != null)
+            {
                 foreach (var part in weaknessParts)
-                    if (part != null && part.Weakness == Brain.ActiveWeakness && part.Contains(point, margin))
+                    if (part != null && Brain.IsWeaknessTargetable(part.Weakness) && part.Contains(point, margin))
                         return part.Weakness;
+            }
             foreach (var part in weaknessParts)
             {
                 if (part != null && part.Contains(point, margin)) return part.Weakness;
@@ -221,8 +232,9 @@ namespace PayDue
         }
 
         /// <summary>
-        /// Harpoon mengenai bagian boss. True = menancap dan gauge dimulai; false = memantul.
-        /// Saat boss pingsan, tembakan ke boss dipakai sebagai lemparan jala (gauge final).
+        /// Harpoon mengenai bagian boss.
+        /// - Saat Stunned: langsung masuk FinalGauge (lempar jala).
+        /// - Saat kelemahan aktif (baik Attack maupun Lengah): harpoon menempel dan masuk fase LatchClicker dulu!
         /// </summary>
         public bool HandleHarpoonHit(BossWeakness hitWeakness, HarpoonProjectile harpoon)
         {
@@ -232,25 +244,73 @@ namespace PayDue
                 Debug.LogError("[BossBrainRunner] FishingGaugeUI tidak ada di scene, gauge boss tidak bisa dimulai.", this);
                 return false;
             }
-            bool started = !gauge.IsActive && (Brain.State == BossState.Stunned
-                ? Brain.TryNetHit()
-                : Brain.TryHarpoonHit(hitWeakness));
+            if (gauge.IsActive || BossLatchClickerUI.IsActive) return false;
 
-            if (!started)
+            if (Brain.State == BossState.Stunned)
             {
-                // Memantul ("clink"): percikan di titik kena + jeda sangat singkat.
-                if (harpoon != null) BossVfx.Burst(harpoon.transform.position, BossVfx.Spark);
+                if (!Brain.TryNetHit()) return Bounce(harpoon);
+                if (harpoon != null) harpoon.HoldForMinigame();
                 HitStop.Trigger(hitStopBounce);
-                return false;
+                StartFishingGauge(harpoon);
+                return true;
             }
 
+            if (!Brain.TryHarpoonHit(hitWeakness)) return Bounce(harpoon);
+
+            // Harpoon menempel -> mulai fase Clicker sebelum masuk Gauge!
+            latchedHarpoon = harpoon;
             if (harpoon != null) harpoon.HoldForMinigame();
-            HitStop.Trigger(hitStopBounce); // tancapan terasa "menggigit"
+            HitStop.Trigger(hitStopBounce);
+            if (!LapakJuice.ReduceShake) CameraShake.ShakeCamera(0.08f, 0.08f);
+            if (clickerUI != null) clickerUI.BeginLatch(harpoon);
+            return true;
+        }
+
+        private bool Bounce(HarpoonProjectile harpoon)
+        {
+            if (harpoon != null) BossVfx.Burst(harpoon.transform.position, BossVfx.Spark);
+            HitStop.Trigger(hitStopBounce);
+            return false;
+        }
+
+        private void OnLatchSucceeded(BossWeakness target)
+        {
+            HarpoonProjectile harpoon = latchedHarpoon;
+            latchedHarpoon = null;
+            if (clickerUI != null) clickerUI.EndLatch();
+
+            if (harpoon != null) BossVfx.Burst(harpoon.transform.position, BossVfx.SegmentHit);
+            if (!LapakJuice.ReduceShake) CameraShake.ShakeCamera(0.18f, 0.16f);
+            HitStop.Trigger(0.06f);
+            StartFishingGauge(harpoon);
+        }
+
+        private void OnLatchFailed(BossWeakness target)
+        {
+            HarpoonProjectile harpoon = latchedHarpoon;
+            latchedHarpoon = null;
+            if (clickerUI != null) clickerUI.EndLatch();
+
+            if (harpoon != null)
+            {
+                BossVfx.Burst(harpoon.transform.position, BossVfx.Spark);
+                ReleaseHarpoon(harpoon);
+            }
+            HitStop.Trigger(hitStopBounce);
+        }
+
+        private void StartFishingGauge(HarpoonProjectile harpoon)
+        {
+            FishingGaugeUI gauge = FishingGaugeUI.Instance;
+            if (gauge == null)
+            {
+                ReleaseHarpoon(harpoon);
+                return;
+            }
             gauge.StartMinigame(null, harpoon,
                 () => { Brain.GaugeSucceeded(); ReleaseHarpoon(harpoon); },
                 () => { Brain.GaugeFailed(); ReleaseHarpoon(harpoon); },
                 Brain.GaugeSuccessZone, Brain.GaugePullStrength);
-            return true;
         }
 
         private static void ReleaseHarpoon(HarpoonProjectile harpoon)
@@ -289,6 +349,12 @@ namespace PayDue
             // Gelembung fase sebelumnya hilang saat fase itu selesai; transisi memunculkan gelembung fase berikutnya.
             if (to == BossState.Transition || to == BossState.Captured || to == BossState.Defeated)
             {
+                if (clickerUI != null && BossLatchClickerUI.IsActive)
+                {
+                    clickerUI.EndLatch();
+                    ReleaseHarpoon(latchedHarpoon);
+                    latchedHarpoon = null;
+                }
                 ClearBubbles();
             }
             if (to == BossState.Transition)
@@ -414,7 +480,9 @@ namespace PayDue
             if (BossSession.HasRetryLeft)
             {
                 sceneExitStarted = true;
-                BossSession.RequestRetry();
+                int checkpoint = Brain != null ? Brain.Phase : 1;
+                BossSession.RequestRetry(checkpoint);
+                Debug.Log($"[BossBrain] Respawn di checkpoint Fase {checkpoint} (kesempatan terakhir).");
                 LoadSceneByNameOrPath(SceneManager.GetActiveScene().name, SceneManager.GetActiveScene().path);
                 return;
             }

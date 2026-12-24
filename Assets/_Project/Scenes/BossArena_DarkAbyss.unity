@@ -40110,12 +40110,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PayDue.BossWeaknessPart
   runner: {fileID: 945535389}
-  weakness: 4
+  weakness: 7
   renderers:
   - {fileID: 1800000028}
   glowLight: {fileID: 0}
   idleColor: {r: 0.45, g: 0.28, b: 0.38, a: 1}
   litColor: {r: 1, g: 0.25, b: 0.52, a: 1}
+  vulnerableBoostColor: {r: 1, g: 0.86, b: 0.42, a: 1}
   destroyedColor: {r: 0.16, g: 0.13, b: 0.15, a: 1}
   pulseSpeed: 7
   glowIntensity: 1.6
@@ -41274,6 +41275,7 @@ MonoBehaviour:
   glowLight: {fileID: 0}
   idleColor: {r: 0.45, g: 0.28, b: 0.38, a: 1}
   litColor: {r: 1, g: 0.25, b: 0.52, a: 1}
+  vulnerableBoostColor: {r: 1, g: 0.86, b: 0.42, a: 1}
   destroyedColor: {r: 0.16, g: 0.13, b: 0.15, a: 1}
   pulseSpeed: 7
   glowIntensity: 1.6
@@ -42395,6 +42397,7 @@ MonoBehaviour:
   glowLight: {fileID: 0}
   idleColor: {r: 0.45, g: 0.28, b: 0.38, a: 1}
   litColor: {r: 1, g: 0.25, b: 0.52, a: 1}
+  vulnerableBoostColor: {r: 1, g: 0.86, b: 0.42, a: 1}
   destroyedColor: {r: 0.16, g: 0.13, b: 0.15, a: 1}
   pulseSpeed: 7
   glowIntensity: 1.6
@@ -43516,6 +43519,7 @@ MonoBehaviour:
   glowLight: {fileID: 0}
   idleColor: {r: 0.45, g: 0.28, b: 0.38, a: 1}
   litColor: {r: 1, g: 0.25, b: 0.52, a: 1}
+  vulnerableBoostColor: {r: 1, g: 0.86, b: 0.42, a: 1}
   destroyedColor: {r: 0.16, g: 0.13, b: 0.15, a: 1}
   pulseSpeed: 7
   glowIntensity: 1.6
@@ -44712,12 +44716,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PayDue.BossWeaknessPart
   runner: {fileID: 945535389}
-  weakness: 3
+  weakness: 4
   renderers:
   - {fileID: 1800000206}
   glowLight: {fileID: 0}
   idleColor: {r: 0.45, g: 0.28, b: 0.38, a: 1}
   litColor: {r: 1, g: 0.25, b: 0.52, a: 1}
+  vulnerableBoostColor: {r: 1, g: 0.86, b: 0.42, a: 1}
   destroyedColor: {r: 0.16, g: 0.13, b: 0.15, a: 1}
   pulseSpeed: 7
   glowIntensity: 1.6
@@ -45914,12 +45919,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PayDue.BossWeaknessPart
   runner: {fileID: 945535389}
-  weakness: 3
+  weakness: 5
   renderers:
   - {fileID: 1800000250}
   glowLight: {fileID: 0}
   idleColor: {r: 0.45, g: 0.28, b: 0.38, a: 1}
   litColor: {r: 1, g: 0.25, b: 0.52, a: 1}
+  vulnerableBoostColor: {r: 1, g: 0.86, b: 0.42, a: 1}
   destroyedColor: {r: 0.16, g: 0.13, b: 0.15, a: 1}
   pulseSpeed: 7
   glowIntensity: 1.6
@@ -47116,12 +47122,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PayDue.BossWeaknessPart
   runner: {fileID: 945535389}
-  weakness: 3
+  weakness: 6
   renderers:
   - {fileID: 1800000294}
   glowLight: {fileID: 0}
   idleColor: {r: 0.45, g: 0.28, b: 0.38, a: 1}
   litColor: {r: 1, g: 0.25, b: 0.52, a: 1}
+  vulnerableBoostColor: {r: 1, g: 0.86, b: 0.42, a: 1}
   destroyedColor: {r: 0.16, g: 0.13, b: 0.15, a: 1}
   pulseSpeed: 7
   glowIntensity: 1.6
@@ -67339,7 +67346,11 @@ MonoBehaviour:
   mouthPoint: {fileID: 167172995}
   lightTemplate: {fileID: 1800000012}
   circleSprite: {fileID: 21300000, guid: 4da33863c1278564f9be53a304b87e62, type: 3}
+  largeOrbSprite: {fileID: 21300000, guid: d32d4a60ce25f257e62837fe23b20271, type: 3}
+  smallOrbSprite: {fileID: 21300000, guid: d1e988d3944e1eb6c1090149b87fac90, type: 3}
+  dartSprite: {fileID: 21300000, guid: 24d4ef0007fbb637c478d195d97923ba, type: 3}
   unlitMaterial: {fileID: 2100000, guid: c05de73c90b1bf3fe9ece4ce86bf5fff, type: 2}
+  bulletMaterial: {fileID: 2100000, guid: 02ae4fd6bc84d67918a387d454e1280b, type: 2}
   sortingLayer: ForegroundVFX
   sortingOrder: 10
   mouthTelegraph: {fileID: 1896939998}
@@ -67347,9 +67358,10 @@ MonoBehaviour:
   ballRadius: 0.32
   ballColor: {r: 1, g: 0.065, b: 0.45, a: 1}
   ballsRemovedForGap: 1
-  poolSize: 32
+  poolSize: 180
   ballMaxLifetime: 8
   counterSpeedMultiplier: 1.4
+  clickerBulletSlowMultiplier: 0.2
   laserWidth: 0.4
   laserTelegraphWidth: 0.06
   laserHitRadius: 0.45

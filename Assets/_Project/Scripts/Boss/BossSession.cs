@@ -18,9 +18,13 @@ namespace PayDue
     public static class BossSession
     {
         private static bool pendingRetry;
+        private static int pendingCheckpointPhase = 1;
 
         /// <summary>True jika scene boss yang sedang berjalan adalah percobaan ulang (kesempatan terakhir).</summary>
         public static bool IsRetry { get; private set; }
+
+        /// <summary>Fase checkpoint tempat Acep respawn pada kesempatan terakhir (1..BossConfig.PhaseCount).</summary>
+        public static int CheckpointPhase { get; private set; } = 1;
 
         /// <summary>Masih boleh mencoba lagi setelah kalah.</summary>
         public static bool HasRetryLeft => !IsRetry;
@@ -37,12 +41,18 @@ namespace PayDue
         public static void OnBossSceneStarted()
         {
             IsRetry = pendingRetry;
+            CheckpointPhase = pendingRetry ? Mathf.Clamp(pendingCheckpointPhase, 1, BossConfig.PhaseCount) : 1;
             pendingRetry = false;
+            pendingCheckpointPhase = 1;
             Outcome = BossOutcome.None;
         }
 
-        /// <summary>Tandai bahwa load scene berikutnya adalah percobaan ulang.</summary>
-        public static void RequestRetry() => pendingRetry = true;
+        /// <summary>Tandai bahwa load scene berikutnya adalah percobaan ulang dari checkpoint fase terakhir.</summary>
+        public static void RequestRetry(int checkpointPhase = 1)
+        {
+            pendingRetry = true;
+            pendingCheckpointPhase = Mathf.Clamp(checkpointPhase, 1, BossConfig.PhaseCount);
+        }
 
         public static void SetResult(BossOutcome outcome, int moneyBefore, int rareFishValue, int rentTarget)
         {
@@ -57,7 +67,9 @@ namespace PayDue
         public static void Reset()
         {
             pendingRetry = false;
+            pendingCheckpointPhase = 1;
             IsRetry = false;
+            CheckpointPhase = 1;
             Outcome = BossOutcome.None;
             MoneyBeforeBoss = 0;
             RareFishValue = 0;

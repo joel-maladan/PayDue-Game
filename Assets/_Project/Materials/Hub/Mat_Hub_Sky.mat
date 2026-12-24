@@ -51,7 +51,7 @@ Material:
     - _PlanetMid: {r: 0.835, g: 0.792, b: 0.906, a: 1}
     - _PlanetPx: {r: 224, g: 91, b: 0, a: 0}
     - _RingColor: {r: 0.965, g: 0.886, b: 0.925, a: 1}
-    - _SizePx: {r: 832, g: 216, b: 0, a: 0}
+    - _SizePx: {r: 832, g: 224, b: 0, a: 0}
     - _SkyHigh: {r: 0.525, g: 0.788, b: 0.8, a: 1}
     - _SkyHorizon: {r: 0.914, g: 0.776, b: 0.902, a: 1}
     - _SkyMid: {r: 0.74899995, g: 0.682, b: 0.89, a: 1}

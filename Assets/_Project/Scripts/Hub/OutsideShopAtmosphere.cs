@@ -24,10 +24,15 @@ namespace PayDue
         private static readonly int SizePxId = Shader.PropertyToID("_SizePx");
         private static readonly int SunPxId = Shader.PropertyToID("_SunPx");
         private static readonly int GlintUId = Shader.PropertyToID("_GlintU");
+        private static readonly int DockBoundsId = Shader.PropertyToID("_DockBounds");
+        private static readonly int DockWaveId = Shader.PropertyToID("_DockWave");
 
         [Header("Langit & Laut")]
         [SerializeField] private SpriteRenderer sky;
         [SerializeField] private SpriteRenderer[] seas;
+        [SerializeField] private SpriteRenderer[] skyline;
+        private static readonly int[] HouseMasks = { Shader.PropertyToID("_House0"), Shader.PropertyToID("_House1"), Shader.PropertyToID("_House2") };
+        private static readonly int[] HouseRects = { Shader.PropertyToID("_HouseRect0"), Shader.PropertyToID("_HouseRect1"), Shader.PropertyToID("_HouseRect2") };
 
         [Header("Cahaya")]
         [SerializeField] private Light2D sunLight;
@@ -51,6 +56,7 @@ namespace PayDue
         private void OnDisable()
         {
             RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
+            Shader.SetGlobalVector(DockWaveId, Vector4.zero);
         }
 
         private void LateUpdate()
@@ -67,6 +73,8 @@ namespace PayDue
             if (Camera.main != null && cam != Camera.main) return;
 
             SyncParallax(sky, cam);
+            if (skyline != null)
+                foreach (var house in skyline) SyncParallax(house, cam);
             if (seas != null)
             {
                 for (int i = 0; i < seas.Length; i++) SyncParallax(seas[i], cam);
@@ -98,8 +106,32 @@ namespace PayDue
                 SpriteRenderer sea = seas[i];
                 if (sea == null) continue;
                 Bounds b = sea.bounds;
+                Material water = sea.sharedMaterial;
+                if (water && water.HasProperty("_Overlay") && water.GetFloat("_Overlay") > 0.5f)
+                {
+                    Shader.SetGlobalVector(DockBoundsId, new Vector4(b.min.x, b.min.y, b.max.x, b.max.y));
+                    Shader.SetGlobalVector(DockWaveId, new Vector4(
+                        water.GetVector(SizePxId).x / Mathf.Max(0.001f, b.size.x),
+                        water.GetFloat("_SurfaceWavePx"), Mathf.Max(1f, water.GetFloat("_FpsStep")),
+                        water.GetFloat("_CrestPx")));
+                }
                 float u = b.size.x > 0.001f ? (sunWorld.x - b.min.x) / b.size.x : 0.5f;
                 sea.GetPropertyBlock(mpb);
+                // Map each independently moving strip into the three skyline masks.
+                if (skyline != null && water && water.GetFloat("_OpenSea") > 0.5f)
+                {
+                    float horizon = sky ? sky.bounds.min.y : 0.75f;
+                    for (int j = 0; j < Mathf.Min(skyline.Length, HouseMasks.Length); j++)
+                    {
+                        var house = skyline[j];
+                        if (!house || !house.sprite) continue;
+                        var h = house.bounds;
+                        mpb.SetTexture(HouseMasks[j], house.sprite.texture);
+                        mpb.SetVector(HouseRects[j], new Vector4(
+                            (b.min.x - h.min.x) / h.size.x, (horizon - h.min.y) / h.size.y,
+                            b.size.x / h.size.x, 1f / (32f * h.size.y)));
+                    }
+                }
                 mpb.SetFloat(GlintUId, u);
                 sea.SetPropertyBlock(mpb);
             }

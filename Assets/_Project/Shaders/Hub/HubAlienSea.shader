@@ -74,7 +74,13 @@ Shader "PayDue/Hub/AlienSea"
         HLSLINCLUDE
         #include "Assets/_Project/Shaders/Hub/HubPixelCommon.hlsl"
 
+        #include "DockWaves.hlsl"
+        TEXTURE2D(_House0);
+        TEXTURE2D(_House1);
+        TEXTURE2D(_House2);
+
         CBUFFER_START(UnityPerMaterial)
+            float4 _HouseRect0, _HouseRect1, _HouseRect2;
             float4 _SizePx;
             float _Foreground;
             half4 _Teal, _TealLight, _TealDeep, _MintMid, _Mint, _MintLight, _Foam, _SandThrough;
@@ -210,7 +216,21 @@ Shader "PayDue/Hub/AlienSea"
             half3 water = WaterColor(pxG, vG, t, W, 0.0);
             water = Glint(water, pxG, fromTopG, vG, W);
             water = HorizonMist(water, pxG, fromTopG, t);
-            return half4(water, 1.0h);
+            // The inverted sky sits behind all three water strips. Match its vertical compression.
+            if (_HouseRect0.z <= 0) return half4(water, 1.0h);
+            float row = floor(fromTopG * 0.5);
+            float drift = sin(row * 0.73 + t * 1.6) + 0.5 * sin(row * 2.1 - t * 2.0);
+            float2 p = float2((px.x + round(drift * (0.5 + vG))) / W, fromTopG / 0.42);
+            half farMask = SAMPLE_TEXTURE2D(_House0, sampler_PointClamp, _HouseRect0.xy + p * _HouseRect0.zw).a;
+            half midMask = SAMPLE_TEXTURE2D(_House1, sampler_PointClamp, _HouseRect1.xy + p * _HouseRect1.zw).a;
+            half nearMask = SAMPLE_TEXTURE2D(_House2, sampler_PointClamp, _HouseRect2.xy + p * _HouseRect2.zw).a;
+            half silhouette = max(nearMask * 0.62, max(midMask * 0.45, farMask * 0.27));
+            half3 tint = lerp(_MistColor.rgb, _TealDeep.rgb, 0.40 + silhouette * 0.82);
+            half crest = smoothstep(0.56, 0.93, water.g);
+            half opacity = lerp(0.34, 0.76, vG) + crest * 0.2;
+            half3 surface = lerp(water, tint, silhouette * (1.0 - crest));
+            return half4(surface, lerp(opacity, 1.0, saturate(silhouette * 1.8)));
+
         }
 
         half4 BackdropSea(float2 px, float2 size, float t)
@@ -270,8 +290,7 @@ Shader "PayDue/Hub/AlienSea"
         {
             float W = size.x;
             // permukaan bergelombang: piksel di atas garis permukaan transparan
-            float surf = _SurfaceWavePx * (0.55 * sin(px.x / 9.0 + t * 1.8) + 0.45 * sin(px.x / 4.0 - t * 2.6));
-            float surfaceTop = _SurfaceWavePx + floor(surf + 0.5);
+            float surfaceTop = DockSurface(px.x, t, _SurfaceWavePx);
             float fromTop = size.y - px.y;
             float fromSurf = fromTop - surfaceTop;
             bool glass = _Overlay > 0.5;

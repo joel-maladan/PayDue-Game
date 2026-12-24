@@ -4,7 +4,7 @@ namespace PayDue.Editor
 {
     /// <summary>
     /// Satu sumber angka tata letak OutsideShop (world unit, 32 PPU), dipakai tool area & tool pencahayaan.
-    /// Dunia x -15..15. Kamera Pixel Perfect 768x432 (seragam semua scene, revisi 18 Des) -> pandang 24x13.5 unit, jadi kamera x -3..3.
+    /// Dunia x -39..15. Kamera Pixel Perfect 768x432 (seragam semua scene, revisi 18 Des) -> pandang 24x13.5 unit, jadi kamera x -27..3.
     /// Toko di x -10 (kiri), dermaga di kanan mulai ujung daratan x 5 sampai lewat tepi kanan, Acep mulai di tengah.
     /// Semua tepi kelipatan 1/32 supaya greybox & shader jatuh di grid piksel.
     /// </summary>
@@ -14,18 +14,18 @@ namespace PayDue.Editor
         public const int RefResolutionX = 768;
         public const int RefResolutionY = 432;
 
-        public const float WorldMinX = -15f;
+        public const float WorldMinX = -39f;
         public const float WorldMaxX = 15f;
         public const float ViewHalfWidth = RefResolutionX / PPU * 0.5f;   // 12
         public const float ViewHalfHeight = RefResolutionY / PPU * 0.5f;  // 6.75
-        public const float CameraMinX = WorldMinX + ViewHalfWidth;        // -3
+        public const float CameraMinX = WorldMinX + ViewHalfWidth;        // -27
         public const float CameraMaxX = WorldMaxX - ViewHalfWidth;        // 3
         // Pandang 13.5 unit tinggi pas dengan art y -6 (dasar tanah) .. 7.5 (atas langit), jadi kamera Y tetap di tengahnya.
         public const float CameraFixedY = 0.75f;
 
         public const float GroundTopY = -1f;
         public const float PlayerStartX = 0f;
-        public const float PlayerMinX = -14f;
+        public const float PlayerMinX = WorldMinX + 1f;
         public const float PlayerMaxX = 14f;
 
         public const float ShopX = -10f;
@@ -38,9 +38,9 @@ namespace PayDue.Editor
         public static readonly Vector2 ParallaxReference = new Vector2(0f, 1f);
 
         // Persegi (x, y, lebar, tinggi) saat kamera di ParallaxReference.
-        public static readonly Rect SkyRect = new Rect(-13f, HorizonY, 26f, 6.75f);
-        public static readonly Rect SeaBackRect = new Rect(-15f, -2f, 30f, HorizonY + 2f);
-        public static readonly Rect GroundRect = new Rect(-16f, -6f, LandEndX + 16f, GroundTopY + 6f);
+        public static readonly Rect SkyRect = new Rect(-13f, HorizonY, 26f, 7f);
+        public static readonly Rect SeaBackRect = new Rect(-27f, -2f, 42f, HorizonY + 2f);
+        public static readonly Rect GroundRect = new Rect(WorldMinX - 1f, -6f, LandEndX - WorldMinX + 1f, GroundTopY + 6f);
         public static readonly Rect SeaFrontRect = new Rect(LandEndX, -6f, 11f, 4.375f);   // permukaan di y -1.625
         public static readonly Rect DockRect = new Rect(4f, -1.25f, 12f, 0.25f);           // papan sejajar tanah, lewat tepi kanan
         public static readonly float[] DockPostX = { 6f, 8.75f, 11.5f, 14.25f };

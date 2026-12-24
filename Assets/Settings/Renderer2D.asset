@@ -42,6 +42,20 @@ MonoBehaviour:
   ambientDreamGlow: 0
   blurSpread: 2.6
   glowTint: {r: 1, g: 0.96, b: 0.98, a: 1}
+--- !u!114 &731876511
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 551bdadf22784d54ab138496f7a6d162, type: 3}
+  m_Name: DockReflection
+  m_EditorClassIdentifier: Assembly-CSharp::PayDue.DockReflectionFeature
+  m_Active: 1
+  reflectionShader: {fileID: 4800000, guid: bea86d7f7ddd4ce7b140b5b2a91299cb, type: 3}
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -69,7 +83,8 @@ MonoBehaviour:
   m_RendererFeatures:
   - {fileID: -3325335979672592307}
   - {fileID: -2252452020266136211}
-  m_RendererFeatureMap: 4d20ca7c8b08dad1
+  - {fileID: 731876511}
+  m_RendererFeatureMap: 4d20ca7c8b08dad16d0d6d52d2aebde09f8c9f2b00000000
   m_UseNativeRenderPass: 0
   m_LayerMask:
     serializedVersion: 2

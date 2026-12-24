@@ -20,6 +20,8 @@ namespace PayDue
         public Light2D ambient;
         public Light2D[] keyLights;
         public Light2D accent;
+        [Tooltip("Keep dream focus at the camera center when the accent is a scenery light.")]
+        [SerializeField] private bool centerDreamFocusOnCamera;
         public Material spriteMaterial;
 
         // Called only when creating visuals. Preserve unlit cues and custom materials.
@@ -80,7 +82,11 @@ namespace PayDue
 
         private void Upload(ScriptableRenderContext context, Camera camera)
         {
-            if (!profile || gameObject.scene != SceneManager.GetActiveScene() || camera.cameraType == CameraType.Preview ||
+            bool activeScene = gameObject.scene == SceneManager.GetActiveScene();
+            if (centerDreamFocusOnCamera && activeScene && camera.cameraType == CameraType.Game)
+                Shader.SetGlobalVector(FocusCenterId, new Vector4(0.5f, 0.5f, 0f, 1f));
+
+            if (!profile || !activeScene || camera.cameraType == CameraType.Preview ||
                 SystemInfo.graphicsShaderLevel < 45 || SystemInfo.maxComputeBufferInputsFragment == 0)
             {
                 ResetGlobals();
@@ -102,12 +108,12 @@ namespace PayDue
                 Shader.SetGlobalVector("_PayDueFogParams", new Vector4(0, 1, 0, 0));
                 Shader.SetGlobalVector("_PayDueTerrainDepthBounds", Vector4.zero);
                 // Keep vignette dream focus cleanly centered (or tracking accent/player light) in non-Awal scenes.
-                if (accent != null && camera != null)
+                if (!centerDreamFocusOnCamera && accent != null)
                 {
                     Vector3 vp = camera.WorldToViewportPoint(accent.transform.position);
                     Shader.SetGlobalVector(FocusCenterId, new Vector4(Mathf.Clamp01(vp.x), Mathf.Clamp01(vp.y), 0f, 1f));
                 }
-                else
+                else if (!centerDreamFocusOnCamera)
                 {
                     Shader.SetGlobalVector(FocusCenterId, new Vector4(0.5f, 0.5f, 0f, 1f));
                 }

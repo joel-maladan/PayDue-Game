@@ -31,7 +31,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _BreakZone: 0.55
-    - _CrestPx: 6
+    - _CrestPx: 2
     - _DepthCurve: 0.65
     - _Foreground: 1
     - _FpsStep: 12
@@ -58,7 +58,7 @@ Material:
     m_Colors:
     - _Foam: {r: 1, g: 1, b: 1, a: 1}
     - _FoamColor: {r: 0.89, g: 0.973, b: 0.94899994, a: 1}
-    - _GlassAlpha: {r: 0.4, g: 0.92, b: 0, a: 0}
+    - _GlassAlpha: {r: 0.15, g: 0.64, b: 0, a: 0}
     - _GlintColor: {r: 1.8, g: 1.35, b: 1.25, a: 1}
     - _GlintTint: {r: 0.965, g: 0.765, b: 0.788, a: 1}
     - _GlintWidthPx: {r: 14, g: 46, b: 0, a: 0}
@@ -73,9 +73,9 @@ Material:
     - _SandThrough: {r: 0.859, g: 0.894, b: 0.812, a: 1}
     - _SizePx: {r: 352, g: 140, b: 0, a: 0}
     - _StripPx: {r: 0, g: 0, b: 0, a: 0}
-    - _Teal: {r: 0.09, g: 0.533, b: 0.6, a: 1}
-    - _TealDeep: {r: 0.063, g: 0.42, b: 0.49, a: 1}
-    - _TealLight: {r: 0.18, g: 0.643, b: 0.69, a: 1}
+    - _Teal: {r: 0.36, g: 0.73, b: 0.76, a: 1}
+    - _TealDeep: {r: 0.15, g: 0.49, b: 0.57, a: 1}
+    - _TealLight: {r: 0.55, g: 0.84, b: 0.85, a: 1}
     - _WaterAbyss: {r: 0.081999965, g: 0.39199996, b: 0.44299996, a: 1}
     - _WaterDeep: {r: 0.10999996, g: 0.50999993, b: 0.533, a: 1}
     - _WaterMid: {r: 0.17999998, g: 0.671, b: 0.647, a: 1}

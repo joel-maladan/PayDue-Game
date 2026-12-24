@@ -241,10 +241,13 @@ namespace PayDue.Editor
             m.SetFloat("_Foreground", 1f);
             m.SetFloat("_OpenSea", 0f);
             m.SetFloat("_SurfaceWavePx", 2f);
-            m.SetFloat("_CrestPx", 6f);
+            m.SetFloat("_CrestPx", 2f);
+            m.SetColor("_Teal", new Color(0.36f, 0.73f, 0.76f));
+            m.SetColor("_TealLight", new Color(0.55f, 0.84f, 0.85f));
+            m.SetColor("_TealDeep", new Color(0.15f, 0.49f, 0.57f));
             m.SetVector("_GlintWidthPx", new Vector4(14, 46, 0, 0));
             m.SetFloat("_Overlay", glass ? 1f : 0f);
-            m.SetVector("_GlassAlpha", new Vector4(0.4f, 0.92f, 0, 0));
+            m.SetVector("_GlassAlpha", new Vector4(0.15f, 0.64f, 0, 0));
             m.SetFloat("_PostHalfPx", OutsideShopLayout.DockPostHalfWidth * PPU);
             var posts = new Vector4(-999, -999, -999, -999);
             for (int i = 0; i < Mathf.Min(4, DockPostX.Length); i++) posts[i] = Mathf.Round((DockPostX[i] - SeaFrontRect.xMin) * PPU);

@@ -362,6 +362,8 @@ namespace PayDue
         {
             IHarpoonTarget target = other.GetComponentInParent<IHarpoonTarget>();
             if (target == null) return false;
+            if (target is BossBodyPart body && body.AllowsPassThrough(hitPoint, flyDirection))
+                return true;
 
             SpawnHitSplash(hitPoint);
             if (target.OnHarpoonHit(this, hitPoint))

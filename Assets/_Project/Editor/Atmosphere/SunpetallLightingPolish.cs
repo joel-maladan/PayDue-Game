@@ -58,8 +58,6 @@ namespace PayDue.AtmosphereEditor
             Sprite raySprite = EnsureRaySprite();
             Material rayMat = EnsureRayMaterial();
 
-            // 1. God ray Light2D lama dimatikan, diganti sprite dekoratif.
-            for (int i = 1; i <= 3; i++) SetActive(scene, $"Light_GodRay_{i}", false);
             EnsureGodRayField(scene, raySprite, rayMat);
 
             // 2. Strip sprite caustics lama dimatikan (caustics baru di shader).
@@ -74,6 +72,7 @@ namespace PayDue.AtmosphereEditor
 
             // 5. Post-processing (profil duplikat) & Light RT scale.
             ConfigureVolume(scene);
+            ConfigurePixelLights(scene);
             ConfigureRenderer2D();
 
             AssetDatabase.SaveAssets();
@@ -125,9 +124,9 @@ namespace PayDue.AtmosphereEditor
             if (mat == null)
             {
                 mat = new Material(Shader.Find("PayDue/2D/GodRay"));
-                mat.SetColor("_Color", new Color(0.62f, 0.95f, 0.82f, 1f));
-                mat.SetFloat("_Intensity", 0.35f);
-                mat.SetFloat("_Steps", 0f);          // halus (tanpa tingkat)
+                mat.SetColor("_Color", Color.white);
+                mat.SetFloat("_Intensity", 0.24f);
+                mat.SetFloat("_Steps", 5f);
                 mat.SetFloat("_EdgeSoftness", 1f);
                 AssetDatabase.CreateAsset(mat, RayMaterialPath);
             }
@@ -169,7 +168,7 @@ namespace PayDue.AtmosphereEditor
                 {
                     if (l.lightType == Light2D.LightType.Global) continue;
 
-                    // Lampu milik ikan gameplay tidak disentuh (aturan: jangan ubah ikan gameplay).
+                    // Local fish lighting is handled by ConfigurePixelLights.
                     if (l.GetComponentInParent<FishNPC>(true) != null) continue;
 
                     bool keep = ShadowCastingLights.Contains(l.name);
@@ -182,20 +181,17 @@ namespace PayDue.AtmosphereEditor
                 }
             }
 
-            // Sun spot & SunRim: ditinggikan (rig) jadi radius & sudut disesuaikan supaya layar
-            // berada di zona intensitas penuh dan bayangan hampir sejajar.
-            foreach (string name in new[] { "Light_OverheadSunSpot", "Light_SunRim_Top" })
+            GameObject sun = FindInScene(scene, "Light_OverheadSunSpot");
+            if (sun != null && sun.TryGetComponent(out Light2D sunLight))
             {
-                GameObject go = FindInScene(scene, name);
-                if (go == null || !go.TryGetComponent(out Light2D l)) continue;
-                Undo.RecordObject(l, "Sunpetall sun light");
-                l.pointLightInnerRadius = 52f;
-                l.pointLightOuterRadius = 66f;
-                l.pointLightInnerAngle = 30f;
-                l.pointLightOuterAngle = 44f;
-                l.falloffIntensity = 0.6f;
-                l.color = AmbientLightGreen;
-                EditorUtility.SetDirty(l);
+                Undo.RecordObject(sunLight, "Sunpetall sun light");
+                sunLight.pointLightInnerRadius = 52f;
+                sunLight.pointLightOuterRadius = 66f;
+                sunLight.pointLightInnerAngle = 30f;
+                sunLight.pointLightOuterAngle = 44f;
+                sunLight.falloffIntensity = 0.6f;
+                sunLight.color = AmbientLightGreen;
+                EditorUtility.SetDirty(sunLight);
             }
         }
 
@@ -210,9 +206,6 @@ namespace PayDue.AtmosphereEditor
             so.FindProperty("twilightKeyColor").colorValue = new Color(0.45f, 0.88f, 0.85f, 1f);
             so.FindProperty("deepKeyColor").colorValue = new Color(0.16f, 0.42f, 0.55f, 1f);
             so.FindProperty("lightPixelSnapPPU").floatValue = 32f;
-            // God ray Light2D lama sudah mati; pastikan tidak ada pulse/sway bila dinyalakan lagi.
-            so.FindProperty("rayPulseAmount").floatValue = 0f;
-            so.FindProperty("raySwayDegrees").floatValue = 0f;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -224,7 +217,6 @@ namespace PayDue.AtmosphereEditor
             var so = new SerializedObject(dac);
             so.FindProperty("useDepthCurves").boolValue = true;
             so.FindProperty("useSoftCaustics").boolValue = true;
-            so.FindProperty("shallowRimColor").colorValue = AmbientLightGreen;
             so.FindProperty("shallowCausticsColor").colorValue = new Color(0.80f, 1.00f, 0.90f, 1f);
             so.FindProperty("shallowCausticsStrength").floatValue = 0.6f;
             so.FindProperty("twilightCausticsStrength").floatValue = 0.12f;
@@ -245,8 +237,16 @@ namespace PayDue.AtmosphereEditor
 
             if (profile.TryGet(out SplitToning split))
             {
-                split.highlights.Override(new Color(0.86f, 1.00f, 0.90f, 1f));
-                split.shadows.Override(new Color(0.16f, 0.44f, 0.50f, 1f));
+                split.highlights.Override(new Color(.67f, .51f, .54f, 1f));
+                split.shadows.Override(new Color(.35f, .51f, .54f, 1f));
+                EditorUtility.SetDirty(split);
+            }
+            if (profile.TryGet(out Bloom bloom))
+            {
+                bloom.threshold.Override(1.2f);
+                bloom.intensity.Override(.30f);
+                bloom.scatter.Override(.40f);
+                EditorUtility.SetDirty(bloom);
             }
             if (profile.TryGet(out Vignette vignette))
             {
@@ -261,6 +261,99 @@ namespace PayDue.AtmosphereEditor
                 vol.sharedProfile = profile;
                 EditorUtility.SetDirty(vol);
             }
+        }
+
+        public static void ConfigurePixelLights(Scene scene)
+        {
+            if (scene.path != "Assets/_Project/Scenes/Awal.unity") return;
+            var rig = FindInScene(scene, "UnderwaterAtmosphere");
+            if (!rig) return;
+            const string path = SettingsDir + "/PixelLighting_Awal.asset";
+            var profile = AssetDatabase.LoadAssetAtPath<PixelLightingProfile>(path);
+            if (!profile)
+            {
+                profile = ScriptableObject.CreateInstance<PixelLightingProfile>();
+                AssetDatabase.CreateAsset(profile, path);
+            }
+
+            var manager = rig.GetComponent<PixelLight2DManager>() ?? Undo.AddComponent<PixelLight2DManager>(rig);
+            Undo.RecordObject(manager, "Assign pixel lighting");
+            manager.profile = profile;
+            var rays = FindInScene(scene, "GodRays")?.GetComponent<GodRayField>();
+            if (rays)
+            {
+                Undo.RecordObject(rays, "Assign ray palette");
+                rays.lightingManager = manager;
+            }
+
+            foreach (string name in new[] { "Light_GodRay_1", "Light_GodRay_2", "Light_GodRay_3", "Light_SunRim_Top", "Light_AcepRim" })
+            {
+                var obsolete = FindInScene(scene, name);
+                if (obsolete) Undo.DestroyObjectImmediate(obsolete);
+            }
+            var ambient = rig.GetComponent<UnderwaterAmbientAnimator>();
+            if (ambient)
+            {
+                var serialized = new SerializedObject(ambient);
+                serialized.FindProperty("godRays").arraySize = 0;
+                serialized.ApplyModifiedProperties();
+            }
+
+            void SetLight(GameObject go, PixelDynamicLight2D.Source type, float gain)
+            {
+                if (!go) return;
+                var light = go.GetComponent<Light2D>();
+                var pixel = go.GetComponent<PixelDynamicLight2D>() ?? Undo.AddComponent<PixelDynamicLight2D>(go);
+                Undo.RecordObject(pixel, "Configure pixel light");
+                pixel.source = type;
+                pixel.rimStrength = gain;
+                if (light && type != PixelDynamicLight2D.Source.MirrorURP)
+                {
+                    pixel.color = light.color;
+                    pixel.radius = light.pointLightOuterRadius;
+                    pixel.innerRadius = light.pointLightInnerRadius;
+                    pixel.intensity = light.intensity;
+                    Undo.DestroyObjectImmediate(light);
+                }
+            }
+
+            SetLight(FindInScene(scene, "Light_OverheadSunSpot"), PixelDynamicLight2D.Source.MirrorURP, .70f);
+            SetLight(FindInScene(scene, "Light_AcepDiver"), PixelDynamicLight2D.Source.MirrorURP, 1.15f);
+            SetLight(FindInScene(scene, "Light_SeaChestGlow"), PixelDynamicLight2D.Source.Chest, 1.2f);
+            for (int i = 1; i <= 8; i++) SetLight(FindInScene(scene, $"Flora_Biolum_{i}"), PixelDynamicLight2D.Source.Flora, 1.45f);
+
+            // Only override instances in Awal. Shared prefabs keep their URP setup elsewhere.
+            foreach (var root in scene.GetRootGameObjects())
+            foreach (var local in root.GetComponentsInChildren<Light2D>(true))
+            {
+                switch (local.name)
+                {
+                    case "Light_Biolum":
+                    case "Light_Lure":
+                        SetLight(local.gameObject, PixelDynamicLight2D.Source.Flora, .85f);
+                        break;
+                    case "Light_OxygenVent":
+                    case "BeaconLight":
+                        SetLight(local.gameObject, PixelDynamicLight2D.Source.Custom, .8f);
+                        break;
+                }
+            }
+
+            var camera = FindInScene(scene, "Main Camera").GetComponent<Camera>();
+            Undo.RecordObject(camera, "Enable HDR");
+            camera.allowHDR = true;
+            var global = FindInScene(scene, "Light_GlobalOcean").GetComponent<Light2D>();
+            var diver = FindInScene(scene, "Light_AcepDiver").GetComponent<Light2D>();
+            var sun = FindInScene(scene, "Light_OverheadSunSpot").GetComponent<Light2D>();
+            Undo.RecordObjects(new Object[] { global, diver, sun, sun.transform }, "Preview lighting");
+            global.color = profile.ambient.Evaluate(0);
+            global.intensity = profile.ambientIntensity.Evaluate(0);
+            diver.color = profile.diver;
+            diver.intensity = profile.diverIntensity.Evaluate(0);
+            rig.GetComponent<CameraFollowOverheadLights>().SyncToCamera(camera.transform.position, 0);
+            sun.color = profile.sun.Evaluate(0);
+            sun.intensity = profile.sunIntensity.Evaluate(0);
+            EditorSceneManager.MarkSceneDirty(scene);
         }
 
         private static void ConfigureRenderer2D()

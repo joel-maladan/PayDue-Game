@@ -1,16 +1,16 @@
 using System;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace PayDue
 {
     /// <summary>
-    /// Rig modular boss (Spec Bagian 2), versi placeholder:
+    /// Rig modular boss (Spec Bagian 2), Dume:
     /// - Melayang horizontal menuju posisi X Acep dengan kecepatan terbatas dan smoothing,
     ///   tinggi tetap di atas-tengah arena dengan sedikit naik-turun.
     /// - Berhenti total saat telegraph/menembakkan pola (BossAttackController.IsHoldingStill),
     ///   saat gauge, dan saat boss tidak aktif (intro, pingsan, tertangkap, kalah).
-    /// - 8 lengan (4 per sisi) bergoyang lewat kode: gelombang sinus per sendi dengan fase berbeda.
-    /// Sprite final cukup ditukar pada child "Visual" tiap sendi; rig dan gerak tidak berubah.
+    /// - Enam rantai sendi dengan kelemahan yang ikut bergerak.
     /// </summary>
     public class BossRig : MonoBehaviour
     {
@@ -21,10 +21,13 @@ namespace PayDue
             public Transform[] joints;
             [Tooltip("Sudut istirahat tiap sendi (derajat, lokal). Index 0 = sudut pangkal lengan.")]
             public float[] restAngles;
-            [Tooltip("Offset fase gelombang lengan ini supaya 8 lengan tidak bergerak serempak.")]
+            [Tooltip("Offset fase gelombang lengan ini supaya lengan tidak bergerak serempak.")]
             public float phase;
             [Tooltip("-1 untuk lengan kiri (sudut dicerminkan), 1 untuk kanan.")]
             public float side = 1f;
+            public BossWeaknessPart target;
+            public SpriteRenderer[] segments;
+            [NonSerialized] public float droop;
         }
 
         [Header("Referensi")]
@@ -57,6 +60,20 @@ namespace PayDue
         [Tooltip("Goyang lebih tenang saat boss diam menembak (0-1).")]
         [SerializeField] private float holdSwayMultiplier = 0.45f;
 
+        [Header("Dume")]
+        [SerializeField] private SpriteRenderer body;
+        [SerializeField] private Transform tail;
+        [SerializeField] private Light2D reveal;
+        [SerializeField] private Light2D[] glowLights = Array.Empty<Light2D>();
+        [SerializeField] private BossWeaknessPart throat;
+        [SerializeField] private Light2D[] nodeLights = Array.Empty<Light2D>();
+        private static readonly int Emission = Shader.PropertyToID("_EmissiveIntensity");
+        private MaterialPropertyBlock properties;
+        private float energy;
+        private float visibility = 1f;
+        private SpriteRenderer tailSprite;
+        public bool HasArtwork => body != null;
+
         private float baseY;
         private float velocityX;
         private float swayScale = 1f;
@@ -72,6 +89,8 @@ namespace PayDue
 
         private void Awake()
         {
+            properties = new MaterialPropertyBlock();
+            if (tail) tailSprite = tail.GetComponentInChildren<SpriteRenderer>();
             baseY = transform.position.y;
         }
 
@@ -147,9 +166,28 @@ namespace PayDue
             swayScale = Mathf.MoveTowards(swayScale, targetScale, dt * 2f);
             swayTime += dt * swaySpeed * (limp ? 0.4f : 1f);
 
+            if (body != null) UpdateFace(brain, holding, limp, dt);
             foreach (Arm arm in arms)
             {
                 if (arm == null || arm.joints == null) continue;
+                bool broken = arm.target != null && arm.target.IsBroken;
+                arm.droop = Mathf.MoveTowards(arm.droop, broken || limp ? 1f : 0f, dt * 1.8f);
+                float fall = Mathf.SmoothStep(0f, 1f, arm.droop);
+                if (arm.segments != null)
+                {
+                    Color armTint = Color.Lerp(Color.white, new Color(.34f, .31f, .42f), fall);
+                    if (!broken && !limp && arm.target != null)
+                    {
+                        if (arm.target.IsFlashing)
+                            armTint = LapakJuice.ReduceFlash ? new Color(1.5f, .9f, 1.25f) : new Color(2.3f, 2.3f, 2.3f);
+                        else if (arm.target.IsHighlighting)
+                            armTint = Color.Lerp(Color.white, new Color(2.15f, .72f, 1.45f), arm.target.BlinkWave);
+                    }
+                    Color finalTint = armTint * new Color(visibility, visibility, visibility);
+                    finalTint.a = 1f;
+                    foreach (var segment in arm.segments)
+                        if (segment != null) segment.color = finalTint;
+                }
                 for (int j = 0; j < arm.joints.Length; j++)
                 {
                     Transform joint = arm.joints[j];
@@ -158,8 +196,64 @@ namespace PayDue
                     // Ujung lengan bergoyang lebih lebar dari pangkal.
                     float tipWeight = 0.6f + 0.4f * (j / Mathf.Max(1f, arm.joints.Length - 1f));
                     float wave = Mathf.Sin(swayTime + arm.phase - j * jointPhaseStep) * swayAmplitude * tipWeight * swayScale;
-                    joint.localRotation = Quaternion.Euler(0f, 0f, arm.side * (rest + wave));
+                    joint.localRotation = Quaternion.Euler(0f, 0f, arm.side * (rest + wave * (1f - .86f * fall) - fall * (j == 0 ? 24f : 5f)));
                 }
+            }
+        }
+
+        // The four phase-two nodes are the largest simultaneous set.
+        private void LateUpdate()
+        {
+            if (!body || runner == null || runner.Brain == null) return;
+            int used = 0;
+            foreach (var arm in arms) ShowNode(arm.target, ref used);
+            ShowNode(throat, ref used);
+            while (used < nodeLights.Length) nodeLights[used++].enabled = false;
+        }
+
+        private void ShowNode(BossWeaknessPart part, ref int index)
+        {
+            if (!part || part.Glow <= 0 || index >= nodeLights.Length) return;
+            var light = nodeLights[index++];
+            light.transform.position = part.transform.position;
+            light.intensity = part.Glow;
+            light.enabled = true;
+        }
+
+        private void UpdateFace(BossBrain brain, bool holding, bool limp, float dt)
+        {
+            bool throat = brain != null && brain.IsWeaknessLit && brain.ActiveWeakness == BossWeakness.Throat;
+            tail.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(swayTime - .6f) * 9f * swayScale);
+
+            visibility = brain != null && brain.State == BossState.Intro && reveal != null
+                ? Mathf.Clamp01(reveal.intensity / 1.4f) : 1f;
+            Color bodyTint = Color.white;
+            if (!limp && this.throat != null && !this.throat.IsBroken)
+            {
+                if (this.throat.IsFlashing)
+                    bodyTint = LapakJuice.ReduceFlash ? new Color(1.45f, .88f, 1.22f) : new Color(2.1f, 2.1f, 2.1f);
+                else if (this.throat.IsHighlighting)
+                    bodyTint = Color.Lerp(Color.white, new Color(1.7f, .78f, 1.28f), this.throat.BlinkWave);
+            }
+            body.color = new Color(bodyTint.r * visibility, bodyTint.g * visibility, bodyTint.b * visibility, 1f);
+            if (tailSprite) tailSprite.color = new Color(visibility, visibility, visibility, 1f);
+            float target = limp || brain?.State == BossState.Defeated ? .055f : holding || throat ? 1.45f : .78f;
+            energy = Mathf.MoveTowards(energy, target * visibility, dt * 3f);
+            float power = energy * (1f + .12f * Mathf.Sin(bobTime * 4f));
+            body.GetPropertyBlock(properties);
+            properties.SetFloat(Emission, 4.8f * power);
+            body.SetPropertyBlock(properties);
+            foreach (var light in glowLights)
+            {
+                // After the intro, reuse the reveal light for the dorsal glow.
+                if (light == reveal)
+                {
+                    if (brain == null || brain.State == BossState.Intro) continue;
+                    light.color = new Color(1f, .19f, .54f);
+                    light.pointLightOuterRadius = 4.2f;
+                    light.intensity = .64f * power;
+                }
+                else light.intensity = .52f * power;
             }
         }
     }

@@ -13,7 +13,7 @@ namespace PayDue
         [SerializeField] private BossBrainRunner runner;
         [SerializeField] private BossWeakness weakness = BossWeakness.KnobLeft;
 
-        [Header("Visual (graybox)")]
+        [Header("Visual")]
         [SerializeField] private SpriteRenderer[] renderers;
         [Tooltip("Cahaya kecil yang berdenyut saat kelemahan aktif (opsional).")]
         [SerializeField] private Light2D glowLight;
@@ -32,12 +32,23 @@ namespace PayDue
         [SerializeField] private float flashDuration = 0.18f;
         [SerializeField] private float flashGlowMultiplier = 2.5f;
 
+        private static readonly int AnimActive = Animator.StringToHash("Active");
+        private static readonly int AnimHit = Animator.StringToHash("Hit");
+
         private Collider2D[] colliders;
+        private Animator reticleAnimator;
         private int lastSeenSegments = -1;
         private bool wasGaugeTarget;
         private float flashUntil = -1f;
 
         public BossWeakness Weakness => weakness;
+        public float Glow { get; private set; }
+        public bool IsHighlighting { get; private set; }
+        public bool IsFlashing => Time.unscaledTime < flashUntil;
+        public float BlinkWave { get; private set; }
+        public bool IsBroken => runner != null && runner.Brain != null &&
+            (runner.Brain.Phase > OwnerPhase ||
+            (runner.Brain.Phase == OwnerPhase && runner.Brain.SegmentsRemaining == 0));
 
         /// <summary>Fase pemilik kelemahan ini.</summary>
         public int OwnerPhase
@@ -58,6 +69,8 @@ namespace PayDue
         {
             colliders = GetComponentsInChildren<Collider2D>();
             if (renderers == null || renderers.Length == 0) renderers = GetComponentsInChildren<SpriteRenderer>();
+            reticleAnimator = GetComponent<Animator>();
+            if (reticleAnimator != null) reticleAnimator.keepAnimatorStateOnDisable = true;
         }
 
         private void OnEnable()
@@ -68,6 +81,18 @@ namespace PayDue
         private void OnDisable()
         {
             if (runner != null) runner.UnregisterWeakness(this);
+        }
+
+        public bool Intersects(Ray ray)
+        {
+            foreach (var collider in colliders)
+            {
+                if (!collider.enabled) continue;
+                Bounds bounds = collider.bounds;
+                bounds.Expand(new Vector3(.1f, .1f, 2f));
+                if (bounds.IntersectRay(ray)) return true;
+            }
+            return false;
         }
 
         public bool Contains(Vector2 point, float margin)
@@ -95,7 +120,9 @@ namespace PayDue
 
             DetectSegmentLoss(b);
 
-            bool destroyed = b.Phase > OwnerPhase || (b.Phase == OwnerPhase && b.SegmentsRemaining == 0);
+            bool destroyed = IsBroken;
+            foreach (var collider in colliders)
+                collider.enabled = !destroyed && b.Phase == OwnerPhase;
             bool lit = b.IsWeaknessLit && b.ActiveWeakness == weakness;
             bool hint = b.State == BossState.Transition && b.Phase + 1 == OwnerPhase
                         && b.TransitionTimeRemaining <= transitionHintTime;
@@ -105,8 +132,8 @@ namespace PayDue
             if (Time.unscaledTime < flashUntil)
             {
                 // Kedip putih: placeholder dan sprite memakai warna asli penuh + cahaya melonjak.
-                color = Color.white;
-                glow = glowIntensity * flashGlowMultiplier;
+                color = LapakJuice.ReduceFlash ? litColor : Color.white;
+                glow = glowIntensity * (LapakJuice.ReduceFlash ? 1f : flashGlowMultiplier);
             }
             else if (destroyed)
             {
@@ -114,7 +141,7 @@ namespace PayDue
             }
             else if (lit || hint)
             {
-                float pulse = 0.65f + 0.35f * Mathf.Sin(Time.time * pulseSpeed);
+                float pulse = LapakJuice.ReduceFlash ? .8f : .78f + .22f * Mathf.Sin(Time.time * pulseSpeed);
                 float tint = b.Phase == OwnerPhase ? SegmentTint(b.SegmentsRemaining) : 1f;
                 color = Color.Lerp(destroyedColor, litColor, tint) * new Color(pulse, pulse, pulse, 1f);
                 color.a = 1f;
@@ -126,11 +153,24 @@ namespace PayDue
                 color = Color.Lerp(destroyedColor, idleColor, tint);
             }
 
+            bool showReticle = !destroyed && (lit || hint || Time.unscaledTime < flashUntil);
+            IsHighlighting = !destroyed && (lit || hint);
+            BlinkWave = IsHighlighting
+                ? (LapakJuice.ReduceFlash ? 0.55f : 0.5f + 0.5f * Mathf.Sin(Time.time * pulseSpeed * 1.4f))
+                : 0f;
+
+            if (showReticle) transform.rotation = Quaternion.identity;
+            if (reticleAnimator != null && reticleAnimator.runtimeAnimatorController != null)
+                reticleAnimator.SetBool(AnimActive, showReticle);
+
             foreach (var r in renderers)
             {
-                if (r != null) r.color = color;
+                if (r == null) continue;
+                r.enabled = showReticle;
+                r.color = color;
             }
-            if (glowLight != null) glowLight.intensity = glow;
+            Glow = destroyed ? 0f : glow;
+            if (glowLight != null) glowLight.intensity = Glow;
         }
 
         /// <summary>
@@ -149,11 +189,15 @@ namespace PayDue
                 if (seen == 0)
                 {
                     flashUntil = Time.unscaledTime + flashDuration * 1.5f;
+                    if (reticleAnimator != null && reticleAnimator.runtimeAnimatorController != null)
+                        reticleAnimator.SetTrigger(AnimHit);
                     BossVfx.Burst(pos, BossVfx.WeaknessBreak);
                 }
                 else if (wasGaugeTarget)
                 {
                     flashUntil = Time.unscaledTime + flashDuration;
+                    if (reticleAnimator != null && reticleAnimator.runtimeAnimatorController != null)
+                        reticleAnimator.SetTrigger(AnimHit);
                     BossVfx.Burst(pos, BossVfx.SegmentHit);
                 }
             }

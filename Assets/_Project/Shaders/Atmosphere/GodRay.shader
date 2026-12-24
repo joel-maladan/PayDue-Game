@@ -23,7 +23,8 @@ Shader "PayDue/2D/GodRay"
     {
         Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" "IgnoreProjector" = "True" }
 
-        Blend One One
+        // True GPU Screen blend: sinar bertumpuk lembut sinematik tanpa gosong putih.
+        Blend One OneMinusSrcColor
         Cull Off
         ZWrite Off
 
@@ -100,7 +101,7 @@ Shader "PayDue/2D/GodRay"
                 q = floor(v * steps + 0.5) / steps;
             }
 
-            half3 rgb = _Color.rgb * (half)(q * _Intensity) * input.color.a;
+            half3 rgb = _Color.rgb * input.color.rgb * (half)(q * _Intensity) * input.color.a;
             return half4(rgb, 1.0h);
         }
         ENDHLSL

@@ -452,6 +452,7 @@ namespace PayDue
                 }
             }
 
+            PixelLight2DManager.ApplyToSprite(bodyRenderer);
             if (customerSprite != null)
             {
                 bodyRenderer.sprite = customerSprite;

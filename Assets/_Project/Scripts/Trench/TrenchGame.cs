@@ -352,6 +352,13 @@ namespace PayDue
                     explosionSequence.Bind(room.BossDoor.DoorVisual, room.BossDoor.BossEyes);
             }
 
+            var lighting = FindFirstObjectByType<PixelLight2DManager>();
+            if (lighting && lighting.spriteMaterial)
+            {
+                foreach (var sprite in roomsRoot.GetComponentsInChildren<SpriteRenderer>(true))
+                    if (sprite.sharedMaterial && sprite.sharedMaterial.shader.name == "Universal Render Pipeline/2D/Sprite-Lit-Default")
+                        sprite.sharedMaterial = lighting.spriteMaterial;
+            }
             roomsRoot.gameObject.SetActive(true);
         }
 

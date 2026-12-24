@@ -110,12 +110,12 @@ namespace PayDue
             Brain.StateChanged += OnStateChanged;
             Brain.SegmentDestroyed += (_, __) =>
             {
-                CameraShake.ShakeCamera(segmentShakeDuration, segmentShakeMagnitude);
+                if (!LapakJuice.ReduceShake) CameraShake.ShakeCamera(segmentShakeDuration, segmentShakeMagnitude);
                 HitStop.Trigger(hitStopSegment);
             };
             Brain.WeaknessDestroyed += _ =>
             {
-                CameraShake.ShakeCamera(weaknessShakeDuration, weaknessShakeMagnitude);
+                if (!LapakJuice.ReduceShake) CameraShake.ShakeCamera(weaknessShakeDuration, weaknessShakeMagnitude);
                 HitStop.Trigger(hitStopWeakness);
             };
             Brain.RareFishCaught += OnRareFishCaught;
@@ -181,6 +181,19 @@ namespace PayDue
         }
 
         // ─────────────────────── HARPOON & GAUGE ───────────────────────
+        // The mouth lies behind the tail in a shot from below. Let a well-aimed
+        // harpoon reach the moving node itself before starting the gauge.
+        public bool AimedAtWeakness(Vector2 point, Vector2 direction)
+        {
+            if (Brain == null || Brain.State != BossState.Vulnerable) return false;
+            var ray = new Ray(point, direction);
+            foreach (var part in weaknessParts)
+            {
+                if (part != null && part.Weakness == Brain.ActiveWeakness && part.Intersects(ray)) return true;
+            }
+            return false;
+        }
+
         public void RegisterWeakness(BossWeaknessPart part)
         {
             if (part != null && !weaknessParts.Contains(part)) weaknessParts.Add(part);
@@ -196,6 +209,10 @@ namespace PayDue
         /// </summary>
         public BossWeakness FindWeaknessAt(Vector2 point, float margin)
         {
+            if (Brain != null && Brain.IsWeaknessLit)
+                foreach (var part in weaknessParts)
+                    if (part != null && part.Weakness == Brain.ActiveWeakness && part.Contains(point, margin))
+                        return part.Weakness;
             foreach (var part in weaknessParts)
             {
                 if (part != null && part.Contains(point, margin)) return part.Weakness;

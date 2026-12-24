@@ -267,6 +267,7 @@ namespace PayDue.Editor
                 m.SetFloat("_ShadowStrength", 0.28f);
                 m.SetFloat("_EnableSpriteShading", 1f);
                 m.SetColor("_RimColor", new Color(1.0f, 0.96f, 0.88f, 1f));
+                m.SetFloat("_UseBiolumPalette", 1f);
                 m.SetFloat("_RimStrength", 0.32f);
                 m.SetFloat("_RimHDRBoost", 1.35f);
                 m.SetFloat("_BottomShadeStrength", 0.24f);
@@ -636,7 +637,7 @@ namespace PayDue.Editor
             // H. Terrain ShadowCaster2D (ShapeProvider -> CompositeCollider2D)
             ConfigureTerrainShadowCaster();
 
-            // I. Light2D Rig & Volumetric God Rays & Rim Lights
+            // I. Core Light2D rig
             ConfigureLightsAndAtmosphere(volumeProfile);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -790,10 +791,8 @@ namespace PayDue.Editor
         {
             int[] allLayers = ResolveSortingLayerIds("Default", "Background", "Terrain", "Props", "Entities", "ForegroundVFX");
             int[] allLitLayers = ResolveSortingLayerIds("Default", "Background", "Terrain", "Props", "Entities");
-            int[] rimLayers = ResolveSortingLayerIds("Terrain", "Props", "Entities");
 
             GameObject atmosphereGo = GameObject.Find("UnderwaterAtmosphere");
-            GameObject capsuleGo = GameObject.Find("Capsule");
             Camera mainCam = Camera.main ?? UnityEngine.Object.FindAnyObjectByType<Camera>();
             Vector3 camPos = mainCam != null ? mainCam.transform.position : new Vector3(-0.02f, 0.15f, -10f);
 
@@ -843,73 +842,7 @@ namespace PayDue.Editor
                 EditorUtility.SetDirty(overheadKeySpot);
             }
 
-            // 3. Camera-Following Volumetric God-Ray Spotlights (Light_GodRay_1..3)
-            float[] godRayOffsetsX = { -6.5f, 1.2f, 8.8f };
-            float godRayHeight = 9.5f;
-            float godRaySlantX = godRayHeight * tanSun;
-            Light2D[] godRays = new Light2D[3];
-            for (int i = 1; i <= 3; i++)
-            {
-                GameObject rayGo = GameObject.Find($"Light_GodRay_{i}");
-                if (rayGo == null || !rayGo.TryGetComponent(out Light2D rayLight)) continue;
-
-                rayGo.transform.position = new Vector3(camPos.x + godRayOffsetsX[i - 1] + godRaySlantX, camPos.y + godRayHeight, 0f);
-                rayGo.transform.rotation = overheadAim;
-
-                rayLight.lightType = Light2D.LightType.Point;
-                rayLight.blendStyleIndex = 0;
-                rayLight.pointLightInnerRadius = 10.5f;
-                rayLight.pointLightOuterRadius = 25.0f;
-                rayLight.pointLightInnerAngle = (i == 2) ? 14f : 11f;
-                rayLight.pointLightOuterAngle = (i == 2) ? 28f : 23f;
-                rayLight.falloffIntensity = 0.55f;
-                rayLight.color = new Color(1.00f, 0.96f, 0.85f, 1f);
-                rayLight.intensity = (i == 2) ? 0.62f : 0.48f;
-                rayLight.volumetricEnabled = true;
-                rayLight.volumeIntensity = (i == 2) ? 0.34f : 0.28f;
-                rayLight.shadowsEnabled = true;
-                rayLight.shadowIntensity = 0.72f;
-                rayLight.shadowSoftness = 0.08f;
-                rayLight.volumetricShadowsEnabled = true;
-                rayLight.shadowVolumeIntensity = 0.88f;
-                SetLightTargetSortingLayers(rayLight, allLitLayers);
-
-                EditorUtility.SetDirty(rayLight);
-                godRays[i - 1] = rayLight;
-            }
-
-            // 4. Camera-Following Mask-Filtered Sun Rim Spotlight (Light_SunRim_Top -> BlendStyle 3 Additive with Mask)
-            Light2D sunRimLight = null;
-            if (atmosphereGo != null)
-            {
-                Transform existingSunRim = atmosphereGo.transform.Find("Light_SunRim_Top");
-                GameObject sunRimGo = existingSunRim != null ? existingSunRim.gameObject : new GameObject("Light_SunRim_Top");
-                if (existingSunRim == null)
-                {
-                    sunRimGo.transform.SetParent(atmosphereGo.transform, false);
-                }
-                sunRimGo.transform.position = keyPos;
-                sunRimGo.transform.rotation = overheadAim;
-
-                sunRimLight = sunRimGo.GetComponent<Light2D>() ?? sunRimGo.AddComponent<Light2D>();
-                sunRimLight.lightType = Light2D.LightType.Point;
-                sunRimLight.blendStyleIndex = 3; // Additive with Mask (Channel R)
-                sunRimLight.pointLightInnerRadius = 18.0f;
-                sunRimLight.pointLightOuterRadius = 32.0f;
-                sunRimLight.pointLightInnerAngle = 74f;
-                sunRimLight.pointLightOuterAngle = 108f;
-                sunRimLight.falloffIntensity = 0.45f;
-                sunRimLight.color = new Color(1.0f, 0.95f, 0.82f, 1.0f);
-                sunRimLight.intensity = 0.85f;
-                sunRimLight.shadowsEnabled = true;
-                sunRimLight.shadowIntensity = 0.88f;
-                sunRimLight.shadowSoftness = 0.06f;
-                sunRimLight.volumetricEnabled = false;
-                SetLightTargetSortingLayers(sunRimLight, rimLayers);
-                EditorUtility.SetDirty(sunRimLight);
-            }
-
-            // 5. Diver Flashlight + Diver Rim Light
+            // Diver flashlight. SunpetallLightingPolish wires the two rim mirrors.
             GameObject acepDivGo = GameObject.Find("Light_AcepDiver");
             if (acepDivGo != null && acepDivGo.TryGetComponent(out Light2D diverLight))
             {
@@ -919,34 +852,6 @@ namespace PayDue.Editor
                 diverLight.shadowSoftness = 0.06f;
                 SetLightTargetSortingLayers(diverLight, allLitLayers);
                 EditorUtility.SetDirty(diverLight);
-            }
-
-            Light2D diverRimLight = null;
-            if (capsuleGo != null)
-            {
-                Transform existingAcepRim = capsuleGo.transform.Find("Light_AcepRim");
-                GameObject acepRimGo = existingAcepRim != null ? existingAcepRim.gameObject : new GameObject("Light_AcepRim");
-                if (existingAcepRim == null)
-                {
-                    acepRimGo.transform.SetParent(capsuleGo.transform, false);
-                }
-                acepRimGo.transform.localPosition = new Vector3(0f, 0.15f, 0f);
-                acepRimGo.transform.localRotation = Quaternion.identity;
-
-                diverRimLight = acepRimGo.GetComponent<Light2D>() ?? acepRimGo.AddComponent<Light2D>();
-                diverRimLight.lightType = Light2D.LightType.Point;
-                diverRimLight.blendStyleIndex = 3; // Additive with Mask (Channel R)
-                diverRimLight.intensity = 0.06f;
-                diverRimLight.pointLightInnerRadius = 0.6f;
-                diverRimLight.pointLightOuterRadius = 5.5f;
-                diverRimLight.falloffIntensity = 0.55f;
-                diverRimLight.color = new Color(1.0f, 0.92f, 0.74f, 1.0f);
-                diverRimLight.shadowsEnabled = true;
-                diverRimLight.shadowIntensity = 0.65f;
-                diverRimLight.shadowSoftness = 0.06f;
-                diverRimLight.volumetricEnabled = false;
-                SetLightTargetSortingLayers(diverRimLight, rimLayers);
-                EditorUtility.SetDirty(diverRimLight);
             }
 
             // 6. Post-Processing Global Volume & Main Camera Verification
@@ -974,24 +879,12 @@ namespace PayDue.Editor
             if (atmosphereGo != null && atmosphereGo.TryGetComponent(out DepthAtmosphereController dac))
             {
                 SerializedObject dacSo = new SerializedObject(dac);
-                if (sunRimLight != null) dacSo.FindProperty("sunRimTopLight").objectReferenceValue = sunRimLight;
-                if (diverRimLight != null) dacSo.FindProperty("diverRimLight").objectReferenceValue = diverRimLight;
                 if (vol != null) dacSo.FindProperty("globalVolume").objectReferenceValue = vol;
                 if (mainCam != null) dacSo.FindProperty("targetCamera").objectReferenceValue = mainCam;
 
                 dacSo.FindProperty("shallowGlobalIntensity").floatValue = 0.34f;
                 dacSo.FindProperty("twilightGlobalIntensity").floatValue = 0.20f;
                 dacSo.FindProperty("deepGlobalIntensity").floatValue = 0.08f;
-
-                SerializedProperty raysProp = dacSo.FindProperty("godRayLights");
-                if (raysProp != null && raysProp.isArray)
-                {
-                    raysProp.arraySize = godRays.Length;
-                    for (int i = 0; i < godRays.Length; i++)
-                    {
-                        raysProp.GetArrayElementAtIndex(i).objectReferenceValue = godRays[i];
-                    }
-                }
 
                 dacSo.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(dac);
@@ -1004,18 +897,7 @@ namespace PayDue.Editor
                 SerializedObject flSo = new SerializedObject(followLights);
                 if (mainCam != null) flSo.FindProperty("targetCamera").objectReferenceValue = mainCam;
                 if (overheadKeySpot != null) flSo.FindProperty("overheadKeySpot").objectReferenceValue = overheadKeySpot;
-                if (sunRimLight != null) flSo.FindProperty("sunRimSpot").objectReferenceValue = sunRimLight;
                 flSo.FindProperty("sunAngleDegrees").floatValue = sunAngleDeg;
-
-                SerializedProperty spotRaysProp = flSo.FindProperty("godRaySpots");
-                if (spotRaysProp != null && spotRaysProp.isArray)
-                {
-                    spotRaysProp.arraySize = godRays.Length;
-                    for (int i = 0; i < godRays.Length; i++)
-                    {
-                        spotRaysProp.GetArrayElementAtIndex(i).objectReferenceValue = godRays[i];
-                    }
-                }
 
                 flSo.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(followLights);
@@ -1150,25 +1032,10 @@ namespace PayDue.Editor
                 allGood = false;
             }
 
-            // Setelah polish Sunpetall, god ray Light2D sengaja dimatikan (diganti GodRayField dekoratif).
-            bool sunpetallPolish = PayDue.AtmosphereEditor.SunpetallLightingPolish.IsPolishApplied();
-            for (int i = 1; i <= 3 && !sunpetallPolish; i++)
+            var manager = UnityEngine.Object.FindAnyObjectByType<PixelLight2DManager>();
+            if (!manager || !manager.profile || UnityEngine.Object.FindObjectsByType<Light2D>(FindObjectsSortMode.None).Length != 3)
             {
-                GameObject rayGo = GameObject.Find($"Light_GodRay_{i}");
-                if (rayGo == null || !rayGo.TryGetComponent(out Light2D rayL) ||
-                    rayL.lightType != Light2D.LightType.Point || !rayL.volumetricEnabled || !rayL.volumetricShadowsEnabled)
-                {
-                    Debug.LogError($"[AwalLightingSetup] FAIL: Light_GodRay_{i} must be volumetric shadow-casting Point spotlight.");
-                    allGood = false;
-                }
-            }
-
-            GameObject sunRimGo = GameObject.Find("Light_SunRim_Top");
-            GameObject acepRimGo = GameObject.Find("Light_AcepRim");
-            if (sunRimGo == null || !sunRimGo.TryGetComponent(out Light2D srL) || srL.blendStyleIndex != 3 || srL.lightType != Light2D.LightType.Point ||
-                acepRimGo == null || !acepRimGo.TryGetComponent(out Light2D arL) || arL.blendStyleIndex != 3)
-            {
-                Debug.LogError("[AwalLightingSetup] FAIL: Light_SunRim_Top or Light_AcepRim missing or wrong blendStyleIndex/lightType.");
+                Debug.LogError("[AwalLightingSetup] Expected a pixel lighting profile and three core Light2Ds.");
                 allGood = false;
             }
 
@@ -1181,9 +1048,7 @@ namespace PayDue.Editor
             else
             {
                 SerializedObject flSo = new SerializedObject(followLights);
-                if (flSo.FindProperty("overheadKeySpot").objectReferenceValue == null ||
-                    flSo.FindProperty("sunRimSpot").objectReferenceValue == null ||
-                    flSo.FindProperty("godRaySpots").arraySize < 3)
+                if (flSo.FindProperty("overheadKeySpot").objectReferenceValue == null)
                 {
                     Debug.LogError("[AwalLightingSetup] FAIL: CameraFollowOverheadLights missing light references.");
                     allGood = false;

@@ -21,9 +21,11 @@ namespace PayDue
         [SerializeField] private string playerTag = "Player";
 
         private bool isPlayerInside;
+        private PixelDynamicLight2D glow;
 
         private void Awake()
         {
+            glow = GetComponentInChildren<PixelDynamicLight2D>();
             Collider2D col = GetComponent<Collider2D>();
             if (col != null)
             {
@@ -56,6 +58,7 @@ namespace PayDue
             if (!IsPlayer(other)) return;
 
             isPlayerInside = true;
+            if (glow) glow.SetInReach(true);
             if (interactionPrompt != null && (bagChestUI == null || !bagChestUI.IsOpen))
             {
                 interactionPrompt.SetActive(true);
@@ -67,6 +70,7 @@ namespace PayDue
             if (!IsPlayer(other)) return;
 
             isPlayerInside = false;
+            if (glow) glow.SetInReach(false);
             if (interactionPrompt != null)
             {
                 interactionPrompt.SetActive(false);

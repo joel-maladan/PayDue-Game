@@ -1,11 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace PayDue
 {
     /// <summary>
-    /// Menjalankan pola serangan yang dipilih BossBrain (versi graybox, Spec Bagian 3):
+    /// Menjalankan pola serangan yang dipilih BossBrain (Spec Bagian 3):
     /// bola kipas, laser menyapu, ledakan delay, dan serangan balasan.
     /// Tidak memilih pola sendiri; hanya menjalankan lalu melapor AttackFinished ke BossBrain.
     /// Semua angka pola dibaca dari BossConfig per fase.
@@ -18,10 +19,9 @@ namespace PayDue
 
         [Header("Titik Asal Serangan")]
         [SerializeField] private Transform mouthPoint;
-        [SerializeField] private Transform sensorLeftPoint;
-        [SerializeField] private Transform sensorRightPoint;
+        [SerializeField] private Light2D lightTemplate;
 
-        [Header("Tampilan (graybox)")]
+        [Header("Tampilan")]
         [SerializeField] private Sprite circleSprite;
         [Tooltip("Material unlit supaya serangan terbaca di arena gelap.")]
         [SerializeField] private Material unlitMaterial;
@@ -61,7 +61,35 @@ namespace PayDue
 
         private readonly List<BossProjectile> pool = new List<BossProjectile>();
         private readonly List<SpriteRenderer> blastCircles = new List<SpriteRenderer>();
-        private LineRenderer laserLine;
+        private LineRenderer laserLine, corona;
+        private Light2D muzzle, impact;
+        private readonly List<Light2D> blastLights = new();
+        private MaterialPropertyBlock energy;
+        private static readonly int Shape = Shader.PropertyToID("_Shape");
+        private static readonly int Power = Shader.PropertyToID("_Power");
+        private enum EnergyShape { Orb, Beam, Corona, Warning, Vortex }
+        private bool fanActive, laserActive;
+
+        private void SetEnergy(Renderer target, EnergyShape shape, float power = 1f)
+        {
+            energy.Clear();
+            energy.SetFloat(Shape, (float)shape);
+            energy.SetFloat(Power, power);
+            target.SetPropertyBlock(energy);
+        }
+
+        // Clone the scene light so the same URP layers and pixel rim settings apply.
+        private Light2D CreateLight(string label, Transform parent)
+        {
+            if (!lightTemplate) return null;
+            var light = Instantiate(lightTemplate, parent, false);
+            light.name = label;
+            light.transform.localPosition = Vector3.zero;
+            light.pointLightOuterRadius = 2.5f;
+            light.intensity = 0f;
+            light.enabled = false;
+            return light;
+        }
         private readonly LineRenderer[] sweepArrows = new LineRenderer[2];
         private Coroutine running;
         private int attackToken;
@@ -79,8 +107,15 @@ namespace PayDue
 
         private void Start()
         {
+            energy = new MaterialPropertyBlock();
+            muzzle = CreateLight("Muzzle", mouthPoint);
+            impact = CreateLight("Impact", transform);
             BuildPool();
             laserLine = CreateLine("Laser");
+            corona = CreateLine("Corona");
+            corona.sortingOrder = sortingOrder;
+            SetEnergy(corona, EnergyShape.Corona);
+            if (mouthTelegraph) SetEnergy(mouthTelegraph, EnergyShape.Vortex);
             for (int i = 0; i < sweepArrows.Length; i++)
             {
                 sweepArrows[i] = CreateLine("LaserSweepArrow" + i);
@@ -109,6 +144,7 @@ namespace PayDue
                 // Serangan sebelumnya diganti: sub-pola lamanya dihentikan juga supaya hitungan diam tidak bocor.
                 StopAllCoroutines();
                 holdStillCount = 0;
+                ClearAll();
             }
             running = StartCoroutine(RunAttack(patterns, isCounter, attackToken));
         }
@@ -135,7 +171,7 @@ namespace PayDue
             if ((patterns & BossPattern.FanBalls) != 0)
                 parts.Add(StartCoroutine(FanBalls(phase, telegraph, isCounter)));
             if ((patterns & BossPattern.SweepLaser) != 0)
-                parts.Add(StartCoroutine(SweepLaser(phase, telegraph, Brain.LaserSource)));
+                parts.Add(StartCoroutine(SweepLaser(phase, telegraph)));
             if ((patterns & BossPattern.DelayedBlast) != 0)
                 parts.Add(StartCoroutine(DelayedBlast(phase)));
 
@@ -154,23 +190,14 @@ namespace PayDue
         private IEnumerator FanBalls(BossPhaseConfig phase, float telegraph, bool isCounter)
         {
             holdStillCount++;
-            if (mouthTelegraph != null)
+            fanActive = true;
+            for (float t = 0; t < telegraph; t += BossTime.Delta)
             {
-                mouthTelegraph.enabled = true;
-                for (float t = 0f; t < telegraph; t += BossTime.Delta)
-                {
-                    float k = Mathf.Clamp01(t / Mathf.Max(0.01f, telegraph));
-                    Color c = mouthTelegraphColor;
-                    c.a = Mathf.Lerp(0.2f, 1f, k) * (0.75f + 0.25f * Mathf.Sin(t * 30f));
-                    mouthTelegraph.color = c;
-                    yield return null;
-                }
-                mouthTelegraph.enabled = false;
+                if (!laserActive) Charge(Mathf.SmoothStep(0f, 1f, t / telegraph));
+                yield return null;
             }
-            else
-            {
-                yield return BossTime.Wait(telegraph);
-            }
+            fanActive = false;
+            if (!laserActive) HideCharge();
 
             Vector2 origin = mouthPoint != null ? (Vector2)mouthPoint.position : (Vector2)transform.position;
             Vector2 toPlayer = Player != null ? (Vector2)Player.position - origin : Vector2.down;
@@ -205,10 +232,11 @@ namespace PayDue
         }
 
         // ─────────────────────── LASER MENYAPU ───────────────────────
-        private IEnumerator SweepLaser(BossPhaseConfig phase, float telegraph, LaserSource source)
+        private IEnumerator SweepLaser(BossPhaseConfig phase, float telegraph)
         {
             holdStillCount++;
-            Transform originT = LaserOrigin(source);
+            laserActive = true;
+            Transform originT = mouthPoint != null ? mouthPoint : transform;
             Vector2 origin = originT.position;
             Vector2 playerPos = Player != null ? (Vector2)Player.position : origin + Vector2.down;
 
@@ -217,10 +245,14 @@ namespace PayDue
             float sign = plan.Direction;
             float startAngle = plan.StartAngle;
 
-            // Telegraph: garis merah tipis ke arah awal + panah berkedip yang menunjuk arah putar.
+            // Telegraph: garis pink tipis ke arah awal + panah berkedip yang menunjuk arah putar.
             for (float t = 0f; t < telegraph; t += BossTime.Delta)
             {
-                float length = DrawLaser(originT.position, startAngle, laserTelegraphWidth, laserTelegraphColor, out _);
+                float charge = Mathf.SmoothStep(0, 1, t / telegraph);
+                Charge(charge);
+                Color warning = laserTelegraphColor;
+                warning.a = LapakJuice.ReduceFlash ? .8f : .7f + .22f * Mathf.Sin(t * 11f);
+                float length = DrawLaser(originT.position, startAngle, laserTelegraphWidth, warning, out _);
                 DrawSweepArrows(originT.position, startAngle, length, plan.Direction, t);
                 yield return null;
             }
@@ -232,7 +264,23 @@ namespace PayDue
             {
                 float angle = startAngle + sign * phase.laserSweepAngle * (t / duration);
                 Vector2 o = originT.position;
-                float length = DrawLaser(o, angle, laserWidth, laserColor, out ArenaCoral blocker);
+                float ramp = Mathf.SmoothStep(0, 1, t / .26f);
+                float width = laserWidth * Mathf.Lerp(.58f, Brain.Phase >= 3 ? 1.65f : 1.1f, ramp);
+                float length = DrawLaser(o, angle, width, laserColor, out ArenaCoral blocker);
+                Vector2 end = o + AngleToDir(angle) * length;
+                corona.enabled = true;
+                corona.startColor = corona.endColor = laserTelegraphColor;
+                corona.startWidth = width * 2.1f;
+                corona.endWidth = width * 2.85f;
+                corona.SetPosition(0, o);
+                corona.SetPosition(1, end);
+                Charge(1f + ramp * .4f);
+                if (impact)
+                {
+                    impact.enabled = true;
+                    impact.transform.position = end;
+                    impact.intensity = .8f + ramp;
+                }
                 if (blocker != null && coralsHit.Add(blocker))
                 {
                     blocker.TakeHit(o + AngleToDir(angle) * length);
@@ -251,7 +299,9 @@ namespace PayDue
                 yield return null;
             }
 
-            laserLine.enabled = false;
+            laserLine.enabled = corona.enabled = laserActive = false;
+            if (impact) impact.enabled = false;
+            if (!fanActive) HideCharge();
             holdStillCount = Mathf.Max(0, holdStillCount - 1);
         }
 
@@ -260,7 +310,7 @@ namespace PayDue
         {
             Vector2 dir = AngleToDir(angleDeg);
             Vector2 side = new Vector2(-dir.y, dir.x) * direction; // arah gerak sinar
-            bool on = Mathf.Repeat(time, 0.3f) < 0.2f;              // kedip, tetap di bawah 3x/detik untuk kilat besar
+            bool on = LapakJuice.ReduceFlash || Mathf.Repeat(time, 0.4f) < 0.29f;              // kedip, tetap di bawah 3x/detik untuk kilat besar
             Color c = laserTelegraphColor;
             c.a = 1f;
             for (int i = 0; i < sweepArrows.Length; i++)
@@ -286,15 +336,24 @@ namespace PayDue
             }
         }
 
-        private Transform LaserOrigin(LaserSource source)
+        private void Charge(float strength)
         {
-            if (source == LaserSource.Mouth && mouthPoint != null) return mouthPoint;
-            if (sensorLeftPoint == null) return sensorRightPoint != null ? sensorRightPoint : transform;
-            if (sensorRightPoint == null || Player == null) return sensorLeftPoint;
-            return Mathf.Abs(Player.position.x - sensorLeftPoint.position.x) <=
-                   Mathf.Abs(Player.position.x - sensorRightPoint.position.x)
-                ? sensorLeftPoint
-                : sensorRightPoint;
+            if (muzzle)
+            {
+                muzzle.enabled = true;
+                muzzle.intensity = strength * 1.2f;
+            }
+            if (!mouthTelegraph) return;
+            mouthTelegraph.enabled = true;
+            mouthTelegraph.color = mouthTelegraphColor;
+            mouthTelegraph.transform.localScale = Vector3.one * (.38f + strength * .85f);
+            SetEnergy(mouthTelegraph, EnergyShape.Vortex, .2f + strength * .75f);
+        }
+
+        private void HideCharge()
+        {
+            if (muzzle) muzzle.enabled = false;
+            if (mouthTelegraph) mouthTelegraph.enabled = false;
         }
 
         /// <summary>Menggambar laser sampai dinding arena atau karang utuh pertama. blocker = karang yang menahan.</summary>
@@ -321,35 +380,50 @@ namespace PayDue
             for (int i = 0; i < count; i++)
             {
                 Vector2 target = Player != null ? (Vector2)Player.position : Vector2.zero;
-                parts.Add(StartCoroutine(SingleBlast(GetBlastCircle(i), target, phase.blastDelay)));
+                parts.Add(StartCoroutine(SingleBlast(i, target, phase.blastDelay)));
                 if (i < count - 1) yield return BossTime.Wait(phase.blastInterval);
             }
             foreach (var part in parts) yield return part;
             holdStillCount = Mathf.Max(0, holdStillCount - 1);
         }
 
-        private IEnumerator SingleBlast(SpriteRenderer circle, Vector2 target, float delay)
+        private IEnumerator SingleBlast(int index, Vector2 target, float delay)
         {
+            var circle = GetBlastCircle(index);
+            var flash = blastLights[index];
+            if (flash) flash.transform.position = target;
             circle.transform.position = target;
             circle.transform.localScale = Vector3.one * blastRadius * 2f;
             circle.enabled = true;
 
             for (float t = 0f; t < delay; t += BossTime.Delta)
             {
-                Color c = blastWarningColor;
-                c.a *= 0.6f + 0.4f * Mathf.Sin(t * 18f);
-                circle.color = c;
+                circle.color = blastWarningColor;
+                SetEnergy(circle, EnergyShape.Warning, LapakJuice.ReduceFlash ? .8f : .7f + .22f * Mathf.Sin(t * 13f));
                 yield return null;
             }
 
             circle.color = blastColor;
+            var burst = BossVfx.SegmentHit;
+            burst.color = blastWarningColor;
+            burst.radius = blastRadius * .65f;
+            BossVfx.Burst(target, burst);
             ArenaCoral coral = ArenaCoral.FindOverlapping(target, blastRadius);
             if (coral != null) coral.TakeHit(target);
             if (Player != null && Vector2.Distance(Player.position, target) <= blastRadius)
             {
                 runner.DamagePlayer(target);
             }
-            yield return BossTime.Wait(blastFlashDuration);
+            bool reduced = LapakJuice.ReduceFlash;
+            if (flash) flash.enabled = !reduced;
+            for (float t = 0; t < blastFlashDuration; t += BossTime.Delta)
+            {
+                float fade = 1f - Mathf.SmoothStep(0, 1, t / blastFlashDuration);
+                SetEnergy(circle, EnergyShape.Orb, reduced ? .32f * fade : fade);
+                if (flash) flash.intensity = 1.75f * fade;
+                yield return null;
+            }
+            if (flash) flash.enabled = false;
             circle.enabled = false;
         }
 
@@ -398,6 +472,7 @@ namespace PayDue
                 sr.sortingLayerName = sortingLayer;
                 sr.sortingOrder = sortingOrder - 1;
                 sr.enabled = false;
+                blastLights.Add(CreateLight("BlastFlash", transform));
                 blastCircles.Add(sr);
             }
             return blastCircles[index];
@@ -415,11 +490,17 @@ namespace PayDue
             lr.sortingOrder = sortingOrder + 1;
             lr.numCapVertices = 2;
             lr.enabled = false;
+            SetEnergy(lr, EnergyShape.Beam);
             return lr;
         }
 
         private void ClearAll()
         {
+            fanActive = laserActive = false;
+            HideCharge();
+            if (impact) impact.enabled = false;
+            if (corona) corona.enabled = false;
+            foreach (var flash in blastLights) if (flash) flash.enabled = false;
             foreach (var p in pool) p.Despawn();
             foreach (var c in blastCircles) c.enabled = false;
             if (laserLine != null) laserLine.enabled = false;

@@ -23,6 +23,7 @@ namespace PayDue
         private SpriteRenderer pixelSprite;
         private Sprite[] pixelFrames;
         private float blinkOffset;
+        private PixelDynamicLight2D beaconLight;
 
         private void Awake()
         {
@@ -31,6 +32,18 @@ namespace PayDue
             basePosition = transform.localPosition;
             if (visual == null && transform.childCount > 0) visual = transform.GetChild(0).gameObject;
             ApplyPixelVisual();
+            EnsureBeaconLight();
+        }
+
+        private void EnsureBeaconLight()
+        {
+            beaconLight = GetComponent<PixelDynamicLight2D>();
+            if (beaconLight == null) beaconLight = gameObject.AddComponent<PixelDynamicLight2D>();
+            beaconLight.source = PixelDynamicLight2D.Source.Flora;
+            beaconLight.innerRadius = 0.25f;
+            beaconLight.radius = 3.2f;
+            beaconLight.intensity = 0.35f;
+            beaconLight.rimStrength = 1.0f;
         }
 
         private void ApplyPixelVisual()
@@ -44,6 +57,7 @@ namespace PayDue
             GameObject go = new GameObject("PixelMine");
             go.transform.SetParent(visual.transform, false);
             pixelSprite = go.AddComponent<SpriteRenderer>();
+            PixelLight2DManager.ApplyToSprite(pixelSprite);
             pixelSprite.sprite = fx.floatingMine[0];
             if (reference != null)
             {
@@ -58,14 +72,18 @@ namespace PayDue
         {
             if (exploded) return;
             transform.localPosition = basePosition + Vector3.up * Mathf.Sin((Time.time + phase) * bobSpeed) * bobAmplitude;
+            bool lit = Mathf.Repeat(Time.time + blinkOffset, 1.4f) < 0.15f;
             if (pixelSprite != null)
             {
                 // Pixel art tidak diputar (piksel jadi pecah); cukup bobbing + lampu kedip 0.15 dtk tiap 1.4 dtk.
                 visual.transform.localRotation = Quaternion.identity;
-                bool lit = Mathf.Repeat(Time.time + blinkOffset, 1.4f) < 0.15f;
                 pixelSprite.sprite = pixelFrames[lit ? 1 : 0];
             }
             else if (visual != null) visual.transform.localRotation = Quaternion.Euler(0f, 0f, Time.time * 20f);
+            if (beaconLight != null)
+            {
+                beaconLight.intensity = lit ? 1.15f : 0.32f;
+            }
         }
 
         private void OnTriggerEnter2D(Collider2D other)
@@ -89,6 +107,7 @@ namespace PayDue
             SubmarineController.SpawnExplosion(transform.position, 1.2f, new Color(1f, 0.55f, 0.2f, 1f));
             CameraShake.ShakeCamera(0.2f, 0.15f);
             if (visual != null) visual.SetActive(false);
+            if (beaconLight != null) beaconLight.enabled = false;
             col.enabled = false;
         }
 
@@ -99,6 +118,7 @@ namespace PayDue
             exploded = false;
             transform.localPosition = basePosition;
             if (visual != null) visual.SetActive(true);
+            if (beaconLight != null) beaconLight.enabled = true;
             if (col != null) col.enabled = true;
         }
 

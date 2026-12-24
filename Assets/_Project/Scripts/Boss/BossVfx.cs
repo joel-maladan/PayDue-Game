@@ -36,7 +36,7 @@ namespace PayDue
 
         public static readonly BurstSettings SegmentHit = new BurstSettings
         {
-            color = new Color(1f, 0.85f, 0.35f, 1f),
+            color = new Color(1f, 0.42f, 0.74f, 1f),
             count = 18,
             speed = new Vector2(1.5f, 4.5f),
             size = new Vector2(0.08f, 0.18f),
@@ -47,7 +47,7 @@ namespace PayDue
 
         public static readonly BurstSettings WeaknessBreak = new BurstSettings
         {
-            color = new Color(1f, 0.7f, 0.3f, 1f),
+            color = new Color(1f, 0.22f, 0.62f, 1f),
             count = 45,
             speed = new Vector2(2f, 7f),
             size = new Vector2(0.1f, 0.26f),

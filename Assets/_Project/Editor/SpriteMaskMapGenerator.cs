@@ -258,6 +258,72 @@ namespace PayDue.Editor
             return generatedCount;
         }
 
+        // RGBA = right, up, left, down. Outside a RuleTile slice is a potential
+        // neighbour, never empty space. This keeps solid cells free of grid seams.
+        public static Color32[] BakeEdges(Color32[] source, int width, IEnumerable<RectInt> cells, int texelsPerPixel = 1)
+        {
+            var edges = new Color32[source.Length];
+            foreach (var cell in cells)
+            {
+                byte Edge(int x, int y, int dx, int dy)
+                {
+                    for (int distance = 1; distance <= texelsPerPixel * 2; ++distance)
+                    {
+                        if (IsTransparentInRect(source, width, cell, x + dx * distance, y + dy * distance, 115, false))
+                            return distance <= texelsPerPixel ? (byte)255 : (byte)92;
+                    }
+                    return 0;
+                }
+
+                for (int y = cell.yMin; y < cell.yMax; ++y)
+                for (int x = cell.xMin; x < cell.xMax; ++x)
+                {
+                    int i = y * width + x;
+                    if (source[i].a <= 115) continue;
+                    edges[i] = new Color32(Edge(x, y, 1, 0), Edge(x, y, 0, 1),
+                        Edge(x, y, -1, 0), Edge(x, y, 0, -1));
+                }
+            }
+            return edges;
+        }
+
+        [MenuItem("Tools/PayDue/Sunpetall/Bake Terrain Edges")]
+        public static void BakeAwalEdges()
+        {
+            foreach (var spec in AwalTargets)
+            {
+                if (!spec.IsTileset || !spec.AssetPath.Contains("/tileset_tier1_coral_")) continue;
+                var cpu = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+                try
+                {
+                    if (!cpu.LoadImage(File.ReadAllBytes(ToFullPath(spec.AssetPath))))
+                        throw new InvalidDataException(spec.AssetPath);
+                    SaveEdges(spec.AssetPath, cpu.GetPixels32(), cpu.width, cpu.height,
+                        GetSpriteRects(spec.AssetPath, cpu.width, cpu.height));
+                }
+                finally { UnityEngine.Object.DestroyImmediate(cpu); }
+            }
+        }
+
+        private static void SaveEdges(string source, Color32[] pixels, int width, int height, List<RectInt> cells)
+        {
+            EnsureFolderExists(MaskOutputFolder);
+            string path = $"{MaskOutputFolder}/{Path.GetFileNameWithoutExtension(source)}_Edge.png";
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false, true);
+            try
+            {
+                var importer = (TextureImporter)AssetImporter.GetAtPath(source);
+                int texelsPerPixel = Mathf.Max(1, Mathf.RoundToInt(importer.spritePixelsPerUnit / 32f));
+                texture.SetPixels32(BakeEdges(pixels, width, cells, texelsPerPixel));
+                texture.Apply();
+                File.WriteAllBytes(ToFullPath(path), texture.EncodeToPNG());
+            }
+            finally { UnityEngine.Object.DestroyImmediate(texture); }
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            ConfigureMaskTextureImporter(path);
+            AttachSecondaryTexture(source, "_EdgeTex", AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+        }
+
         public static Texture2D GenerateMaskForTexture(string sourceAssetPath, bool isBiolum, bool isTileset, bool useSoftBlurredRim = false)
         {
             string fullSourcePath = ToFullPath(sourceAssetPath);
@@ -301,6 +367,7 @@ namespace PayDue.Editor
 
                 bool coral = sourceAssetPath.EndsWith("/tileset_tier1_coral_32.png") ||
                              sourceAssetPath.EndsWith("/tileset_tier1_coral_slopes_32.png");
+                if (coral) SaveEdges(sourceAssetPath, srcPixels, width, height, rects);
                 bool flora = sourceAssetPath.Contains("/Environment/Props/spr_prop_");
                 if (coral || flora)
                 {

@@ -140,14 +140,14 @@ namespace PayDue.Tests
         }
 
         [Test]
-        public void Bagian3_LaserSource_IsSensorInPhase2_AndMouthInPhase3()
+        public void Bagian3_LaserSource_IsMouthInBothLaserPhases()
         {
             var d = NewDriver();
             d.FinishIntro();
             Assert.AreEqual(LaserSource.None, d.Brain.LaserSource);
 
             d.ReachPhase(2);
-            Assert.AreEqual(LaserSource.Sensor, d.Brain.LaserSource);
+            Assert.AreEqual(LaserSource.Mouth, d.Brain.LaserSource);
 
             d.ReachPhase(3);
             Assert.AreEqual(3, d.Brain.Phase);

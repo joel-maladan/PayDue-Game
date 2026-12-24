@@ -33,9 +33,10 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _DeepBrightness: 0.3
+    - _DeepBrightness: 0.28
     - _EnableExternalAlpha: 0
-    - _LayerAlpha: 0.75
+    - _LayerAlpha: 0.56
+    - _SilhouetteMode: 1
     - _SwimPixelSnap: 1
     - _SwimTilt: 0
     - _SwimTurnScale: 1
@@ -45,14 +46,15 @@ Material:
     - _SwimWavePhase: 0
     - _SwimWaveRowPhase: 0
     - _ToneSteps: 3
-    - _WaterBlend: 0.3
+    - _WaterBlend: 0.56
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _FallbackWaterColor: {r: 0.3, g: 0.79, b: 0.77, a: 1}
+    - _FallbackWaterColor: {r: 0.17, g: 0.78, b: 0.82, a: 1}
     - _LightColor: {r: 0.45, g: 0.8, b: 0.72, a: 1}
     - _LumRange: {r: 0.05, g: 0.95, b: 0, a: 0}
     - _RendererColor: {r: 1, g: 1, b: 1, a: 1}
     - _ShadowColor: {r: 0.16, g: 0.47, b: 0.47, a: 1}
+    - _SilhouetteColor: {r: 0.09, g: 0.38, b: 0.44, a: 1}
     - _SwimPivotWS: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

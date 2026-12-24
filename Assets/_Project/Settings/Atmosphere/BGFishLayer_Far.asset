@@ -42,27 +42,27 @@ MonoBehaviour:
   hoverSpeedFactor: 0.2
   dartSpeedMultiplier: 3
   acceleration: 2.2
-  verticalDrift: {x: -0.12, y: 0.12}
-  bobAmplitude: {x: 0.04, y: 0.12}
-  bobFrequency: {x: 0.25, y: 0.6}
-  glideDuration: {x: 2.5, y: 6}
-  hoverDuration: {x: 1.2, y: 3}
-  dartDuration: {x: 0.35, y: 0.8}
-  turnSlowDuration: 0.6
+  verticalDrift: {x: -0.3, y: 0.3}
+  bobAmplitude: {x: 0.06, y: 0.16}
+  bobFrequency: {x: 0.25, y: 0.65}
+  glideDuration: {x: 1.8, y: 4.4}
+  hoverDuration: {x: 1.0, y: 2.6}
+  dartDuration: {x: 0.35, y: 0.85}
+  turnSlowDuration: 0.55
   turnFlipDuration: 0.25
-  hoverChance: 0.3
-  turnChance: 0.2
-  dartChance: 0.06
+  hoverChance: 0.28
+  turnChance: 0.32
+  dartChance: 0.12
   waveAmplitude: {x: 0.8, y: 1.4}
   waveFrequency: {x: 1.1, y: 1.8}
   waveCount: 1
   wavePixelSnap: 1
-  maxTiltDegrees: 18
+  maxTiltDegrees: 22
   schoolChance: 0.55
   schoolSize: {x: 5, y: 12}
   schoolSpread: {x: 1.6, y: 0.7}
   memberFollowSharpness: 2.5
-  memberJitter: 0.15
+  memberJitter: 0.26
   memberTurnDelay: 0.35
   introSchool: 1
   introDelay: {x: 2, y: 3}

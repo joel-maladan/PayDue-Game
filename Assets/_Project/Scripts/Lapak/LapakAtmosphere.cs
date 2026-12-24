@@ -47,6 +47,8 @@ namespace PayDue
             if (windowBeam != null) windowBeam.color = t.sunBeamColor;
             if (doorBeam != null) doorBeam.color = t.sunBeamColor;
             ApplyBeamIntensity(1f);
+            if (globalLight && globalLight.TryGetComponent<PixelLight2DManager>(out var palette))
+                palette.ApplyPalette();
 
             if (dustSystems == null) return;
             for (int i = 0; i < dustSystems.Length; i++)

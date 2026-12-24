@@ -13,6 +13,9 @@ namespace PayDue
         [Tooltip("Harpoon yang kena badan sejauh ini dari kelemahan dianggap mengenai kelemahan itu (unit).")]
         [SerializeField] private float weaknessSnapMargin = 0.35f;
 
+        public bool AllowsPassThrough(Vector2 point, Vector2 direction) =>
+            runner != null && runner.AimedAtWeakness(point, direction);
+
         public bool OnHarpoonHit(HarpoonProjectile harpoon, Vector2 hitPoint)
         {
             if (runner == null) return false;

@@ -71,6 +71,7 @@ namespace PayDue
                 acepObj.transform.SetParent(transform, false);
                 acepObj.transform.position = new Vector3(cashierPosition.x, cashierPosition.y, 0f);
                 SpriteRenderer sr = acepObj.AddComponent<SpriteRenderer>();
+                PixelLight2DManager.ApplyToSprite(sr);
                 sr.sprite = customCashierSprite;
                 sr.sortingOrder = -2;
             }
@@ -137,6 +138,7 @@ namespace PayDue
             {
                 sr.sharedMaterial = glowMaterial;
             }
+            else PixelLight2DManager.ApplyToSprite(sr);
             runtimeSprites.Add(sprite);
             return sprite;
         }

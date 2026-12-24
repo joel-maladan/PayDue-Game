@@ -220,7 +220,7 @@ MonoBehaviour:
   m_RefResolutionX: 768
   m_RefResolutionY: 432
   m_CropFrame: 4
-  m_GridSnapping: 2
+  m_GridSnapping: 1
   m_FilterMode: 0
   m_UpscaleRT: 0
   m_PixelSnapping: 0

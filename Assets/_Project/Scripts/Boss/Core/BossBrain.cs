@@ -67,13 +67,13 @@ namespace PayDue
         /// <summary>Lama state saat ini sudah berjalan (detik).</summary>
         public float StateTime { get; private set; }
 
-        /// <summary>Asal laser: sensor di fase 2, mulut terbuka di fase dengan kelemahan tenggorokan.</summary>
+        /// <summary>Asal laser: selalu dari mulut saat pola tersedia.</summary>
         public LaserSource LaserSource
         {
             get
             {
                 if ((PatternsAvailableIn(Phase) & BossPattern.SweepLaser) == 0) return LaserSource.None;
-                return WeaknessKindOf(Phase) == BossWeakness.Throat ? LaserSource.Mouth : LaserSource.Sensor;
+                return LaserSource.Mouth;
             }
         }
 

@@ -14,6 +14,34 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PayDue.Atmosphere.AwalDepthFeature
   m_Active: 0
   blur: {fileID: 4800000, guid: 2b10fa8e1dfe0914a8d251c3473f3096, type: 3}
+--- !u!114 &-2252452020266136211
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b6ed202ccfa93e47ac06aa74b45ca31, type: 3}
+  m_Name: Cinematic Dream Focus
+  m_EditorClassIdentifier: Assembly-CSharp::PayDue.Atmosphere.CinematicDreamFocusFeature
+  m_Active: 1
+  dreamShader: {fileID: 4800000, guid: fcf713ae59e427b4a883255ab66f3622, type: 3}
+  enabledScenes:
+  - Awal
+  - OutsideShop
+  - Pantai
+  - Lapak
+  - BossArena_DarkAbyss
+  - TheTrench
+  focusInnerRadius: 0.44
+  focusOuterRadius: 0.92
+  peripheralBlurStrength: 0.62
+  peripheralScreenGlow: 0.34
+  ambientDreamGlow: 0
+  blurSpread: 2.6
+  glowTint: {r: 1, g: 0.96, b: 0.98, a: 1}
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -40,6 +68,7 @@ MonoBehaviour:
     probeVolumeBlendStatesCS: {fileID: 0}
   m_RendererFeatures:
   - {fileID: -3325335979672592307}
+  - {fileID: -2252452020266136211}
   m_RendererFeatureMap: 4d20ca7c8b08dad1
   m_UseNativeRenderPass: 0
   m_LayerMask:

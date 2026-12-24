@@ -429,6 +429,8 @@ TextureImporter:
     secondaryTextures:
     - texture: {fileID: 2800000, guid: c849ca7139538e74cb19d657d7d7df88, type: 3}
       name: _MaskTex
+    - texture: {fileID: 2800000, guid: 7d1eec342679c27409bf1148f7f15129, type: 3}
+      name: _EdgeTex
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:

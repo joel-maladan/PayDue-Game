@@ -27,6 +27,7 @@ namespace PayDue
         {
             PixelLight2DManager.Lights.Remove(this);
             proximity = 0;
+            inReach = false;
         }
 
         // Ease the chest glow in and out without a flash or a change to simulation time.

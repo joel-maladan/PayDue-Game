@@ -58,7 +58,13 @@ float2 PayDue_UnderwaterWarpUV(float2 uv, float2 posWS)
     // Clamp ke sel atlas asal (mis. 16 px / 32 px) supaya tidak mengambil piksel sub-sprite tetangga.
     // Jika _WarpCellTexels <= 0, deteksi otomatis ukuran sel per 1x1 world unit dari turunan UV
     // sehingga tile 16x16 dan 32x32 bisa hidup berdampingan di Tilemap yang sama tanpa artefak seam/bleed.
+    #if defined(PAYDUE_PIXEL_LIGHTS)
+    uint width, height;
+    _MainTex.GetDimensions(width, height);
+    float2 texSize = float2(width, height);
+    #else
     float2 texSize = _MainTex_TexelSize.zw;
+    #endif
     float cell = _WarpCellTexels;
     if (cell <= 0.5)
     {

@@ -63,6 +63,8 @@ namespace PayDue.Atmosphere
         [SerializeField] private AnimationCurve brightnessByDepth = new AnimationCurve(
             new Keyframe(0f, 1f), new Keyframe(0.2f, 0.85f), new Keyframe(0.5f, 0.2f), new Keyframe(0.7f, 0f));
 
+        public PixelLight2DManager lightingManager;
+
         private class Ray
         {
             public Transform tr;
@@ -161,7 +163,10 @@ namespace PayDue.Atmosphere
 
                 float drift = 1f + (Mathf.PerlinNoise(r.noiseSeed, t * brightnessDriftSpeed) - 0.5f) * 2f * brightnessDrift;
                 float a = Mathf.Clamp01(r.brightness * drift * depthFade);
-                r.sr.color = new Color(1f, 1f, 1f, a);
+                var profile = lightingManager ? lightingManager.profile : null;
+                Color tint = profile ? (i % 4 == 1 ? profile.accentRay : profile.ray) : Color.white;
+                tint.a = a;
+                r.sr.color = tint;
                 r.sr.enabled = a > 0.003f;
             }
         }

@@ -39,7 +39,7 @@ namespace PayDue
         None,
         KnobLeft,   // Fase 1: bonggol lengan atas kiri
         KnobRight,  // Fase 1: bonggol lengan atas kanan
-        Sensors,    // Fase 2: titik sensor di samping mata
+        Sensors,    // Fase 2: empat ujung tentakel tengah dan bawah
         Throat      // Fase 3: tenggorokan (mulut terbuka lebar)
     }
 

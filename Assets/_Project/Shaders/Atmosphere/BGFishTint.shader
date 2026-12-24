@@ -11,6 +11,8 @@ Shader "PayDue/2D/BGFishTint"
         _MainTex("Sprite", 2D) = "white" {}
 
         [Header(Gradient Map)]
+        [MaterialToggle] _SilhouetteMode("Pure Solid Silhouette", Float) = 0
+        _SilhouetteColor("Silhouette Base Color", Color) = (0.08, 0.30, 0.36, 1)
         _ShadowColor("Shadow Color", Color) = (0.12, 0.42, 0.37, 1)
         _LightColor("Light Color", Color) = (0.50, 0.88, 0.69, 1)
         _LumRange("Luminance Range (min, max)", Vector) = (0.05, 0.95, 0, 0)
@@ -74,6 +76,8 @@ Shader "PayDue/2D/BGFishTint"
 
         CBUFFER_START(UnityPerMaterial)
             half4 _Color;
+            float _SilhouetteMode;
+            half4 _SilhouetteColor;
             half4 _ShadowColor;
             half4 _LightColor;
             float4 _LumRange;
@@ -116,18 +120,27 @@ Shader "PayDue/2D/BGFishTint"
             if (alpha <= 0.001h)
                 discard;
 
-            half lum = dot(tex.rgb, half3(0.299h, 0.587h, 0.114h));
-            float lumMin = _LumRange.x;
-            float lumMax = max(_LumRange.y, lumMin + 0.001);
-            half t = (half)saturate((lum - lumMin) / (lumMax - lumMin));
-            if (_ToneSteps >= 1.0)
+            half3 rgb;
+            if (_SilhouetteMode > 0.5)
             {
-                // Bertingkat supaya tetap terasa pixel art (tanpa gradasi halus).
-                float steps = floor(_ToneSteps);
-                t = (half)(floor(t * steps + 0.5) / steps);
+                // Full solid silhouette matching parallax depth & ocean fog (zero internal sprite details)
+                rgb = _SilhouetteColor.rgb;
             }
+            else
+            {
+                half lum = dot(tex.rgb, half3(0.299h, 0.587h, 0.114h));
+                float lumMin = _LumRange.x;
+                float lumMax = max(_LumRange.y, lumMin + 0.001);
+                half t = (half)saturate((lum - lumMin) / (lumMax - lumMin));
+                if (_ToneSteps >= 1.0)
+                {
+                    // Bertingkat supaya tetap terasa pixel art (tanpa gradasi halus).
+                    float steps = floor(_ToneSteps);
+                    t = (half)(floor(t * steps + 0.5) / steps);
+                }
 
-            half3 rgb = lerp(_ShadowColor.rgb, _LightColor.rgb, t);
+                rgb = lerp(_ShadowColor.rgb, _LightColor.rgb, t);
+            }
 
             bool hasDepthGlobals = (_PayDueSunDir.x * _PayDueSunDir.x + _PayDueSunDir.y * _PayDueSunDir.y) > 0.0001;
             half depth01 = hasDepthGlobals ? (half)saturate(_PayDueSunDir.w) : 0.0h;

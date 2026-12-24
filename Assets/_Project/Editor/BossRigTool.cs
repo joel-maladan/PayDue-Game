@@ -55,6 +55,13 @@ namespace PayDue.EditorTools
                 return;
             }
 
+            // The legacy builder replaces every limb with graybox geometry.
+            if (boss.TryGetComponent<BossRig>(out var current) && current.HasArtwork)
+            {
+                Debug.LogWarning("[BossRig] Dume sudah memiliki rig sprite. Rig lama tidak diterapkan.");
+                return;
+            }
+
             // 1. Posisi awal boss: atas-tengah arena.
             Rect inner = layout.InnerRect;
             boss.transform.position = new Vector3(inner.center.x, inner.yMax - BossBelowCeiling, boss.transform.position.z);

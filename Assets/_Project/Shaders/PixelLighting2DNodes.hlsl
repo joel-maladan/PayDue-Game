@@ -71,6 +71,54 @@ void PixelQuantizeLight_float(
     OutLight = lerp(quantized, max(quantized, ShadowTint), shadowMask);
 }
 
+// Smooth atmospheric diffuse lighting (ala Sea of Stars / Eastward) with micro-dither
+// to avoid harsh concentric rings while keeping sprites & 1-2px Tilemap rim crisp pixel-art.
+void PixelSoftLight_float(
+    float3 LightColor,
+    float2 PixelCoord,
+    float DitherStrength,
+    float3 ShadowTint,
+    float ShadowStrength,
+    float HighlightBoost,
+    out float3 OutLight)
+{
+    float lum = dot(LightColor, float3(0.299, 0.587, 0.114));
+    float microDither = PayDue_Bayer2x2(PixelCoord) * DitherStrength * 0.035;
+    float targetLum = max(0.0, lum + microDither) * HighlightBoost;
+
+    float3 lightChroma = (lum > 0.0001) ? (LightColor / lum) : float3(1.0, 1.0, 1.0);
+    float3 softLit = lightChroma * targetLum;
+
+    float shadowMask = saturate(1.0 - saturate(lum) * 1.65) * ShadowStrength;
+    OutLight = lerp(softLit, max(softLit, ShadowTint), shadowMask);
+}
+
+// Hybrid cinematic blend: Multiply base + Soft Light midtone richness + Screen luminous lift.
+// Preserves shadow depth while giving bright Pink/Teal lights an airy, filmic light wash.
+void PayDue_CinematicBlend_float(
+    float3 BaseRGB,
+    float3 LightRGB,
+    float SoftLightMix,
+    float ScreenLiftMix,
+    out float3 OutRGB)
+{
+    float3 mulCol = BaseRGB * LightRGB;
+
+    float3 b = saturate(BaseRGB);
+    float3 l = saturate(LightRGB);
+    float3 softCol = (1.0 - 2.0 * l) * (b * b) + 2.0 * l * b;
+    // Preserve HDR overshoot above 1.0 cleanly alongside Soft Light
+    float3 hdrOver = BaseRGB * max(0.0, LightRGB - 1.0);
+    float3 blended = lerp(mulCol, softCol + hdrOver, saturate(SoftLightMix));
+
+    // Gentle Screen lift for luminous Pink/Teal wash without washing out deep shadows
+    float lightLum = dot(LightRGB, float3(0.299, 0.587, 0.114));
+    float liftMask = smoothstep(0.18, 1.15, lightLum) * saturate(ScreenLiftMix);
+    float3 liftGlow = saturate(LightRGB * 0.42);
+    float3 screenCol = 1.0 - (1.0 - saturate(blended)) * (1.0 - liftGlow);
+    OutRGB = max(0.0, lerp(blended, screenCol + max(0.0, blended - 1.0), liftMask));
+}
+
 void PixelQuantizeLight_half(
     half3 LightColor,
     half2 PixelCoord,
@@ -93,6 +141,46 @@ void PixelQuantizeLight_half(
         res);
     OutLight = (half3)res;
 }
+
+#if defined(PAYDUE_PIXEL_LIGHTS)
+// Matches PixelLight2DManager.LightData. URP already computed the diffuse term
+// of mirrored lights, so energy.w is zero for those sources.
+struct PayDueLight
+{
+    float4 position; // center.xy, outer radius, reciprocal fade width
+    float4 energy;   // linear RGB * intensity, diffuse weight
+    float4 cone;     // axis.xy, outer cosine, reciprocal cosine range
+    float4 rim;      // gain
+};
+StructuredBuffer<PayDueLight> _PayDueDynamicLights;
+int _PayDueLightCount;
+float4 _PayDueBiolumColor;
+
+void PayDueDynamicLighting(float2 world, float4 edges, float4 axes, out float3 diffuse, out float3 rim)
+{
+    diffuse = 0;
+    rim = 0;
+    [loop] for (int i = 0; i < _PayDueLightCount; ++i)
+    {
+        PayDueLight light = _PayDueDynamicLights[i];
+        float2 offset = light.position.xy - world;
+        float dist2 = dot(offset, offset);
+        if (dist2 >= light.position.z * light.position.z) continue;
+
+        float dist = sqrt(dist2);
+        float2 dir = offset / max(dist, 0.0001);
+        float fade = saturate((light.position.z - dist) * light.position.w);
+        float spot = saturate((dot(-dir, light.cone.xy) - light.cone.z) * light.cone.w);
+        float3 incoming = light.energy.rgb * smoothstep(0, 1, fade) * smoothstep(0, 1, spot);
+        diffuse += incoming * light.energy.w;
+
+        // Use tile UV axes so RuleTile flips and quarter turns rotate the four channels.
+        float2 local = float2(dot(dir, axes.xy), dot(dir, axes.zw));
+        float facing = saturate(dot(edges, max(0, float4(local, -local))));
+        rim += incoming * (facing * light.rim.x);
+    }
+}
+#endif
 
 // Shader Graph Custom Function: PixelSpriteRimShade
 // Adds 1-pixel top-edge rim highlight, bottom contact shading, and quantized

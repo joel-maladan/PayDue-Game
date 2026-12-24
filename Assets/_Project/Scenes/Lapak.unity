@@ -230,7 +230,7 @@ MonoBehaviour:
   m_RefResolutionX: 768
   m_RefResolutionY: 432
   m_CropFrame: 4
-  m_GridSnapping: 2
+  m_GridSnapping: 1
   m_FilterMode: 0
   m_UpscaleRT: 0
   m_PixelSnapping: 0
@@ -7312,7 +7312,7 @@ MonoBehaviour:
   m_LightType: 1
   m_BlendStyleIndex: 0
   m_FalloffIntensity: 0.6
-  m_Color: {r: 1, g: 0.84, b: 0.58, a: 1}
+  m_Color: {r: 1, g: 0.66, b: 0.55, a: 1}
   m_Intensity: 0.62
   m_LightVolumeIntensity: 1
   m_LightVolumeEnabled: 0
@@ -7421,7 +7421,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: b5e66a3961cf6664f83983f290504205, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -12333,7 +12333,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: b5e66a3961cf6664f83983f290504205, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -12441,7 +12441,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: b5e66a3961cf6664f83983f290504205, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -12541,6 +12541,7 @@ GameObject:
   m_Component:
   - component: {fileID: 914367700}
   - component: {fileID: 914367699}
+  - component: {fileID: 914367701}
   m_Layer: 0
   m_Name: GlobalLight2D_Pagi
   m_TagString: Untagged
@@ -12564,8 +12565,8 @@ MonoBehaviour:
   m_LightType: 4
   m_BlendStyleIndex: 0
   m_FalloffIntensity: 0.5
-  m_Color: {r: 1, g: 0.93, b: 0.84, a: 1}
-  m_Intensity: 0.88
+  m_Color: {r: 1, g: 0.88, b: 0.84, a: 1}
+  m_Intensity: 0.96
   m_LightVolumeIntensity: 1
   m_LightVolumeEnabled: 0
   m_ApplyToSortingLayers: 000000001f109a0ae4a55474df3b9f21f20a1a5ff44aec63
@@ -12615,6 +12616,25 @@ Transform:
   m_Children: []
   m_Father: {fileID: 900280935}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &914367701
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 914367698}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bdb3236523efb9418d81252c7bb729b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PayDue.PixelLight2DManager
+  profile: {fileID: 11400000, guid: 026bb470ecdf35147a91f7733dac0562, type: 2}
+  ambient: {fileID: 914367699}
+  keyLights:
+  - {fileID: 2103678373}
+  - {fileID: 19245688}
+  accent: {fileID: 0}
+  spriteMaterial: {fileID: 2100000, guid: b5e66a3961cf6664f83983f290504205, type: 2}
 --- !u!1 &1558758147
 GameObject:
   m_ObjectHideFlags: 0
@@ -12805,7 +12825,7 @@ MonoBehaviour:
   m_LightType: 3
   m_BlendStyleIndex: 0
   m_FalloffIntensity: 0.65
-  m_Color: {r: 1, g: 0.84, b: 0.58, a: 1}
+  m_Color: {r: 1, g: 0.66, b: 0.55, a: 1}
   m_Intensity: 0.65
   m_LightVolumeIntensity: 1
   m_LightVolumeEnabled: 0

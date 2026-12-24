@@ -30,6 +30,7 @@ namespace PayDue
         [Header("Events")]
         public UnityEvent onOxygenRestored;
 
+        private PixelDynamicLight2D pixelGlow;
         private float cooldownTimer;
         private float readyBubbleRate = 12f;
 
@@ -41,14 +42,13 @@ namespace PayDue
             Collider2D col = GetComponent<Collider2D>();
             if (col != null) col.isTrigger = true;
 
+            pixelGlow = GetComponentInChildren<PixelDynamicLight2D>();
             if (ventLight == null) ventLight = GetComponentInChildren<Light2D>();
             if (bubbleParticles == null) bubbleParticles = GetComponentInChildren<ParticleSystem>();
 
-            if (ventLight != null)
-            {
-                ventLight.color = ventGlowColor;
-                ventLight.intensity = readyLightIntensity;
-            }
+            if (pixelGlow) pixelGlow.color = ventGlowColor;
+            if (ventLight) ventLight.color = ventGlowColor;
+            SetIntensity(readyLightIntensity);
 
             if (bubbleParticles != null)
             {
@@ -67,10 +67,10 @@ namespace PayDue
                     SetVisualState(true);
                 }
             }
-            else if (ventLight != null)
+            else if (ventLight || pixelGlow)
             {
                 float pulse = Mathf.Sin(Time.time * 3.2f) * 0.18f;
-                ventLight.intensity = readyLightIntensity + pulse;
+                SetIntensity(readyLightIntensity + pulse);
             }
         }
 
@@ -104,16 +104,19 @@ namespace PayDue
 
         private void SetVisualState(bool ready)
         {
-            if (ventLight != null)
-            {
-                ventLight.intensity = ready ? readyLightIntensity : cooldownLightIntensity;
-            }
+            SetIntensity(ready ? readyLightIntensity : cooldownLightIntensity);
 
             if (bubbleParticles != null)
             {
                 var emission = bubbleParticles.emission;
                 emission.rateOverTime = ready ? readyBubbleRate : 1.5f;
             }
+        }
+
+        private void SetIntensity(float value)
+        {
+            if (pixelGlow) pixelGlow.intensity = value;
+            if (ventLight) ventLight.intensity = value;
         }
 
         private bool IsPlayer(Collider2D other)

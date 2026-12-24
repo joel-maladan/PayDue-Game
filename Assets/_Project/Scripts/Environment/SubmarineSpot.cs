@@ -69,6 +69,7 @@ namespace PayDue
 
         [Header("Lampu Beacon (#FFD166)")]
         [SerializeField] private Light2D beaconLight;
+        private PixelDynamicLight2D pixelBeacon;
         [SerializeField] private Color beaconColor = new Color(1.0f, 0.820f, 0.400f, 1f); // #FFD166
         [SerializeField] private float lockedMinIntensity = 0.35f;
         [SerializeField] private float lockedMaxIntensity = 0.85f;
@@ -108,6 +109,8 @@ namespace PayDue
             Collider2D col = GetComponent<Collider2D>();
             if (col != null) col.isTrigger = true;
 
+            pixelBeacon = GetComponentInChildren<PixelDynamicLight2D>();
+            if (pixelBeacon) pixelBeacon.color = beaconColor;
             if (beaconLight == null) beaconLight = GetComponentInChildren<Light2D>();
             if (beaconLight != null) beaconLight.color = beaconColor;
         }
@@ -208,6 +211,7 @@ namespace PayDue
         private void SetupPortalMode()
         {
             portalMode = true;
+            if (pixelBeacon) pixelBeacon.color = portalColor;
             if (beaconLight != null) beaconLight.color = portalColor;
 
             if (hideSubmarineInPortalMode)
@@ -371,13 +375,15 @@ namespace PayDue
         // ─────────────────────── BEACON & PROMPT ───────────────────────
         private void UpdateBeaconPulse(bool unlocked)
         {
-            if (beaconLight == null) return;
+            if (!beaconLight && !pixelBeacon) return;
 
             float speed = unlocked ? 3.8f : 1.7f;
             float pulse = 0.5f + (0.5f * Mathf.Sin(Time.time * speed));
-            beaconLight.intensity = unlocked
+            float intensity = unlocked
                 ? Mathf.Lerp(unlockedMinIntensity, unlockedMaxIntensity, pulse)
                 : Mathf.Lerp(lockedMinIntensity, lockedMaxIntensity, pulse);
+            if (pixelBeacon) pixelBeacon.intensity = intensity;
+            if (beaconLight) beaconLight.intensity = intensity;
         }
 
         private void RefreshPromptText(bool unlocked)

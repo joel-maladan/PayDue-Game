@@ -443,19 +443,19 @@ namespace PayDue.Atmosphere
 
         private void UpdateFish(Fish f, Group g, float dt)
         {
-            // Posisi: ikuti titik formasi + jitter Perlin halus.
+            // Posisi: ikuti titik formasi + jitter Perlin halus (termasuk meander acak untuk ikan tunggal).
+            float t = sceneTime * 0.42f;
+            Vector2 jitter = new Vector2(
+                Mathf.PerlinNoise(f.jitterSeed, t) - 0.5f,
+                Mathf.PerlinNoise(t, f.jitterSeed) - 0.5f) * (2f * settings.memberJitter);
             if (g.members.Count > 1)
             {
-                float t = sceneTime * 0.35f;
-                Vector2 jitter = new Vector2(
-                    Mathf.PerlinNoise(f.jitterSeed, t) - 0.5f,
-                    Mathf.PerlinNoise(t, f.jitterSeed) - 0.5f) * (2f * settings.memberJitter);
                 Vector2 target = g.pos + f.offset + jitter;
                 f.pos = Vector2.Lerp(f.pos, target, 1f - Mathf.Exp(-settings.memberFollowSharpness * dt));
             }
             else
             {
-                f.pos = g.pos;
+                f.pos = g.pos + new Vector2(jitter.x * 0.45f, jitter.y * 1.15f);
             }
 
             // Berbalik badan (dengan jeda per anggota).

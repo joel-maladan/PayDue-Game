@@ -1,0 +1,1872 @@
+fileFormatVersion: 2
+guid: c6bc04e676a25a64494d4c2fe44374a4
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3959854640921728653
+    second: tileset_tier1_coral_32_Edge_0
+  - first:
+      213: -787524112770428030
+    second: tileset_tier1_coral_32_Edge_1
+  - first:
+      213: 7661594914911143258
+    second: tileset_tier1_coral_32_Edge_2
+  - first:
+      213: -3410859628571223984
+    second: tileset_tier1_coral_32_Edge_3
+  - first:
+      213: 5759028328988512603
+    second: tileset_tier1_coral_32_Edge_4
+  - first:
+      213: 1069250255292718894
+    second: tileset_tier1_coral_32_Edge_5
+  - first:
+      213: 421835120771454260
+    second: tileset_tier1_coral_32_Edge_6
+  - first:
+      213: 7631444147688611908
+    second: tileset_tier1_coral_32_Edge_7
+  - first:
+      213: 8492524292346042445
+    second: tileset_tier1_coral_32_Edge_8
+  - first:
+      213: 973046423219250373
+    second: tileset_tier1_coral_32_Edge_9
+  - first:
+      213: -2205851070007257555
+    second: tileset_tier1_coral_32_Edge_10
+  - first:
+      213: 4911054931595730983
+    second: tileset_tier1_coral_32_Edge_11
+  - first:
+      213: 907382820658259924
+    second: tileset_tier1_coral_32_Edge_12
+  - first:
+      213: 6094037279024242483
+    second: tileset_tier1_coral_32_Edge_13
+  - first:
+      213: -6750818550048148657
+    second: tileset_tier1_coral_32_Edge_14
+  - first:
+      213: -15835575863342801
+    second: tileset_tier1_coral_32_Edge_15
+  - first:
+      213: 8455137973153485058
+    second: tileset_tier1_coral_32_Edge_16
+  - first:
+      213: 1242674703982665365
+    second: tileset_tier1_coral_32_Edge_17
+  - first:
+      213: 7378064269663439143
+    second: tileset_tier1_coral_32_Edge_18
+  - first:
+      213: 2911779197635746705
+    second: tileset_tier1_coral_32_Edge_19
+  - first:
+      213: -7918411056269448444
+    second: tileset_tier1_coral_32_Edge_20
+  - first:
+      213: -8260312849457598792
+    second: tileset_tier1_coral_32_Edge_21
+  - first:
+      213: -6551437621211905343
+    second: tileset_tier1_coral_32_Edge_22
+  - first:
+      213: 5824431693880284777
+    second: tileset_tier1_coral_32_Edge_23
+  - first:
+      213: 4979909193194042774
+    second: tileset_tier1_coral_32_Edge_24
+  - first:
+      213: -7091965505989054093
+    second: tileset_tier1_coral_32_Edge_25
+  - first:
+      213: 7060396378816330077
+    second: tileset_tier1_coral_32_Edge_26
+  - first:
+      213: -5018859499025705328
+    second: tileset_tier1_coral_32_Edge_27
+  - first:
+      213: -2305080953152262562
+    second: tileset_tier1_coral_32_Edge_28
+  - first:
+      213: -2083985113078344629
+    second: tileset_tier1_coral_32_Edge_29
+  - first:
+      213: -305814004870507010
+    second: tileset_tier1_coral_32_Edge_30
+  - first:
+      213: 5685005024663093931
+    second: tileset_tier1_coral_32_Edge_31
+  - first:
+      213: -8263074046297959763
+    second: tileset_tier1_coral_32_Edge_32
+  - first:
+      213: 4623773353231987461
+    second: tileset_tier1_coral_32_Edge_33
+  - first:
+      213: 6373717584518180636
+    second: tileset_tier1_coral_32_Edge_34
+  - first:
+      213: 4118313129360723266
+    second: tileset_tier1_coral_32_Edge_35
+  - first:
+      213: -6144623465648377532
+    second: tileset_tier1_coral_32_Edge_36
+  - first:
+      213: 6660712555981159063
+    second: tileset_tier1_coral_32_Edge_37
+  - first:
+      213: 2387895909169202146
+    second: tileset_tier1_coral_32_Edge_38
+  - first:
+      213: 8034787711758530568
+    second: tileset_tier1_coral_32_Edge_39
+  - first:
+      213: -6103737226081399190
+    second: tileset_tier1_coral_32_Edge_40
+  - first:
+      213: -9038903236434338819
+    second: tileset_tier1_coral_32_Edge_41
+  - first:
+      213: -4335683891126766359
+    second: tileset_tier1_coral_32_Edge_42
+  - first:
+      213: -294736918102657144
+    second: tileset_tier1_coral_32_Edge_43
+  - first:
+      213: -106485248325788589
+    second: tileset_tier1_coral_32_Edge_44
+  - first:
+      213: 2940454280435614571
+    second: tileset_tier1_coral_32_Edge_45
+  - first:
+      213: -1197458281677555034
+    second: tileset_tier1_coral_32_Edge_46
+  - first:
+      213: -8411632950954760873
+    second: tileset_tier1_coral_32_Edge_47
+  - first:
+      213: -8518187487290716715
+    second: tileset_tier1_coral_32_Edge_48
+  - first:
+      213: 4519662861717753259
+    second: tileset_tier1_coral_32_Edge_49
+  - first:
+      213: 987326997578462546
+    second: tileset_tier1_coral_32_Edge_50
+  - first:
+      213: -3238876944790347948
+    second: tileset_tier1_coral_32_Edge_51
+  - first:
+      213: 345705662307155112
+    second: tileset_tier1_coral_32_Edge_52
+  - first:
+      213: -3089191467690512633
+    second: tileset_tier1_coral_32_Edge_53
+  - first:
+      213: -771334247895385361
+    second: tileset_tier1_coral_32_Edge_54
+  - first:
+      213: -112103206363517380
+    second: tileset_tier1_coral_32_Edge_55
+  - first:
+      213: 3098175156809995431
+    second: tileset_tier1_coral_32_Edge_56
+  - first:
+      213: 6157040680314434936
+    second: tileset_tier1_coral_32_Edge_57
+  - first:
+      213: -1619044587625718143
+    second: tileset_tier1_coral_32_Edge_58
+  - first:
+      213: 3403591380847784403
+    second: tileset_tier1_coral_32_Edge_59
+  - first:
+      213: -892165712493225822
+    second: tileset_tier1_coral_32_Edge_60
+  - first:
+      213: -99605792628380888
+    second: tileset_tier1_coral_32_Edge_61
+  - first:
+      213: 616665702250683751
+    second: tileset_tier1_coral_32_Edge_62
+  - first:
+      213: -3223279907353269524
+    second: tileset_tier1_coral_32_Edge_63
+  - first:
+      213: -1074814366014415997
+    second: tileset_tier1_coral_32_Edge_64
+  - first:
+      213: 8412863082233388476
+    second: tileset_tier1_coral_32_Edge_65
+  - first:
+      213: 5152289330433420123
+    second: tileset_tier1_coral_32_Edge_66
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_0
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 464
+        width: 13
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d865252d0da34f630800000000000000
+      internalID: 3959854640921728653
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_1
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 409
+        width: 44
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 283934eedf62215f0800000000000000
+      internalID: -787524112770428030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_2
+      rect:
+        serializedVersion: 2
+        x: 46
+        y: 464
+        width: 13
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a55c7347bf3735a60800000000000000
+      internalID: 7661594914911143258
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_3
+      rect:
+        serializedVersion: 2
+        x: 55
+        y: 464
+        width: 21
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0589a444d313aa0d0800000000000000
+      internalID: -3410859628571223984
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_4
+      rect:
+        serializedVersion: 2
+        x: 74
+        y: 448
+        width: 19
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5195c8a0cd2cef40800000000000000
+      internalID: 5759028328988512603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_5
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 449
+        width: 27
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e2fd7ba217db6de00800000000000000
+      internalID: 1069250255292718894
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_6
+      rect:
+        serializedVersion: 2
+        x: 116
+        y: 456
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 435dd5faec8aad500800000000000000
+      internalID: 421835120771454260
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_7
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 450
+        width: 66
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 440a63ae40658e960800000000000000
+      internalID: 7631444147688611908
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_8
+      rect:
+        serializedVersion: 2
+        x: 196
+        y: 483
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4859ab39d18bd570800000000000000
+      internalID: 8492524292346042445
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_9
+      rect:
+        serializedVersion: 2
+        x: 196
+        y: 464
+        width: 13
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c4a2f50194f08d00800000000000000
+      internalID: 973046423219250373
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_10
+      rect:
+        serializedVersion: 2
+        x: 207
+        y: 449
+        width: 18
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d265dc0932e3361e0800000000000000
+      internalID: -2205851070007257555
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_11
+      rect:
+        serializedVersion: 2
+        x: 223
+        y: 449
+        width: 34
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 720a13eb072972440800000000000000
+      internalID: 4911054931595730983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_12
+      rect:
+        serializedVersion: 2
+        x: 260
+        y: 464
+        width: 13
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d7a0ac2edba79c00800000000000000
+      internalID: 907382820658259924
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_13
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 448
+        width: 19
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33f5a302e9e529450800000000000000
+      internalID: 6094037279024242483
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_14
+      rect:
+        serializedVersion: 2
+        x: 303
+        y: 450
+        width: 22
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f43334dcb464052a0800000000000000
+      internalID: -6750818550048148657
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_15
+      rect:
+        serializedVersion: 2
+        x: 382
+        y: 436
+        width: 78
+        height: 70
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f290adda0adb7cff0800000000000000
+      internalID: -15835575863342801
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_16
+      rect:
+        serializedVersion: 2
+        x: 503
+        y: 448
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 201dab8703fa65570800000000000000
+      internalID: 8455137973153485058
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_17
+      rect:
+        serializedVersion: 2
+        x: 63
+        y: 384
+        width: 13
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 59e104e2f0ede3110800000000000000
+      internalID: 1242674703982665365
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_18
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 419
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7298a43dc56246660800000000000000
+      internalID: 7378064269663439143
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_19
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 384
+        width: 13
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 19b5373c0c7b86820800000000000000
+      internalID: 2911779197635746705
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_20
+      rect:
+        serializedVersion: 2
+        x: 260
+        y: 419
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40ba88d09172c1290800000000000000
+      internalID: -7918411056269448444
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_21
+      rect:
+        serializedVersion: 2
+        x: 494
+        y: 400
+        width: 13
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8be2c7a7a397d5d80800000000000000
+      internalID: -8260312849457598792
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_22
+      rect:
+        serializedVersion: 2
+        x: 119
+        y: 384
+        width: 21
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c2c88bc13e9415a0800000000000000
+      internalID: -6551437621211905343
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_23
+      rect:
+        serializedVersion: 2
+        x: 247
+        y: 384
+        width: 21
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 966d24434c984d050800000000000000
+      internalID: 5824431693880284777
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_24
+      rect:
+        serializedVersion: 2
+        x: 395
+        y: 385
+        width: 37
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 695780ac6013c1540800000000000000
+      internalID: 4979909193194042774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_25
+      rect:
+        serializedVersion: 2
+        x: 430
+        y: 400
+        width: 13
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 371f23872f6449d90800000000000000
+      internalID: -7091965505989054093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_26
+      rect:
+        serializedVersion: 2
+        x: 477
+        y: 320
+        width: 31
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d593dc459119bf160800000000000000
+      internalID: 7060396378816330077
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_27
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 320
+        width: 99
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0965afe60ed695ab0800000000000000
+      internalID: -5018859499025705328
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_28
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 386
+        width: 17
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5e27d00615b200e0800000000000000
+      internalID: -2305080953152262562
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_29
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 308
+        width: 77
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4453c1c4923413e0800000000000000
+      internalID: -2083985113078344629
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_30
+      rect:
+        serializedVersion: 2
+        x: 52
+        y: 256
+        width: 89
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef59a5868c781cbf0800000000000000
+      internalID: -305814004870507010
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_31
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 308
+        width: 66
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba2ca5113f135ee40800000000000000
+      internalID: 5685005024663093931
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_32
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 321
+        width: 66
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da219ad3fe9a35d80800000000000000
+      internalID: -8263074046297959763
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_33
+      rect:
+        serializedVersion: 2
+        x: 267
+        y: 321
+        width: 54
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5033f41fd51fa2040800000000000000
+      internalID: 4623773353231987461
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_34
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 325
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c1feddbaf5ef37850800000000000000
+      internalID: 6373717584518180636
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_35
+      rect:
+        serializedVersion: 2
+        x: 437
+        y: 320
+        width: 20
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 24d8f5da8ff272930800000000000000
+      internalID: 4118313129360723266
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_36
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 441bf7b7389e9baa0800000000000000
+      internalID: -6144623465648377532
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_37
+      rect:
+        serializedVersion: 2
+        x: 180
+        y: 256
+        width: 21
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79abd3a97ca9f6c50800000000000000
+      internalID: 6660712555981159063
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_38
+      rect:
+        serializedVersion: 2
+        x: 247
+        y: 256
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e383a28da2832120800000000000000
+      internalID: 2387895909169202146
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_39
+      rect:
+        serializedVersion: 2
+        x: 311
+        y: 256
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8087a0d8adc418f60800000000000000
+      internalID: 8034787711758530568
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_40
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 256
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a6e0715f45b2b4ba0800000000000000
+      internalID: -6103737226081399190
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_41
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 256
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dfbd339856d5f8280800000000000000
+      internalID: -9038903236434338819
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_42
+      rect:
+        serializedVersion: 2
+        x: 503
+        y: 256
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e47103f87e84d3c0800000000000000
+      internalID: -4335683891126766359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_43
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 192
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8873c46a552e8ebf0800000000000000
+      internalID: -294736918102657144
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_44
+      rect:
+        serializedVersion: 2
+        x: 55
+        y: 192
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 35cd8b71b30b58ef0800000000000000
+      internalID: -106485248325788589
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_45
+      rect:
+        serializedVersion: 2
+        x: 119
+        y: 192
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b6344afb6979ec820800000000000000
+      internalID: 2940454280435614571
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_46
+      rect:
+        serializedVersion: 2
+        x: 183
+        y: 192
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6aa72478906c16fe0800000000000000
+      internalID: -1197458281677555034
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_47
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 192
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 755ee59d560e34b80800000000000000
+      internalID: -8411632950954760873
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_48
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 169
+        width: 10
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5dd0cd19c9159c980800000000000000
+      internalID: -8518187487290716715
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_49
+      rect:
+        serializedVersion: 2
+        x: 447
+        y: 192
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bad46313d6119be30800000000000000
+      internalID: 4519662861717753259
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_50
+      rect:
+        serializedVersion: 2
+        x: 503
+        y: 192
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 25531d75ca0b3bd00800000000000000
+      internalID: 987326997578462546
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_51
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 128
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45f919a34923d03d0800000000000000
+      internalID: -3238876944790347948
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_52
+      rect:
+        serializedVersion: 2
+        x: 55
+        y: 80
+        width: 11
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8acb8aed7713cc400800000000000000
+      internalID: 345705662307155112
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_53
+      rect:
+        serializedVersion: 2
+        x: 119
+        y: 128
+        width: 34
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70fa3253abcf025d0800000000000000
+      internalID: -3089191467690512633
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_54
+      rect:
+        serializedVersion: 2
+        x: 183
+        y: 128
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fea3a17969bab45f0800000000000000
+      internalID: -771334247895385361
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_55
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 128
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c3e258e4abab17ef0800000000000000
+      internalID: -112103206363517380
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_56
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 128
+        width: 43
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a49999e3edeefa20800000000000000
+      internalID: 3098175156809995431
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_57
+      rect:
+        serializedVersion: 2
+        x: 309
+        y: 41
+        width: 82
+        height: 88
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87575c990e3327550800000000000000
+      internalID: 6157040680314434936
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_58
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 68
+        width: 54
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18edc0f868ff789e0800000000000000
+      internalID: -1619044587625718143
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_59
+      rect:
+        serializedVersion: 2
+        x: 179
+        y: 70
+        width: 25
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d17300f35cfb3f20800000000000000
+      internalID: 3403591380847784403
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_60
+      rect:
+        serializedVersion: 2
+        x: 196
+        y: 99
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2a8de0ae2046e93f0800000000000000
+      internalID: -892165712493225822
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_61
+      rect:
+        serializedVersion: 2
+        x: 443
+        y: 75
+        width: 6
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 82b60d03f012e9ef0800000000000000
+      internalID: -99605792628380888
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_62
+      rect:
+        serializedVersion: 2
+        x: 126
+        y: 1
+        width: 55
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 76d91df5036de8800800000000000000
+      internalID: 616665702250683751
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_63
+      rect:
+        serializedVersion: 2
+        x: 179
+        y: 5
+        width: 26
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ceaed8e700c9443d0800000000000000
+      internalID: -3223279907353269524
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_64
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 4
+        width: 54
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 38b593a570e7511f0800000000000000
+      internalID: -1074814366014415997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_65
+      rect:
+        serializedVersion: 2
+        x: 342
+        y: 0
+        width: 43
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cbdd488666e70c470800000000000000
+      internalID: 8412863082233388476
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tileset_tier1_coral_32_Edge_66
+      rect:
+        serializedVersion: 2
+        x: 383
+        y: 0
+        width: 43
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5be48819db908740800000000000000
+      internalID: 5152289330433420123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      tileset_tier1_coral_32_Edge_0: 3959854640921728653
+      tileset_tier1_coral_32_Edge_1: -787524112770428030
+      tileset_tier1_coral_32_Edge_10: -2205851070007257555
+      tileset_tier1_coral_32_Edge_11: 4911054931595730983
+      tileset_tier1_coral_32_Edge_12: 907382820658259924
+      tileset_tier1_coral_32_Edge_13: 6094037279024242483
+      tileset_tier1_coral_32_Edge_14: -6750818550048148657
+      tileset_tier1_coral_32_Edge_15: -15835575863342801
+      tileset_tier1_coral_32_Edge_16: 8455137973153485058
+      tileset_tier1_coral_32_Edge_17: 1242674703982665365
+      tileset_tier1_coral_32_Edge_18: 7378064269663439143
+      tileset_tier1_coral_32_Edge_19: 2911779197635746705
+      tileset_tier1_coral_32_Edge_2: 7661594914911143258
+      tileset_tier1_coral_32_Edge_20: -7918411056269448444
+      tileset_tier1_coral_32_Edge_21: -8260312849457598792
+      tileset_tier1_coral_32_Edge_22: -6551437621211905343
+      tileset_tier1_coral_32_Edge_23: 5824431693880284777
+      tileset_tier1_coral_32_Edge_24: 4979909193194042774
+      tileset_tier1_coral_32_Edge_25: -7091965505989054093
+      tileset_tier1_coral_32_Edge_26: 7060396378816330077
+      tileset_tier1_coral_32_Edge_27: -5018859499025705328
+      tileset_tier1_coral_32_Edge_28: -2305080953152262562
+      tileset_tier1_coral_32_Edge_29: -2083985113078344629
+      tileset_tier1_coral_32_Edge_3: -3410859628571223984
+      tileset_tier1_coral_32_Edge_30: -305814004870507010
+      tileset_tier1_coral_32_Edge_31: 5685005024663093931
+      tileset_tier1_coral_32_Edge_32: -8263074046297959763
+      tileset_tier1_coral_32_Edge_33: 4623773353231987461
+      tileset_tier1_coral_32_Edge_34: 6373717584518180636
+      tileset_tier1_coral_32_Edge_35: 4118313129360723266
+      tileset_tier1_coral_32_Edge_36: -6144623465648377532
+      tileset_tier1_coral_32_Edge_37: 6660712555981159063
+      tileset_tier1_coral_32_Edge_38: 2387895909169202146
+      tileset_tier1_coral_32_Edge_39: 8034787711758530568
+      tileset_tier1_coral_32_Edge_4: 5759028328988512603
+      tileset_tier1_coral_32_Edge_40: -6103737226081399190
+      tileset_tier1_coral_32_Edge_41: -9038903236434338819
+      tileset_tier1_coral_32_Edge_42: -4335683891126766359
+      tileset_tier1_coral_32_Edge_43: -294736918102657144
+      tileset_tier1_coral_32_Edge_44: -106485248325788589
+      tileset_tier1_coral_32_Edge_45: 2940454280435614571
+      tileset_tier1_coral_32_Edge_46: -1197458281677555034
+      tileset_tier1_coral_32_Edge_47: -8411632950954760873
+      tileset_tier1_coral_32_Edge_48: -8518187487290716715
+      tileset_tier1_coral_32_Edge_49: 4519662861717753259
+      tileset_tier1_coral_32_Edge_5: 1069250255292718894
+      tileset_tier1_coral_32_Edge_50: 987326997578462546
+      tileset_tier1_coral_32_Edge_51: -3238876944790347948
+      tileset_tier1_coral_32_Edge_52: 345705662307155112
+      tileset_tier1_coral_32_Edge_53: -3089191467690512633
+      tileset_tier1_coral_32_Edge_54: -771334247895385361
+      tileset_tier1_coral_32_Edge_55: -112103206363517380
+      tileset_tier1_coral_32_Edge_56: 3098175156809995431
+      tileset_tier1_coral_32_Edge_57: 6157040680314434936
+      tileset_tier1_coral_32_Edge_58: -1619044587625718143
+      tileset_tier1_coral_32_Edge_59: 3403591380847784403
+      tileset_tier1_coral_32_Edge_6: 421835120771454260
+      tileset_tier1_coral_32_Edge_60: -892165712493225822
+      tileset_tier1_coral_32_Edge_61: -99605792628380888
+      tileset_tier1_coral_32_Edge_62: 616665702250683751
+      tileset_tier1_coral_32_Edge_63: -3223279907353269524
+      tileset_tier1_coral_32_Edge_64: -1074814366014415997
+      tileset_tier1_coral_32_Edge_65: 8412863082233388476
+      tileset_tier1_coral_32_Edge_66: 5152289330433420123
+      tileset_tier1_coral_32_Edge_7: 7631444147688611908
+      tileset_tier1_coral_32_Edge_8: 8492524292346042445
+      tileset_tier1_coral_32_Edge_9: 973046423219250373
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
